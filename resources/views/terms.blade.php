@@ -1,107 +1,209 @@
 <x-app-layout>
-    <div class="container p-5" id="terms">
-        <div class="row justify-content-center">
-            <div class="col-md-10">
+    @section('meta')
+    @php
+    $metaTitle = "Terms of Service | KAYISE IT";
+    $metaDescription = "Terms of Service for KAYISE IT (Pty) Ltd — website, training, professional services, and KAYISE OS.";
+    $metaKeywords = "Terms of Service, KAYISE IT, KAYISE OS, PayGate, South Africa";
+    @endphp
+    @endsection
 
-                <div class="card my-5">
-                    <div class="card-header font-bold md:text-2xl px-5">TERMS AND CONDITIONS</div>
-                    <div class="card-body p-5">
+    <div class="bg-slate-50">
+        <div class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
 
-                        <ul>
-                            <div>
-                                <li class="font-bold">1. Detailed description of goods and/or services</li><br><br>
-                                <p>Kayise IT is a business in the Information Technology industry. </p>
-                            </div><br>
+            <div class="mb-10">
+                <h1 class="text-3xl md:text-4xl font-bold text-slate-900">Terms of Service</h1>
+                <p class="mt-3 text-slate-600">
+                    These Terms govern access to and use of products and services offered by
+                    <span class="font-semibold">KAYISE IT (Pty) Ltd</span>
+                    (registration number <span class="font-semibold">2015/184122/07</span>, VAT <span class="font-semibold">4450296860</span>).
+                </p>
+                <p class="mt-2 text-sm text-amber-800 bg-amber-50 border border-amber-200 rounded-lg px-3 py-2">
+                    Draft for attorney review — not legal advice. Do not treat as final until counsel has signed off.
+                </p>
+                <p class="mt-2 text-sm text-slate-500">Last updated: 12 November 2026</p>
+            </div>
 
-                            <div>
-                                <li class="font-bold">2. Delivery policy</li><br><br>
-                                <p>Subject to availability and receipt of payment, requests will be processed within 7 days and delivery confirmed by booking number.</p>
-                            </div><br>
+            <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-6 md:p-10 space-y-10">
 
-                            <div>
-                                <li class="font-bold">3. Export restriction (Optional)</li><br><br>
-                                <p>The offering on this website is available to South African clients only.</p>
-                            </div><br>
+                <section>
+                    <h2 class="text-xl font-bold text-slate-900 mb-3">1. What these Terms cover</h2>
+                    <p class="text-slate-700 leading-relaxed mb-3">Services include:</p>
+                    <ul class="list-disc pl-6 space-y-2 text-slate-700">
+                        <li>the website at kayiseit.com and related online purchases;</li>
+                        <li>training, internships, and skills programmes;</li>
+                        <li>professional services and custom software work;</li>
+                        <li><span class="font-semibold">KAYISE OS</span> (desktop, phone-width desk, mobile apps, voice, agents) and hosted environments;</li>
+                        <li>related accounting, CRM, and learning surfaces Kayise operates or sells (including Kit Accounting / Ledger and LMIS where provided by Kayise).</li>
+                    </ul>
+                    <p class="text-slate-700 leading-relaxed mt-3">
+                        By accessing our website, creating an account, purchasing, or using any Service, you agree to these Terms and to our
+                        <a href="{{ route('privacy') }}" class="text-blue-600 hover:underline">Privacy Policy</a>,
+                        <a href="{{ route('refund') }}" class="text-blue-600 hover:underline">Refund Policy</a>, and
+                        (where you buy B2B hosted services under a signed order) the
+                        <a href="{{ route('msa') }}" class="text-blue-600 hover:underline">Master Service Agreement</a>.
+                        If you use Services on behalf of a company, you represent that you have authority to bind that company.
+                    </p>
+                </section>
 
-                            <div>
-                                <li class="font-bold">4. Return and Refunds policy</li><br><br>
-                                <p>The provision of goods and services by KAyise IT is subject to availability. In cases of unavailability, Kayise IT will refund the client
-                                    in full within 30 days. Cancellation of orders by the client will attract a 5 % administration fee.
-                                    (If appropriate – provide details of your policy regarding damaged goods. Also mention guarantees, warranties, etc.)</p>
-                            </div><br>
+                <section>
+                    <h2 class="text-xl font-bold text-slate-900 mb-3">2. Accounts and eligibility</h2>
+                    <p class="text-slate-700 leading-relaxed">
+                        You must provide accurate registration details and keep credentials confidential. You are responsible
+                        for activity under your accounts. We may suspend accounts for security risk, non-payment, or material breach.
+                        Website and card checkout offerings may be limited to South African clients where stated at purchase.
+                        Hosted OS and enterprise Services may be offered elsewhere under an Order and MSA.
+                    </p>
+                </section>
 
-                            <div>
-                                <li class="font-bold">5. Customer Privacy policy</li><br><br>
-                                <p>kayise IT shall take all reasonable steps to protect the personal information of users. For the purpose of this clause, "personal
-                                    information" shall be defined as detailed in the Promotion of Access to Information Act 2 of 2000 (PAIA). The PAIA may be downloaded from:
-                                    http://www.lawsofsouthafrica.up.ac.za/index.php/current-legislation</p>
-                            </div><br>
+                <section>
+                    <h2 class="text-xl font-bold text-slate-900 mb-3">3. Orders, fees, and payment</h2>
+                    <p class="text-slate-700 leading-relaxed mb-3">
+                        Fees are as stated on the Order, invoice, or checkout page. Unless otherwise stated, amounts are in
+                        <span class="font-semibold">South African Rand (ZAR)</span> and exclusive of VAT where VAT applies.
+                    </p>
+                    <p class="text-slate-700 leading-relaxed mb-3"><span class="font-semibold">Payment methods:</span></p>
+                    <ul class="list-disc pl-6 space-y-2 text-slate-700">
+                        <li>Visa, Mastercard, Diners, or American Express via <span class="font-semibold">DPO PayGate</span>; and/or</li>
+                        <li>electronic funds transfer (EFT) / bank transfer into the Kayise bank account as stated on the invoice.</li>
+                    </ul>
+                    <p class="text-slate-700 leading-relaxed mt-3">
+                        Card transactions are acquired for Kayise via <span class="font-semibold">PayGate (Pty) Ltd / DPO PayGate</span>.
+                        Card details are entered on PayGate’s secure site and are <span class="font-semibold">not stored</span> on Kayise systems.
+                        Customer account details are stored separately from card details. The merchant outlet country is South Africa;
+                        transaction currency is ZAR. Users may review PayGate’s security policy at
+                        <a href="https://www.paygate.co.za" target="_blank" rel="noopener noreferrer" class="text-blue-600 hover:underline">www.paygate.co.za</a>.
+                    </p>
+                    <p class="text-slate-700 leading-relaxed mt-3">
+                        Kayise is responsible for the transaction with you for goods and services sold on our website, including
+                        customer support and dispute resolution for those sales, subject to these Terms and the Refund Policy.
+                        Late payment may result in suspension of hosted Services after notice.
+                    </p>
+                </section>
 
-                            <div>
-                                <li class="font-bold">6. Payment options accepted</li><br><br>
-                                <p>Payment may be made via Visa, MasterCard, Diners or American Express Cards or by bank transfer into the Kayise IT bank account, the
-                                    details of which will be provided on request.</p>
-                            </div><br>
+                <section>
+                    <h2 class="text-xl font-bold text-slate-900 mb-3">4. Delivery</h2>
+                    <ul class="list-disc pl-6 space-y-2 text-slate-700">
+                        <li><span class="font-semibold">Training / bookings:</span> processed within a reasonable time (typically within 7 days of payment) with confirmation by booking or enrolment reference.</li>
+                        <li><span class="font-semibold">Hosted software (including KAYISE OS):</span> access credentials or tenant provisioning as described in the Order.</li>
+                        <li><span class="font-semibold">Professional services:</span> milestones and delivery as set in the SOW.</li>
+                    </ul>
+                </section>
 
-                            <div>
-                                <li class="font-bold">7. Card acquiring and security</li><br><br>
-                                <p>Card transactions will be acquired for KAyise IT via PayGate (Pty) Ltd who are the approved payment gateway for all South African
-                                    Acquiring Banks. DPO PayGate uses the strictest form of encryption, namely Secure Socket Layer 3 (SSL3) and no Card details are stored on
-                                    the website. Users may go to www.paygate.co.za to view their security certificate and security policy.</p>
-                            </div><br>
+                <section>
+                    <h2 class="text-xl font-bold text-slate-900 mb-3">5. Acceptable use</h2>
+                    <p class="text-slate-700 leading-relaxed mb-3">You may not use the Services to:</p>
+                    <ul class="list-disc pl-6 space-y-2 text-slate-700">
+                        <li>violate law (including POPIA, spam, fraud, or IP infringement);</li>
+                        <li>probe, attack, or overload systems without written authorisation;</li>
+                        <li>upload malware or attempt to bypass security or billing;</li>
+                        <li>resell or white-label Services except as expressly allowed in an Order;</li>
+                        <li>use AI Features to send messages, commit funds, or alter books without a human confirmation where the product requires it;</li>
+                        <li>submit Customer Data you are not lawfully entitled to process.</li>
+                    </ul>
+                </section>
 
-                            <div>
-                                <li class="font-bold">8. Customer details separate from card details</li><br><br>
-                                <p>Customer details will be stored by Kayise IT separately from card details which are entered by the client on DPO PayGate’s secure site.
-                                    For more detail on DPO PayGate refer to www.paygate.co.za.</p>
-                            </div><br>
+                <section>
+                    <h2 class="text-xl font-bold text-slate-900 mb-3">6. AI Features and agents</h2>
+                    <p class="text-slate-700 leading-relaxed">
+                        AI Features assist; they do not replace your judgement. Outbound email, WhatsApp, calendar invites with guests,
+                        and similar external actions require <span class="font-semibold">human confirm</span> where the product provides a confirm step.
+                        Voice and agents must not invent invoices, quotes, balances, or customer facts; financial figures come from connected books/APIs.
+                        You remain responsible for reviewing AI drafts before they leave your organisation.
+                    </p>
+                </section>
 
-                            <div>
-                                <li class="font-bold">9. Merchant Outlet country and transaction currency</li><br><br>
-                                <p>The merchant outlet country at the time of presenting payment options to the cardholder is South Africa. Transaction currency is
-                                    South African Rand (ZAR).</p>
-                            </div><br>
+                <section>
+                    <h2 class="text-xl font-bold text-slate-900 mb-3">7. Customer Data and privacy</h2>
+                    <p class="text-slate-700 leading-relaxed">
+                        Our processing of personal information is described in the
+                        <a href="{{ route('privacy') }}" class="text-blue-600 hover:underline">Privacy Policy</a>.
+                        Where we process Customer Data on your behalf as an operator/processor, the
+                        <a href="{{ route('dpa') }}" class="text-blue-600 hover:underline">Data Processing Agreement</a> applies.
+                        You warrant that you have a lawful basis to provide Customer Data to us.
+                    </p>
+                </section>
 
-                            <div>
-                                <li class="font-bold">10. Responsibility</li><br><br>
-                                <p>Kayise IT takes responsibility for all aspects relating to the transaction including sale of goods and services sold on this website,
-                                    customer service and support, dispute resolution and delivery of goods.</p>
-                            </div><br>
+                <section>
+                    <h2 class="text-xl font-bold text-slate-900 mb-3">8. Intellectual property</h2>
+                    <p class="text-slate-700 leading-relaxed">
+                        Kayise and its licensors own the Services, software, branding, and documentation. You receive a limited,
+                        non-exclusive, non-transferable right to use the Services for your internal business purposes for the
+                        subscription or engagement term. You retain ownership of Customer Data and grant Kayise a licence to host,
+                        process, and display it solely to provide and secure the Services.
+                    </p>
+                </section>
 
-                            <div>
-                                <li class="font-bold">11. Country of domicile</li><br><br>
-                                <p>This website is governed by the laws of South Africa and Kayise IT chooses as its domicilium citandi et executandi for all purposes under
-                                    this agreement, whether in respect of court process, notice, or other documents or communication of whatsoever nature 39B Brown street, Mbombela, 1201 .
-                                </p>
-                            </div><br>
+                <section>
+                    <h2 class="text-xl font-bold text-slate-900 mb-3">9. Refunds</h2>
+                    <p class="text-slate-700 leading-relaxed">
+                        Refunds are governed by the standalone
+                        <a href="{{ route('refund') }}" class="text-blue-600 hover:underline">Refund Policy</a>.
+                        In summary: unused digital/card purchases may be refunded within 14 days; training has start-date rules;
+                        professional services already delivered are non-refundable; hosted subscriptions generally run to period end
+                        unless Kayise is in material breach.
+                    </p>
+                </section>
 
-                            <div>
-                                <li class="font-bold">12. Variation</li><br><br>
-                                <p>Kayise IT may, in its sole discretion, change this agreement or any part thereof at any time without notice.
-                                </p>
-                            </div><br>
+                <section>
+                    <h2 class="text-xl font-bold text-slate-900 mb-3">10. Warranties and disclaimer</h2>
+                    <p class="text-slate-700 leading-relaxed">
+                        We provide Services with reasonable skill and care. Except as expressly stated in an MSA or SOW,
+                        Services are provided <span class="font-semibold">as available</span>. We do not warrant uninterrupted
+                        or error-free operation, or that AI Features will be accurate or complete. Nothing in these Terms
+                        excludes liability that cannot be excluded under South African law.
+                    </p>
+                </section>
 
-                            <div>
-                                <li class="font-bold">13. Company information</li><br><br>
-                                <p>This website is run by Kayise IT (sole trader / private company / close corporation) based in South Africa trading as
-                                     with registration number 2015/184122/07 and Thando Hlophe
-                                    (Director(s)/Member(s)/Owner(s)).</p>
-                            </div><br>
+                <section>
+                    <h2 class="text-xl font-bold text-slate-900 mb-3">11. Limitation of liability</h2>
+                    <p class="text-slate-700 leading-relaxed">
+                        To the maximum extent permitted by law: Kayise’s total aggregate liability arising out of or related to
+                        the Services in any twelve-month period is limited to the
+                        <span class="font-semibold">fees you paid to Kayise for the affected Service in that period</span>;
+                        Kayise is not liable for indirect, consequential, incidental, special, or punitive damages, or for lost
+                        profits, revenue, goodwill, or data. Enterprise customers under an MSA may have service credits as the
+                        exclusive remedy for uptime shortfalls.
+                    </p>
+                </section>
 
-                            <div>
-                                <li class="font-bold">14. Kayise IT contact details</li><br><br>
-                                <p>Company Physical Address: 39B Brown Street, Mbombela, 1201</p>
-                                <p>Email: info@kayiseit.co.za</p>
-                                <p>Telephone: +27 69 390 7862</p>
-                            </div><br>
+                <section>
+                    <h2 class="text-xl font-bold text-slate-900 mb-3">12. Indemnity, suspension, and termination</h2>
+                    <p class="text-slate-700 leading-relaxed">
+                        You will indemnify Kayise against claims arising from your Customer Data, your unlawful instructions,
+                        or your misuse of the Services, except to the extent caused by Kayise’s gross negligence or wilful misconduct.
+                        We may suspend Services for non-payment, security risk, or material breach. On termination, access to
+                        hosted Services ends; we will make Customer Data available for export for a reasonable period where
+                        technically feasible, then delete or de-identify it per the Privacy Policy and DPA, subject to legal retention.
+                    </p>
+                </section>
 
-                        </ul>
+                <section>
+                    <h2 class="text-xl font-bold text-slate-900 mb-3">13. Changes</h2>
+                    <p class="text-slate-700 leading-relaxed">
+                        We may update these Terms by publishing a new version on this page. Material changes for paying
+                        subscribers will be notified by email or in-product notice where practical. Continued use after the
+                        effective date constitutes acceptance, except where an MSA requires signed amendment.
+                    </p>
+                </section>
 
+                <section>
+                    <h2 class="text-xl font-bold text-slate-900 mb-3">14. Governing law and company details</h2>
+                    <p class="text-slate-700 leading-relaxed mb-3">
+                        These Terms are governed by the laws of the <span class="font-semibold">Republic of South Africa</span>.
+                        Kayise chooses as its <em>domicilium citandi et executandi</em>:
+                        Suite 2, Nelbro Building, 39B Brown Street, Mbombela, 1201, South Africa.
+                    </p>
+                    <div class="text-slate-700 leading-relaxed space-y-1">
+                        <p><span class="font-semibold">Company:</span> KAYISE IT (Pty) Ltd</p>
+                        <p><span class="font-semibold">Registration:</span> 2015/184122/07</p>
+                        <p><span class="font-semibold">VAT:</span> 4450296860</p>
+                        <p><span class="font-semibold">Director:</span> Thando Hlophe (and any other directors on the CIPC register)</p>
+                        <p><span class="font-semibold">Email:</span> <a href="mailto:info@kayiseit.co.za" class="text-blue-600 hover:underline">info@kayiseit.co.za</a></p>
+                        <p><span class="font-semibold">Telephone:</span> <a href="tel:+27877022625" class="text-blue-600 hover:underline">+27 87 702 2625</a></p>
                     </div>
-                </div>
+                </section>
 
             </div>
         </div>
     </div>
-
 </x-app-layout>

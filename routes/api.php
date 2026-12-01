@@ -2,7 +2,7 @@
 
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
-use App\Models\InternshipProgram;
+use App\Services\Lmis\LmisProgrammeCatalog;
 use App\Http\Controllers\Api\V1\AnnouncementApiController;
 use App\Http\Controllers\Api\V1\BlogController as ApiBlogController;
 use App\Http\Controllers\Api\V1\CaseStudyController as ApiCaseStudyController;
@@ -15,8 +15,9 @@ use App\Http\Controllers\Api\V1\ServiceController as ApiServiceController;
 use App\Http\Controllers\Api\V1\StaffController as ApiStaffController;
 use App\Http\Controllers\Api\V1\UserController as ApiUserController;
 
-Route::get('/programs/{program}/form-fields', function (InternshipProgram $program) {
-    abort_unless($program->is_active, 404);
+Route::get('/programs/{program}/form-fields', function (string $program, LmisProgrammeCatalog $catalog) {
+    $selected = $catalog->findActive($program);
+    abort_unless($selected, 404);
 
     $values = [];
     if (auth()->check()) {
@@ -40,15 +41,15 @@ Route::get('/programs/{program}/form-fields', function (InternshipProgram $progr
     }
 
     return response()->json([
-        'program_id' => $program->id,
-        'program_name' => $program->name,
-        'allows_enquiry' => $program->allows_enquiry,
+        'program_id' => $selected->id,
+        'program_name' => $selected->name,
+        'allows_enquiry' => $selected->allows_enquiry,
         'html' => view('components.program-form-fields', [
-            'groupedFields' => $program->getGroupedFormFields(),
+            'groupedFields' => $selected->getGroupedFormFields(),
             'values' => $values,
         ])->render(),
     ]);
-})->whereNumber('program');
+})->where('program', '[0-9a-fA-F-]{36}');
 
 /*
 |--------------------------------------------------------------------------
@@ -65,15 +66,13 @@ Route::middleware('auth:sanctum')->get('/user', function (Request $request) {
     return $request->user();
 });
 
-Route::get('/chatbot/opportunities', function () {
-    $today = now()->toDateString();
+Route::get('/chatbot/opportunities', function (LmisProgrammeCatalog $catalog) {
+    $today = now()->startOfDay();
 
-    $programs = InternshipProgram::query()
-        ->active()
-        ->whereDate('recruitment_end_date', '>=', $today)
-        ->orderBy('recruitment_end_date')
-        ->orderByDesc('created_at')
-        ->limit(5)
+    $programs = $catalog->active()
+        ->filter(fn ($p) => $p->recruitment_end_date && $p->recruitment_end_date->gte($today))
+        ->sortBy(fn ($p) => $p->recruitment_end_date?->timestamp ?? PHP_INT_MAX)
+        ->take(5)
         ->pluck('name')
         ->filter()
         ->values();
@@ -114,7 +113,7 @@ Route::prefix('v1')->name('api.v1.')->group(function () {
         Route::get('/blogs/{id}', [ApiBlogController::class, 'show'])->whereNumber('id')->name('blogs.show');
 
         Route::get('/programs', [ApiProgramController::class, 'index'])->name('programs.index');
-        Route::get('/programs/{id}', [ApiProgramController::class, 'show'])->whereNumber('id')->name('programs.show');
+        Route::get('/programs/{id}', [ApiProgramController::class, 'show'])->where('id', '[0-9a-fA-F-]{36}')->name('programs.show');
 
         Route::get('/case-studies', [ApiCaseStudyController::class, 'index'])->name('case-studies.index');
         Route::get('/case-studies/{slug}', [ApiCaseStudyController::class, 'show'])->name('case-studies.show');
@@ -126,8 +125,15 @@ Route::prefix('v1')->name('api.v1.')->group(function () {
         Route::get('/staff', [ApiStaffController::class, 'index'])->name('staff.index');
         Route::get('/staff/{id}', [ApiStaffController::class, 'show'])->whereNumber('id')->name('staff.show');
 
+        // Legacy clients API (Sanctum) — compatibility only.
+        // Prefer /api/v1/customer-crm/* and /api/v1/integrations/customer-crm/*.
+        // Do not add new CRM features on these routes.
         Route::get('/clients', [ClientApiController::class, 'index'])->name('clients.index');
+        Route::post('/clients', [ClientApiController::class, 'store'])->name('clients.store');
         Route::get('/clients/{id}', [ClientApiController::class, 'show'])->whereNumber('id')->name('clients.show');
+        Route::put('/clients/{id}', [ClientApiController::class, 'update'])->whereNumber('id')->name('clients.update');
+        Route::post('/clients/{id}/share-to-kit', [ClientApiController::class, 'shareToKit'])->whereNumber('id')->name('clients.share-to-kit');
+        Route::delete('/clients/{id}', [ClientApiController::class, 'destroy'])->whereNumber('id')->name('clients.destroy');
 
         Route::get('/announcements', [AnnouncementApiController::class, 'index'])->name('announcements.index');
         Route::get('/announcements/{id}', [AnnouncementApiController::class, 'show'])->whereNumber('id')->name('announcements.show');

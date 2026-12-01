@@ -30,7 +30,8 @@
     <div class="bg-white border border-gray-200 rounded-xl p-6">
         <form id="ia-form" action="{{ route('apply.store') }}" method="POST" enctype="multipart/form-data" novalidate>
             @csrf
-            <input type="hidden" name="internship_program_id" id="ia-program-id-hidden" value="">
+            <input type="hidden" name="lmis_programme_id" id="ia-program-id-hidden" value="">
+            <input type="hidden" name="internship_program_id" id="ia-program-id-legacy" value="">
 
             <div class="ia-step" data-step="1">
                 <h5 class="font-bold text-gray-900 text-lg mb-1">Select a Programme</h5>
@@ -98,7 +99,7 @@
         container.innerHTML = '<p class="text-sm text-gray-500">Loading form…</p>';
 
         try {
-            var response = await fetch('/api/programs/' + programId + '/form-fields', {
+            var response = await fetch('/api/programs/' + encodeURIComponent(programId) + '/form-fields', {
                 headers: { 'Accept': 'application/json' },
             });
             if (!response.ok) throw new Error('load failed');
@@ -106,6 +107,8 @@
             container.innerHTML = data.html || '';
             if (label) label.textContent = data.program_name ? ('Applying for: ' + data.program_name) : '';
             if (hidden) hidden.value = programId;
+            var legacy = document.getElementById('ia-program-id-legacy');
+            if (legacy) legacy.value = programId;
             fieldsLoadedFor = programId;
             return true;
         } catch (e) {

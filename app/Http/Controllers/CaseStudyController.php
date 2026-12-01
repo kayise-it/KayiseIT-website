@@ -15,17 +15,39 @@ use Illuminate\Validation\Rule;
 
 class CaseStudyController extends Controller
 {
-    public function publicIndex()
+    public function publicIndex(Request $request)
     {
-        $allCaseStudies = CaseStudy::query()->published()->ordered()->get();
-        $featured = $allCaseStudies->firstWhere('is_featured', true);
-        $caseStudies = $allCaseStudies
-            ->when($featured, fn ($collection) => $collection->where('id', '!=', $featured->id))
-            ->values();
-        $modalStudies = $allCaseStudies->map->toPublicCardArray()->values();
-        $openStudy = request()->query('study');
+        if ($slug = trim((string) $request->query('study', ''))) {
+            $match = CaseStudy::query()->published()->where('slug', $slug)->first();
+            if ($match) {
+                return redirect()->route('case-studies.show', $match->slug);
+            }
+        }
 
-        return view('case-studies.index', compact('caseStudies', 'featured', 'modalStudies', 'openStudy'))->with([
+        $type = $request->query('type');
+        $activeType = in_array($type, CaseStudyTypes::keys(), true) ? $type : null;
+
+        $allCaseStudies = CaseStudy::query()->published()->ordered()->get();
+        $availableTypes = collect(CaseStudyTypes::keys())
+            ->filter(fn (string $key) => $allCaseStudies->contains(
+                fn (CaseStudy $study) => $study->resolvedType() === $key
+            ))
+            ->map(fn (string $key) => ['key' => $key, 'label' => CaseStudyTypes::label($key)])
+            ->values();
+
+        $caseStudies = $activeType
+            ? $allCaseStudies->filter(fn (CaseStudy $study) => $study->resolvedType() === $activeType)->values()
+            : $allCaseStudies;
+
+        $featured = null;
+        if (! $activeType) {
+            $featured = $caseStudies->firstWhere('is_featured', true);
+            if ($featured) {
+                $caseStudies = $caseStudies->where('id', '!=', $featured->id)->values();
+            }
+        }
+
+        return view('case-studies.index', compact('caseStudies', 'featured', 'availableTypes', 'activeType'))->with([
             'metaTitle' => 'Case Studies - Proof of completed work | KAYISE IT',
             'metaDescription' => 'Read how KAYISE IT solved real client problems in software, training, and infrastructure — with named clients and measurable results.',
             'metaKeywords' => 'KAYISE IT case studies, IT project results, software development South Africa, skills training outcomes',

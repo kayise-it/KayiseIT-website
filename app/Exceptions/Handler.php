@@ -2,8 +2,11 @@
 
 namespace App\Exceptions;
 
+use Illuminate\Auth\Access\AuthorizationException;
+use Illuminate\Auth\AuthenticationException;
 use Illuminate\Foundation\Exceptions\Handler as ExceptionHandler;
 use Illuminate\Http\Request;
+use Illuminate\Validation\ValidationException;
 use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
 use Throwable;
 
@@ -85,6 +88,13 @@ class Handler extends ExceptionHandler
 
     protected function shouldShowBeRightBackPage(Request $request, Throwable $e): bool
     {
+        // Let Laravel handle auth / validation / 4xx itself (login redirect, 403, etc.).
+        if ($e instanceof AuthenticationException
+            || $e instanceof AuthorizationException
+            || $e instanceof ValidationException) {
+            return false;
+        }
+
         $status = $e instanceof HttpExceptionInterface
             ? $e->getStatusCode()
             : 500;

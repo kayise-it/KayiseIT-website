@@ -15,7 +15,6 @@ use App\Models\Service;
 use App\Models\Options;
 use App\Models\Items;
 use App\Models\Invoice;
-use Illuminate\Support\Str;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Dompdf\Dompdf;
 use Dompdf\Options as DompdfOptions;
@@ -186,38 +185,45 @@ class QuotationController extends Controller
         return redirect()->route('profile.viewQuotation.quote', ['quote' => $quotation->quotation_no])->with('success', 'Quotation created');
     }
 
-    public function save_invoice(Request $request)
+    public function save_invoice(Request $request, \App\Services\KitAccounting\InvoiceGateway $invoiceGateway)
     {
-        // Validate the incoming request data
         $validatedData = $request->validate([
             'action' => 'required|string',
             'paypal_response' => 'required|string',
         ]);
 
-        if ($validatedData['action'] === 'store') {
-            // Retrieve the authenticated user
-            $user = Auth::user();
-
-            // Parse the PayPal response
-            $response = json_decode($validatedData['paypal_response'], true);
-
-            // Create a new instance of the Invoice model
-            $invoice = new Invoice();
-
-            // Set the attributes of the new invoice
-            $invoice->user_id = $user->id;
-            $invoice->invoice_no = $response['id'];
-            $invoice->total_price = $response['purchase_units'][0]['amount']['value'];
-
-            // Save the invoice to the database
-            $invoice->save();
-
-            // Return a response indicating success
-            return response()->json(['message' => 'Invoice stored successfully']);
+        if ($validatedData['action'] !== 'store') {
+            return response()->json(['message' => 'Invalid action'], 400);
         }
 
-        // Return a response indicating an invalid action
-        return response()->json(['message' => 'Invalid action'], 400);
+        $user = Auth::user();
+        $response = json_decode($validatedData['paypal_response'], true);
+        $amount = (float) ($response['purchase_units'][0]['amount']['value'] ?? 0);
+        $paypalId = (string) ($response['id'] ?? '');
+
+        try {
+            $invoice = $invoiceGateway->createForUser($user, [
+                [
+                    'item' => 'Website checkout payment',
+                    'qty' => 1,
+                    'price' => $amount,
+                    'tax_rate' => 0,
+                ],
+            ], [
+                'invoice_no' => $paypalId !== '' ? $paypalId : null,
+                'invoice_status' => 'paid',
+                'amount_paid' => $amount,
+                'vat_inclusive' => true,
+            ]);
+        } catch (\App\Services\KitAccounting\KitAccountingException $e) {
+            return response()->json(['message' => 'Could not store invoice in Kit Accounting', 'error' => $e->getMessage()], 502);
+        }
+
+        return response()->json([
+            'message' => 'Invoice stored successfully',
+            'invoice_id' => $invoice->id,
+            'kit_invoice_id' => $invoice->kit_invoice_id,
+        ]);
     }
 
     public function quotationPDFview($qid)
@@ -262,42 +268,36 @@ class QuotationController extends Controller
 
     /**
      * Generate an invoice from a quotation (team action: "Send Invoice" on a quotation).
+     * Accounting logic lives in Kit Accounting; this only builds a lightweight payload.
      */
-    public function sendInvoice($id)
+    public function sendInvoice($id, \App\Services\KitAccounting\InvoiceGateway $invoiceGateway)
     {
         $quotation = Quotation::findOrFail($id);
         $quotationItems = Items::where('QI_id', $quotation->quotation_no)->get();
+        $user = User::findOrFail($quotation->user_id);
 
-        $invoice_no = 'I' . now()->format('Ymd') . strtoupper(Str::random(4));
-        while (Invoice::where('invoice_no', $invoice_no)->exists()) {
-            $invoice_no = 'I' . now()->format('Ymd') . strtoupper(Str::random(4));
+        $lineItems = $quotationItems->map(fn ($row) => [
+            'item' => $row->item ?? $row->name ?? 'Item',
+            'qty' => $row->qty ?? 1,
+            'price' => $row->price ?? 0,
+            'tax_rate' => 15,
+        ])->all();
+
+        if ($lineItems === []) {
+            return redirect()->back()->with('error', 'Quotation has no line items.');
         }
 
-        $invoice = new Invoice();
-        $invoice->user_id = $quotation->user_id;
-        $invoice->invoice_no = $invoice_no;
-        $invoice->total_price = $quotation->total_price;
-        if (isset($quotation->vat)) {
-            $invoice->vat = $quotation->vat;
-            $invoice->total_vat = $quotation->total_vat ?? 0;
-        }
-        $invoice->save();
-
-        foreach ($quotationItems as $row) {
-            $item = new Items();
-            $item->user_id = $row->user_id;
-            $item->QI_id = $invoice->invoice_no;
-            $item->unq_id = $row->unq_id ?? 'inv-' . uniqid();
-            $item->item = $row->item ?? $row->name ?? '';
-            $item->qty = $row->qty;
-            $item->price = $row->price;
-            $item->sub_total = $row->sub_total;
-            $item->save();
+        try {
+            $invoice = $invoiceGateway->createForUser($user, $lineItems, [
+                'invoice_status' => 'sent',
+            ]);
+        } catch (\App\Services\KitAccounting\KitAccountingException $e) {
+            return redirect()->back()->with('error', 'Could not create invoice in Kit Accounting: '.$e->getMessage());
         }
 
         return redirect()
             ->route('dashboard.viewinvoice', $invoice->id)
-            ->with('success', 'Invoice ' . $invoice->invoice_no . ' created from quotation.');
+            ->with('success', 'Invoice ' . $invoice->invoice_no . ' created from quotation (Kit Accounting).');
     }
 
     public function invoicePDF($id)

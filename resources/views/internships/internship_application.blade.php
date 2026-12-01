@@ -20,8 +20,9 @@
 
                 <form action="{{ route('apply.store') }}" method="POST" enctype="multipart/form-data" class="bg-white rounded-xl border border-gray-200 shadow-sm p-6 space-y-6">
                     @csrf
-                    <input type="hidden" name="internship_program_id" value="{{ $selectedProgram->id }}">
+                    <input type="hidden" name="lmis_programme_id" value="{{ $selectedProgram->id }}">
                     <input type="hidden" name="selected_program_id" value="{{ $selectedProgram->id }}">
+                    <input type="hidden" name="internship_program_id" value="{{ $selectedProgram->id }}">
 
                     @php
                         $prefill = [

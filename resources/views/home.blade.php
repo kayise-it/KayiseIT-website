@@ -491,10 +491,8 @@
             </div>
 
             <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 mb-12">
-                @foreach($homeCaseStudies as $index => $caseStudy)
-                    <x-case-study-card
-                        :case-study="$caseStudy"
-                        :index="str_pad((string) ($index + 1), 2, '0', STR_PAD_LEFT)" />
+                @foreach($homeCaseStudies as $caseStudy)
+                    <x-case-study-card :case-study="$caseStudy" />
                 @endforeach
             </div>
 
@@ -506,38 +504,18 @@
     @endif
 
     <!-- IN-HOUSE SOFTWARE PRODUCTS -->
-    <section class="bg-white py-16">
+    <section class="bg-white py-20">
         <div class="container mx-auto px-4 max-w-7xl">
-            <div class="text-center mb-12">
+            <div class="text-center mb-16">
                 <span class="ki-kicker">Software we build</span>
-                <h2 class="text-3xl font-bold text-gray-900 mb-3">In-house products</h2>
-                <p class="text-base text-gray-600 max-w-2xl mx-auto">Tools we developed for accounting, assets, documents, and project work — available to clients on request.</p>
+                <h2 class="text-4xl font-bold text-gray-900 mb-4">In-house products</h2>
+                <p class="text-lg text-gray-600 max-w-2xl mx-auto">Tools we developed for accounting, assets, documents, and project work — available to clients on request.</p>
             </div>
             
             <!-- Software Products Grid -->
-            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5 mb-12">
-                @forelse($products as $index => $product)
-                    @php
-                        $badgeText = $product->status === 'available' ? 'Available' : 'Coming soon';
-                    @endphp
-                    <article class="ki-card">
-                        <div class="ki-card-meta">
-                            <span class="ki-card-index" style="margin-bottom:0">{{ str_pad($index + 1, 2, '0', STR_PAD_LEFT) }}</span>
-                            <span class="ki-badge">{{ $badgeText }}</span>
-                        </div>
-                        <h3 class="ki-card-title">{{ $product->name }}</h3>
-                        <p class="ki-card-body">{{ $product->description }}</p>
-                        @if($product->features && count($product->features) > 0)
-                            <ul class="ki-card-list">
-                                @foreach($product->features as $feature)
-                                    <li>{{ $feature }}</li>
-                                @endforeach
-                            </ul>
-                        @endif
-                        <a href="{{ $product->cta_route ? route($product->cta_route) : route('contact') }}" class="ki-card-link">
-                            {{ $product->cta_text }}
-                        </a>
-                    </article>
+            <div class="grid grid-cols-1 md:grid-cols-2 {{ $products->count() > 2 ? 'lg:grid-cols-3' : '' }} gap-6 mb-12">
+                @forelse($products as $product)
+                    <x-product-card :product="$product" />
                 @empty
                     <div class="col-span-full text-center py-12">
                         <p class="text-gray-500">No products are currently visible on the frontend.</p>

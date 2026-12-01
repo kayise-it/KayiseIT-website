@@ -438,6 +438,200 @@ a.ki-media-card {
   color: var(--ki-green);
 }
 
+/* Info card — text only. Number, title, then the facts. */
+.ki-info-card {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  background: var(--ki-surface);
+  border: 1px solid var(--ki-border);
+  padding: 1.35rem 1.4rem 1.15rem;
+  color: inherit;
+  text-decoration: none;
+  transition: background-color 0.18s ease, border-color 0.18s ease, color 0.18s ease;
+}
+
+.ki-info-card:focus-visible {
+  outline: 2px solid var(--ki-blue);
+  outline-offset: 3px;
+}
+
+.ki-info-card-head {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.4rem;
+}
+
+.ki-info-card-index {
+  font-size: 1.65rem;
+  font-weight: 700;
+  line-height: 1;
+  color: var(--ki-green);
+  font-variant-numeric: tabular-nums;
+}
+
+.ki-info-card-title {
+  margin: 0;
+  font-size: 1.2rem;
+  font-weight: 700;
+  line-height: 1.25;
+  color: var(--ki-ink);
+}
+
+.ki-info-card-body {
+  margin: 0.9rem 0 0;
+  font-size: 0.95rem;
+  line-height: 1.55;
+  color: var(--ki-text);
+}
+
+.ki-info-card-list {
+  display: flex;
+  flex-direction: column;
+  margin: 1.1rem 0 0;
+  padding: 0.15rem 0 0;
+  list-style: none;
+  border-top: 1px solid var(--ki-border);
+}
+
+.ki-info-card-list li {
+  display: block;
+  width: 100%;
+  padding: 0.55rem 0;
+  border-bottom: 1px solid var(--ki-border);
+  font-size: 0.9rem;
+  line-height: 1.4;
+  color: var(--ki-text-slate);
+}
+
+.ki-info-card-list li:last-child {
+  border-bottom: 0;
+  padding-bottom: 0;
+}
+
+.ki-info-card:hover {
+  background: var(--ki-navy);
+  border-color: var(--ki-navy);
+}
+
+.ki-info-card:hover .ki-info-card-index {
+  color: var(--ki-green-bright);
+}
+
+.ki-info-card:hover .ki-info-card-title,
+.ki-info-card:hover .ki-info-card-body,
+.ki-info-card:hover .ki-info-card-list li {
+  color: #fff;
+}
+
+.ki-info-card:hover .ki-info-card-list,
+.ki-info-card:hover .ki-info-card-list li {
+  border-color: rgba(255, 255, 255, 0.18);
+}
+
+/* In-house product card: Kayise mark sits on the product icon. */
+.ki-product-card {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  height: 100%;
+  background: var(--ki-surface);
+  border: 1px solid var(--ki-border);
+  padding: 1.35rem 1.4rem 1.4rem;
+  color: inherit;
+  text-decoration: none;
+  transition: border-color 0.18s ease;
+}
+
+.ki-product-card:focus-visible {
+  outline: 2px solid var(--ki-blue);
+  outline-offset: 3px;
+}
+
+.ki-product-mark {
+  position: relative;
+  width: 4.25rem;
+  height: 4.25rem;
+  margin: 0.85rem 0 1.15rem;
+}
+
+.ki-product-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
+  background: var(--ki-blue-50);
+  color: var(--ki-blue);
+  border: 1px solid var(--ki-border);
+}
+
+.ki-product-icon svg {
+  width: 1.65rem;
+  height: 1.65rem;
+}
+
+.ki-product-logo {
+  position: absolute;
+  top: -0.85rem;
+  left: 50%;
+  width: 1.85rem;
+  height: 1.85rem;
+  transform: translateX(-50%);
+  object-fit: contain;
+  background: #fff;
+  border: 1px solid var(--ki-border);
+  padding: 0.18rem;
+}
+
+.ki-product-name {
+  margin: 0 0 0.4rem;
+  font-size: 1.2rem;
+  font-weight: 700;
+  line-height: 1.25;
+  color: var(--ki-ink);
+}
+
+.ki-product-pitch {
+  margin: 0;
+  font-size: 0.95rem;
+  line-height: 1.5;
+  color: var(--ki-text);
+}
+
+.ki-product-status {
+  margin: 0.75rem 0 0;
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--ki-green);
+}
+
+.ki-product-card:hover {
+  background: var(--ki-navy);
+  border-color: var(--ki-navy);
+}
+
+.ki-product-card:hover .ki-product-name,
+.ki-product-card:hover .ki-product-pitch {
+  color: #fff;
+}
+
+.ki-product-card:hover .ki-product-status {
+  color: var(--ki-green-bright);
+}
+
+.ki-product-card:hover .ki-product-icon {
+  background: rgba(255, 255, 255, 0.08);
+  color: #fff;
+  border-color: rgba(255, 255, 255, 0.22);
+}
+
+.ki-product-card:hover .ki-product-logo {
+  background: var(--ki-navy);
+  border-color: rgba(255, 255, 255, 0.35);
+}
+
 .ki-btn {
   display: inline-flex;
   align-items: center;
@@ -1255,97 +1449,131 @@ a.ki-media-card {
   border: 1px solid var(--ki-border);
 }
 
-.ki-case-image-card {
+/* Case card — same shell as the service and product cards. Photo stays a rectangle. */
+.ki-case-reveal {
   display: flex;
   flex-direction: column;
   height: 100%;
-  background: #fff;
+  background: var(--ki-surface);
   border: 1px solid var(--ki-border);
+  border-radius: 0;
+  box-shadow: none;
+  overflow: hidden;
   color: inherit;
   text-decoration: none;
-  overflow: hidden;
-  transition: border-color 0.18s ease, transform 0.18s ease;
+  transition: background-color 0.18s ease, border-color 0.18s ease, color 0.18s ease;
 }
 
-.ki-case-image-card:hover {
-  border-color: var(--ki-blue);
-  transform: translateY(-2px);
+.ki-case-reveal:focus-visible {
+  outline: 2px solid var(--ki-blue);
+  outline-offset: 3px;
 }
 
-.ki-case-image-card-media {
+.ki-case-reveal-media {
   position: relative;
-  aspect-ratio: 4 / 3;
+  width: 100%;
+  height: 11rem;
+  flex: none;
   overflow: hidden;
+  border-radius: 0;
   background: var(--ki-blue);
 }
 
-.ki-case-image-card-media img {
+.ki-case-reveal-media img {
   width: 100%;
   height: 100%;
   object-fit: cover;
   display: block;
-  transition: transform 0.45s ease;
+  border-radius: 0;
 }
 
-.ki-case-image-card:hover .ki-case-image-card-media img {
-  transform: scale(1.04);
+.ki-case-reveal-rest {
+  display: none;
 }
 
-.ki-case-image-card-scrim {
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(180deg, rgba(26, 35, 50, 0.05) 40%, rgba(26, 35, 50, 0.55) 100%);
-  pointer-events: none;
-}
-
-.ki-case-image-card-badge {
-  position: absolute;
-  top: 12px;
-  left: 12px;
-  font-size: 0.68rem;
-  font-weight: 700;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-  color: #fff;
-  background: var(--ki-blue);
-  padding: 4px 8px;
-}
-
-.ki-case-image-card-year {
-  position: absolute;
-  top: 12px;
-  right: 12px;
-  font-size: 0.72rem;
-  font-weight: 600;
-  color: #fff;
-  letter-spacing: 0.04em;
-}
-
-.ki-case-image-card-body {
+.ki-case-reveal-copy {
   display: flex;
   flex-direction: column;
-  gap: 8px;
-  padding: 16px;
-  flex-grow: 1;
+  align-items: flex-start;
+  gap: 0.4rem;
+  flex: 1;
+  padding: 1.35rem 1.4rem 1.15rem;
 }
 
-.ki-case-image-card-title {
-  margin: 0;
-  font-size: 1.05rem;
-  font-weight: 700;
+.ki-case-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 32px;
+}
+
+.ki-case-filter {
+  display: inline-flex;
+  align-items: center;
+  min-height: 40px;
+  padding: 0 14px;
+  border: 1px solid var(--ki-border);
+  background: #fff;
   color: var(--ki-ink);
+  font-size: 0.8rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-decoration: none;
+}
+
+.ki-case-filter:hover,
+.ki-case-filter.is-active {
+  background: var(--ki-navy);
+  border-color: var(--ki-navy);
+  color: #fff;
+}
+
+.ki-case-reveal-label {
+  margin: 0;
+  color: var(--ki-green);
+  font-size: 0.8rem;
+  font-weight: 700;
   line-height: 1.3;
 }
 
-.ki-case-image-card-result {
+.ki-case-reveal-client {
   margin: 0;
-  font-size: 0.875rem;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ki-text-muted);
+}
+
+.ki-case-reveal-title {
+  margin: 0;
+  color: var(--ki-ink);
+  font-size: 1.2rem;
+  font-weight: 700;
+  line-height: 1.25;
+}
+
+.ki-case-reveal-result {
+  margin: 0.35rem 0 0;
   color: var(--ki-text);
-  line-height: 1.45;
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
+  font-size: 0.95rem;
+  line-height: 1.5;
+}
+
+.ki-case-reveal:hover {
+  background: var(--ki-navy);
+  border-color: var(--ki-navy);
+}
+
+.ki-case-reveal:hover .ki-case-reveal-label {
+  color: var(--ki-green-bright);
+}
+
+.ki-case-reveal:hover .ki-case-reveal-title,
+.ki-case-reveal:hover .ki-case-reveal-result,
+.ki-case-reveal:hover .ki-case-reveal-client,
+.ki-case-reveal:hover .ki-case-image-card-cta {
+  color: #fff;
 }
 
 .ki-case-image-card-cta {
@@ -1358,10 +1586,6 @@ a.ki-media-card {
   color: var(--ki-blue);
   text-decoration: underline;
   text-underline-offset: 4px;
-}
-
-.ki-case-image-card:hover .ki-case-image-card-cta {
-  color: var(--ki-green);
 }
 
 .ki-case-featured-image {
@@ -1409,148 +1633,6 @@ a.ki-media-card {
   line-height: 1.5;
 }
 
-.ki-case-modal {
-  position: fixed;
-  inset: 0;
-  z-index: 60;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 16px;
-  background: rgba(26, 35, 50, 0.72);
-}
-
-.ki-case-modal-panel {
-  position: relative;
-  width: min(56rem, 100%);
-  max-height: min(92vh, 52rem);
-  overflow: auto;
-  background: #fff;
-  border: 1px solid var(--ki-border);
-}
-
-.ki-case-modal-close {
-  position: sticky;
-  top: 0;
-  float: right;
-  z-index: 2;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 40px;
-  height: 40px;
-  margin: 8px 8px 0 0;
-  color: var(--ki-ink);
-  background: #fff;
-  border: 1px solid var(--ki-border);
-  cursor: pointer;
-}
-
-.ki-case-modal-close:hover {
-  color: #fff;
-  background: var(--ki-blue);
-  border-color: var(--ki-blue);
-}
-
-.ki-case-modal-layout {
-  display: grid;
-  grid-template-columns: 1fr;
-}
-
-.ki-case-modal-media img {
-  width: 100%;
-  height: 14rem;
-  object-fit: cover;
-  display: block;
-  background: var(--ki-blue-50);
-}
-
-.ki-case-modal-body {
-  padding: 24px;
-}
-
-.ki-case-modal-title {
-  margin: 8px 0;
-  font-size: 1.5rem;
-  font-weight: 700;
-  color: var(--ki-ink);
-  line-height: 1.25;
-}
-
-.ki-case-modal-client {
-  margin: 0 0 16px;
-  font-size: 0.72rem;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--ki-text-muted);
-}
-
-.ki-case-modal-section {
-  margin-bottom: 16px;
-}
-
-.ki-case-modal-section h3 {
-  margin: 0 0 8px;
-  font-size: 0.8rem;
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--ki-blue);
-}
-
-.ki-case-modal-section p {
-  margin: 0;
-  font-size: 0.95rem;
-  color: var(--ki-text);
-  line-height: 1.6;
-  white-space: pre-line;
-}
-
-.ki-case-modal-actions {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 12px;
-  margin-top: 24px;
-}
-
-.ki-case-modal-nav {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  padding: 16px 24px;
-  border-top: 1px solid var(--ki-border);
-  background: var(--ki-muted);
-}
-
-.ki-case-modal-nav-btn {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  min-height: 40px;
-  padding: 0 4px;
-  font-size: 0.875rem;
-  font-weight: 700;
-  color: var(--ki-blue);
-  background: transparent;
-  border: 0;
-  cursor: pointer;
-}
-
-.ki-case-modal-nav-btn:hover {
-  color: var(--ki-green);
-}
-
-.ki-case-modal-count {
-  margin: 0;
-  font-size: 0.8rem;
-  font-weight: 600;
-  letter-spacing: 0.06em;
-  color: var(--ki-text-muted);
-  font-variant-numeric: tabular-nums;
-}
-
 @media (min-width: 768px) {
   .ki-stat-bar {
     grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -1564,20 +1646,6 @@ a.ki-media-card {
   .ki-case-featured-image > img {
     height: 100%;
     min-height: 18rem;
-  }
-
-  .ki-case-modal-layout {
-    grid-template-columns: 1fr 1.1fr;
-  }
-
-  .ki-case-modal-media img {
-    height: 100%;
-    min-height: 100%;
-    object-fit: cover;
-  }
-
-  .ki-case-modal-body {
-    padding: 32px 32px 24px;
   }
 }
 

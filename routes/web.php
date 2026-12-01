@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\PeopleController;
+use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\UsinaRegistrationController;
 use App\Http\Controllers\QuotationController;
 use App\Http\Controllers\OptionsController;
@@ -33,7 +34,7 @@ use App\Models\Carousel;
 use App\Models\SiteSetting;
 use App\Models\Blog;
 use App\Models\InternshipApplication;
-use App\Models\InternshipProgram;
+use App\Services\Lmis\LmisProgrammeCatalog;
 use App\Models\PostCategories;
 use App\Http\Controllers\SubscriptionController;
 use App\Http\Controllers\CaseStudyController;
@@ -222,12 +223,11 @@ Route::GET('services', [ServicesController::class, 'services'])->name('services'
 
 Route::GET('gallery', [GalleryController::class, 'gallery'])->name('gallery');
 
-//terms and conditions
+// Legal pack (Whole Kayise IT — draft for attorney review)
 Route::get('terms', function () {
     return view('terms');
 })->name('terms');
 
-//privacy policy (POPIA)
 Route::get('privacy', function () {
     return view('privacy');
 })->name('privacy');
@@ -254,6 +254,18 @@ Route::get('toolkit/download', function () {
     ]);
 })->name('toolkit.download');
 
+Route::get('refund', function () {
+    return view('refund');
+})->name('refund');
+
+Route::get('dpa', function () {
+    return view('dpa');
+})->name('dpa');
+
+Route::get('msa', function () {
+    return view('msa');
+})->name('msa');
+
 //Drone registration
 Route::get('drones', function () {
     return view('drone_application/drones');
@@ -270,18 +282,18 @@ Route::get('internship', function () {
     return view('internships/internship');
 })->name('internship');
 
-Route::get('internship/internship_application', function () {
+Route::get('internship/internship_application', function (LmisProgrammeCatalog $catalog) {
     $selectedProgram = null;
     $selectedProgramId = request()->query('program');
 
-    if (!empty($selectedProgramId)) {
-        $selectedProgram = InternshipProgram::active()->find($selectedProgramId);
+    if (! empty($selectedProgramId)) {
+        $selectedProgram = $catalog->findActive((string) $selectedProgramId);
     }
 
     $existingApplication = InternshipApplication::where('user_id', auth()->id())
         ->when(
             $selectedProgram,
-            fn ($query) => $query->where('internship_program_id', $selectedProgram->id)
+            fn ($query) => $query->where('lmis_programme_id', $selectedProgram->id)
         )
         ->exists();
 
@@ -351,6 +363,9 @@ Route::group(['middleware' => ['auth']], function () {
     Route::GET('/dashboard', [AdminController::class, 'index'])->name('dashboard');
     //Route::GET('/dashboard/clients', [ClientController::class, 'index'])->name('dashboard.clients');
     Route::GET('dashboard/clients', [ClientController::class, 'index'])->name('dashboard.clients');
+    Route::GET('dashboard/leads', [ClientController::class, 'leads'])->name('dashboard.leads');
+    Route::GET('/dashboard/leads/view/{id}', [ClientController::class, 'showLead'])->name('dashboard.leads.view');
+    Route::POST('/dashboard/leads/{id}/convert', [ClientController::class, 'convertToClient'])->name('dashboard.leads.convert');
     Route::GET('admin/dashboard/clients/newclient', function () {
         $urlSegments = explode('/', request()->path());
         return view('admin.dashboard.clients.newclient', compact('urlSegments'));
@@ -364,7 +379,6 @@ Route::group(['middleware' => ['auth']], function () {
     // Staff CRUD Routes
     Route::GET('/dashboard/staff', [AdminController::class, 'all_employees'])->name('admin.dashboard.staff');
     Route::POST('/dashboard/staff/create', [AdminController::class, 'new_employee'])->name('dashboard.staff.create');
-    Route::POST('/dashboard/staff/sales', [AdminController::class, 'store_staff_sale'])->name('dashboard.staff.sales.store');
     Route::PUT('/dashboard/staff/organogram', [StaffOrganogramController::class, 'update'])->name('dashboard.staff.organogram');
     Route::GET('/dashboard/staff/{id}', [AdminController::class, 'view_employee'])->name('dashboard.staff.view');
     Route::PUT('/dashboard/staff/{id}', [AdminController::class, 'update_employee'])->name('dashboard.staff.update');
@@ -390,6 +404,7 @@ Route::group(['middleware' => ['auth']], function () {
     Route::POST('/dashboard/settings/lmis/test', [AdminController::class, 'testLmisConnection'])->name('dashboard.settings.lmis.test');
     Route::POST('/dashboard/settings/os-token', [\App\Http\Controllers\KayiseOsTokenController::class, 'store'])->name('dashboard.settings.os-token.store');
     Route::DELETE('/dashboard/settings/os-token/{token}', [\App\Http\Controllers\KayiseOsTokenController::class, 'destroy'])->whereNumber('token')->name('dashboard.settings.os-token.destroy');
+    Route::POST('/dashboard/settings/kit/test', [AdminController::class, 'testKitConnection'])->name('dashboard.settings.kit.test');
     Route::GET('/dashboard/nav-menu', [NavMenuController::class, 'index'])->name('dashboard.nav-menu');
     Route::POST('/dashboard/nav-menu', [NavMenuController::class, 'store'])->name('dashboard.nav-menu.store');
     Route::POST('/dashboard/nav-menu/reset', [NavMenuController::class, 'reset'])->name('dashboard.nav-menu.reset');
@@ -877,7 +892,7 @@ Route::get('/sitemap.xml', [SitemapController::class, 'index'])->name('sitemap')
 
 // Email preview (admin only – remove or restrict before production)
 Route::get('/email-preview/registration-confirmation', function () {
-    $person = App\Models\Person::with('program')->latest()->first();
+    $person = App\Models\Person::query()->latest()->first();
     return new App\Mail\RegistrationConfirmation($person);
 })->middleware(['auth'])->name('email.preview.registration-confirmation');
 

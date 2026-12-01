@@ -3,9 +3,13 @@
     @if(isset($client))
         <input type="hidden" name="user_id" value="{{ $client->user_id }}">
         <input type="hidden" name="client_id" value="{{ $client->id }}">
+    @else
+        <input type="hidden" name="status" value="client">
+        <input type="hidden" name="context" value="client">
     @endif
 
     <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+        @if(isset($client))
         <div>
             <label for="status" class="block text-sm font-medium text-gray-700">Status</label>
             <select name="status" id="status" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm sm:text-sm">
@@ -13,6 +17,7 @@
                 <option value="client" @selected(old('status', $client->status ?? 'lead') === 'client')>Client</option>
             </select>
         </div>
+        @endif
         <div>
             <label for="company" class="block text-sm font-medium text-gray-700">Company</label>
             <input type="text" name="company" id="company"

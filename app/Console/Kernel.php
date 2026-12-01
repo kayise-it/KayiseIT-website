@@ -8,6 +8,24 @@ use Illuminate\Foundation\Console\Kernel as ConsoleKernel;
 class Kernel extends ConsoleKernel
 {
     /**
+     * @return array<int, class-string>
+     */
+    protected function bootstrappers()
+    {
+        $bootstrappers = parent::bootstrappers();
+        $after = \Illuminate\Foundation\Bootstrap\HandleExceptions::class;
+        $i = array_search($after, $bootstrappers, true);
+
+        if ($i === false) {
+            $bootstrappers[] = \App\Bootstrap\SuppressPhpDeprecations::class;
+        } else {
+            array_splice($bootstrappers, $i + 1, 0, [\App\Bootstrap\SuppressPhpDeprecations::class]);
+        }
+
+        return $bootstrappers;
+    }
+
+    /**
      * Define the application's command schedule.
      *
      * @param  \Illuminate\Console\Scheduling\Schedule  $schedule

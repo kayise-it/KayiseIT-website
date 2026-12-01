@@ -1,6 +1,12 @@
 #!/usr/bin/env php
 <?php
 
+// Laravel 9 vendors still use implicitly nullable params; PHP 8.4+ emits E_DEPRECATED.
+// Match public/.user.ini so CLI (artisan serve) stays usable until we upgrade Laravel.
+if (PHP_VERSION_ID >= 80400) {
+    error_reporting(E_ALL & ~E_DEPRECATED & ~E_USER_DEPRECATED);
+}
+
 define('LARAVEL_START', microtime(true));
 
 /*

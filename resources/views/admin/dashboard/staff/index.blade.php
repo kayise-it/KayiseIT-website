@@ -28,7 +28,7 @@
                         @if(!empty($isAdmin))
                             Manage your team members and reporting structure
                         @else
-                            Team organogram and sales leaderboard
+                            Team organogram
                         @endif
                     </p>
                 </div>
@@ -42,9 +42,6 @@
                     @endif
                     <button type="button" id="staffTabOrganogram" class="staff-tab-btn {{ empty($isAdmin) ? 'is-active' : '' }}" role="tab" aria-selected="{{ empty($isAdmin) ? 'true' : 'false' }}" data-staff-tab="organogram">
                         Organogram
-                    </button>
-                    <button type="button" id="staffTabLeaderboard" class="staff-tab-btn" role="tab" aria-selected="false" data-staff-tab="leaderboard">
-                        Sales Leaderboard
                     </button>
                 </div>
                 @if(!empty($isAdmin))
@@ -287,126 +284,6 @@
 
                 <div id="organogramEmpty" class="organogram-empty hidden">No staff members yet. Add staff to build the organogram.</div>
                 <div id="organogramChart" class="organogram-chart" aria-label="Staff organogram chart"></div>
-            </div>
-        </div>
-
-        <div id="staffPanelLeaderboard" class="ki-panel !p-0 overflow-hidden hidden" role="tabpanel" hidden>
-            <div class="px-6 py-4 border-b border-gray-200">
-                <div class="ki-toolbar">
-                    <div class="ki-toolbar-start min-w-0">
-                        <h2 class="text-lg font-semibold text-gray-900">Sales Leaderboard</h2>
-                        <p class="text-sm text-gray-500">Financial year {{ $fy['label'] ?? '' }}. Totals only — commission is never shown here.</p>
-                    </div>
-                </div>
-            </div>
-
-            @if(!empty($isAdmin))
-            <div class="px-6 py-4 border-b border-gray-100 bg-slate-50">
-                <form method="POST" action="{{ route('dashboard.staff.sales.store') }}" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-6 gap-3 items-end">
-                    @csrf
-                    <div class="lg:col-span-2">
-                        <label for="sale_employee_id" class="block text-xs font-medium text-gray-600 mb-1">Staff member</label>
-                        <select id="sale_employee_id" name="employee_id" required class="w-full rounded-md border-gray-300 text-sm focus:border-kb-100 focus:ring-kb-100">
-                            <option value="">Select staff…</option>
-                            @foreach($salesEmployees as $saleEmployee)
-                                <option value="{{ $saleEmployee->id }}">{{ $saleEmployee->full_name }}@if($saleEmployee->job_title) — {{ $saleEmployee->job_title }}@endif</option>
-                            @endforeach
-                        </select>
-                    </div>
-                    <div>
-                        <label for="sale_amount" class="block text-xs font-medium text-gray-600 mb-1">Sale amount (R)</label>
-                        <input id="sale_amount" type="number" step="0.01" min="0" name="amount" required class="w-full rounded-md border-gray-300 text-sm focus:border-kb-100 focus:ring-kb-100" placeholder="0.00">
-                    </div>
-                    <div>
-                        <label for="sale_commission" class="block text-xs font-medium text-gray-600 mb-1">Commission (private)</label>
-                        <input id="sale_commission" type="number" step="0.01" min="0" name="commission" class="w-full rounded-md border-gray-300 text-sm focus:border-kb-100 focus:ring-kb-100" placeholder="Optional">
-                    </div>
-                    <div>
-                        <label for="sale_date" class="block text-xs font-medium text-gray-600 mb-1">Sale date</label>
-                        <input id="sale_date" type="date" name="sale_date" required value="{{ now()->toDateString() }}" class="w-full rounded-md border-gray-300 text-sm focus:border-kb-100 focus:ring-kb-100">
-                    </div>
-                    <div>
-                        <button type="submit" class="w-full inline-flex justify-center items-center gap-2 px-4 py-2 bg-kb-100 border border-transparent rounded-md font-semibold text-xs text-white uppercase tracking-widest hover:bg-kb-200 focus:outline-none focus:ring-2 focus:ring-kb-100 focus:ring-offset-2 transition ease-in-out duration-150">
-                            Record sale
-                        </button>
-                    </div>
-                    <div class="md:col-span-2 lg:col-span-6 grid grid-cols-1 md:grid-cols-2 gap-3">
-                        <div>
-                            <label for="sale_client_id" class="block text-xs font-medium text-gray-600 mb-1">Lead or client</label>
-                            <select id="sale_client_id" name="client_id" class="w-full rounded-md border-gray-300 text-sm focus:border-kb-100 focus:ring-kb-100">
-                                <option value="">Select… or type a name</option>
-                                @php $salePeople = $salePeople ?? collect(); @endphp
-                                @if($salePeople->where('status', 'lead')->isNotEmpty())
-                                    <optgroup label="Leads">
-                                        @foreach($salePeople->where('status', 'lead') as $person)
-                                            <option value="{{ $person->id }}">{{ $person->displayName() }}@if($person->email) — {{ $person->email }}@endif</option>
-                                        @endforeach
-                                    </optgroup>
-                                @endif
-                                @if($salePeople->where('status', 'client')->isNotEmpty())
-                                    <optgroup label="Clients">
-                                        @foreach($salePeople->where('status', 'client') as $person)
-                                            <option value="{{ $person->id }}">{{ $person->displayName() }}@if($person->email) — {{ $person->email }}@endif</option>
-                                        @endforeach
-                                    </optgroup>
-                                @endif
-                            </select>
-                        </div>
-                        <div>
-                            <label for="sale_client" class="block text-xs font-medium text-gray-600 mb-1">Name if not listed</label>
-                            <input id="sale_client" type="text" name="client_name" class="w-full rounded-md border-gray-300 text-sm focus:border-kb-100 focus:ring-kb-100" placeholder="Creates or converts this person">
-                        </div>
-                        <div class="md:col-span-2">
-                            <label for="sale_notes" class="block text-xs font-medium text-gray-600 mb-1">Notes (optional)</label>
-                            <input id="sale_notes" type="text" name="notes" class="w-full rounded-md border-gray-300 text-sm focus:border-kb-100 focus:ring-kb-100" placeholder="Deal reference">
-                        </div>
-                    </div>
-                </form>
-            </div>
-            @endif
-
-            <div class="overflow-x-auto">
-                <table class="min-w-full divide-y divide-gray-200 ki-table">
-                    <thead class="bg-gray-50">
-                        <tr>
-                            <th scope="col" class="text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Rank</th>
-                            <th scope="col" class="text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Name</th>
-                            <th scope="col" class="text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Title</th>
-                            <th scope="col" class="text-right text-xs font-medium text-gray-500 uppercase tracking-wider">Total sales</th>
-                        </tr>
-                    </thead>
-                    <tbody class="bg-white divide-y divide-gray-200">
-                        @forelse($salesLeaderboard as $row)
-                            @php
-                                $isMe = !empty($currentEmployee) && (int) $currentEmployee->id === (int) $row->employee_id;
-                            @endphp
-                            <tr class="{{ $isMe ? 'bg-kg-50' : '' }}">
-                                <td class="whitespace-nowrap text-sm font-semibold text-gray-900">#{{ $row->rank }}</td>
-                                <td class="whitespace-nowrap">
-                                    <div class="ki-cluster">
-                                        @if($row->profile_picture_url)
-                                            <img src="{{ $row->profile_picture_url }}" alt="" class="h-8 w-8 rounded-full object-cover">
-                                        @else
-                                            <span class="inline-flex h-8 w-8 items-center justify-center rounded-full bg-slate-200 text-xs font-semibold text-slate-700">{{ $row->initials }}</span>
-                                        @endif
-                                        <div class="min-w-0">
-                                            <div class="text-sm font-medium text-gray-900">
-                                                {{ $row->full_name }}
-                                                @if($isMe)<span class="text-xs font-normal text-kg-700">(you)</span>@endif
-                                            </div>
-                                        </div>
-                                    </div>
-                                </td>
-                                <td class="whitespace-nowrap text-sm text-gray-600">{{ $row->job_title ?: '—' }}</td>
-                                <td class="whitespace-nowrap text-sm font-semibold text-gray-900 text-right">R {{ number_format($row->total_sales, 0) }}</td>
-                            </tr>
-                        @empty
-                            <tr>
-                                <td colspan="4" class="px-6 py-8 text-center text-sm text-gray-500">No staff sales recorded yet for this financial year.</td>
-                            </tr>
-                        @endforelse
-                    </tbody>
-                </table>
             </div>
         </div>
     </div>
@@ -732,14 +609,11 @@
         function setStaffTab(tab) {
             const listBtn = document.getElementById('staffTabList');
             const orgBtn = document.getElementById('staffTabOrganogram');
-            const boardBtn = document.getElementById('staffTabLeaderboard');
             const listPanel = document.getElementById('staffPanelList');
             const orgPanel = document.getElementById('staffPanelOrganogram');
-            const boardPanel = document.getElementById('staffPanelLeaderboard');
             const tabs = {
                 list: { btn: listBtn, panel: listPanel },
                 organogram: { btn: orgBtn, panel: orgPanel },
-                leaderboard: { btn: boardBtn, panel: boardPanel },
             };
 
             if (!tabs[tab] || !tabs[tab].btn) {
@@ -771,7 +645,6 @@
 
         document.getElementById('staffTabList')?.addEventListener('click', () => setStaffTab('list'));
         document.getElementById('staffTabOrganogram')?.addEventListener('click', () => setStaffTab('organogram'));
-        document.getElementById('staffTabLeaderboard')?.addEventListener('click', () => setStaffTab('leaderboard'));
 
         (function bootStaffTab() {
             const params = new URLSearchParams(window.location.search);
@@ -780,8 +653,9 @@
                 try { tab = localStorage.getItem('staffDashboardTab'); } catch (e) {}
             }
             const canList = !!document.getElementById('staffTabList');
-            if (tab === 'list' && !canList) tab = 'leaderboard';
-            if (!tab || !['list', 'organogram', 'leaderboard'].includes(tab)) {
+            if (tab === 'list' && !canList) tab = 'organogram';
+            if (tab === 'leaderboard') tab = canList ? 'list' : 'organogram';
+            if (!tab || !['list', 'organogram'].includes(tab)) {
                 tab = canList ? 'list' : 'organogram';
             }
             setStaffTab(tab);

@@ -4,41 +4,35 @@ namespace App\Http\Controllers\Api\V1;
 
 use App\Http\Controllers\Controller;
 use App\Http\Resources\Api\V1\ProgramResource;
-use App\Models\InternshipProgram;
+use App\Services\Lmis\LmisProgrammeCatalog;
 use Illuminate\Http\Request;
+use Illuminate\Pagination\LengthAwarePaginator;
 
 class ProgramController extends Controller
 {
-    public function index(Request $request)
+    public function index(Request $request, LmisProgrammeCatalog $catalog)
     {
-        $query = InternshipProgram::query()
-            ->active()
-            ->with('partner');
+        $programs = $catalog->forStatus($request->query('status'));
+        $perPage = $this->perPage($request);
+        $page = max((int) $request->query('page', 1), 1);
+        $total = $programs->count();
+        $slice = $programs->slice(($page - 1) * $perPage, $perPage)->values();
 
-        $status = $request->query('status');
+        $paginator = new LengthAwarePaginator(
+            $slice,
+            $total,
+            $perPage,
+            $page,
+            ['path' => $request->url(), 'query' => $request->query()]
+        );
 
-        if ($status === 'enquiry') {
-            $query->collectingEnquiries();
-        } elseif ($status === 'running') {
-            $query->activelyRunning();
-        } elseif ($status === 'recruiting') {
-            $query->currentlyRecruiting()->orderBy('recruitment_end_date');
-        } else {
-            $query->orderBy('name');
-        }
-
-        $programs = $query->paginate($this->perPage($request));
-
-        return ProgramResource::collection($programs);
+        return ProgramResource::collection($paginator);
     }
 
-    public function show(int $id)
+    public function show(string $id, LmisProgrammeCatalog $catalog)
     {
-        $program = InternshipProgram::query()
-            ->active()
-            ->with('partner')
-            ->where('id', $id)
-            ->firstOrFail();
+        $program = $catalog->findActive($id);
+        abort_unless($program, 404);
 
         return new ProgramResource($program);
     }

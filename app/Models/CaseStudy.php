@@ -138,7 +138,7 @@ class CaseStudy extends Model
     }
 
     /**
-     * Cover for cards/modal: uploaded image, else a type-matched site photo.
+     * Cover for cards: uploaded image, else a type-matched site photo.
      */
     public function coverImageUrl(): string
     {
@@ -219,10 +219,6 @@ class CaseStudy extends Model
 
         if ($this->duration) {
             $stats[] = ['label' => 'Duration', 'value' => $this->duration];
-        }
-
-        if ($this->year) {
-            $stats[] = ['label' => 'Year', 'value' => $this->year];
         }
 
         return array_slice($stats, 0, 4);

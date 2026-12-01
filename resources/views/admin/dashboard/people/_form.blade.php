@@ -81,17 +81,18 @@
 
     <div class="md:col-span-2">
         <label class="block text-sm font-medium text-gray-700 mb-2">Program *</label>
-        <select name="internship_program_id" required class="w-full rounded-md border-gray-300 shadow-sm focus:border-kb-500 focus:ring-kb-500">
+        <select name="lmis_programme_id" required class="w-full rounded-md border-gray-300 shadow-sm focus:border-kb-500 focus:ring-kb-500">
             <option value="">Select program</option>
             @forelse($programs as $program)
-                <option value="{{ $program->id }}" {{ (string) old('internship_program_id', $person?->internship_program_id) === (string) $program->id ? 'selected' : '' }}>
+                <option value="{{ $program->id }}" {{ (string) old('lmis_programme_id', old('internship_program_id', $person?->lmis_programme_id)) === (string) $program->id ? 'selected' : '' }}>
                     {{ $program->name }}
                     @if($program->allows_enquiry) (Enquiry enabled) @endif
                 </option>
             @empty
-                <option value="" disabled>No active programs — create one under Programs first</option>
+                <option value="" disabled>No active programmes from LMIS</option>
             @endforelse
         </select>
+        @error('lmis_programme_id') <p class="text-red-500 text-xs mt-1">{{ $message }}</p> @enderror
         @error('internship_program_id') <p class="text-red-500 text-xs mt-1">{{ $message }}</p> @enderror
     </div>
 </div>

@@ -23,7 +23,11 @@ class AdminUserSeeder extends Seeder
             return;
         }
 
-        // Admin 1
+        // Admin 1 (migrate legacy .co.za login if present; do not reset an existing password)
+        User::where('email', 'thando@kayiseit.co.za')->update([
+            'email' => 'thando@kayiseit.com',
+        ]);
+
         $user = User::firstOrCreate(
             ['email' => 'thando@kayiseit.com'],
             [
@@ -33,7 +37,9 @@ class AdminUserSeeder extends Seeder
                 'updated_at' => now(),
             ]
         );
-        $user->attachRole($adminRole->name);
+        if (! $user->hasRole('admin')) {
+            $user->attachRole($adminRole->name);
+        }
 
         // Admin 2
         $user = User::firstOrCreate(
@@ -45,7 +51,9 @@ class AdminUserSeeder extends Seeder
                 'updated_at' => now(),
             ]
         );
-        $user->attachRole($adminRole->name);
+        if (! $user->hasRole('admin')) {
+            $user->attachRole($adminRole->name);
+        }
 
         // Admin 3 (Mandla)
         $user = User::firstOrCreate(
@@ -57,7 +65,9 @@ class AdminUserSeeder extends Seeder
                 'updated_at' => now(),
             ]
         );
-        $user->attachRole($adminRole->name);
+        if (! $user->hasRole('admin')) {
+            $user->attachRole($adminRole->name);
+        }
 
         // Admin 4 (Fana)
         $user = User::firstOrCreate(
@@ -69,6 +79,8 @@ class AdminUserSeeder extends Seeder
                 'updated_at' => now(),
             ]
         );
-        $user->attachRole($adminRole->name);
+        if (! $user->hasRole('admin')) {
+            $user->attachRole($adminRole->name);
+        }
     }
 }

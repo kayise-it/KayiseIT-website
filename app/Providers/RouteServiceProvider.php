@@ -52,5 +52,12 @@ class RouteServiceProvider extends ServiceProvider
         RateLimiter::for('api-public', function (Request $request) {
             return Limit::perMinute(60)->by($request->ip());
         });
+
+        RateLimiter::for('customer-crm-m2m', function (Request $request) {
+            $parts = explode(',', (string) config('customer_crm.rate_limit', '60,1'));
+            $max = max(1, (int) ($parts[0] ?? 60));
+
+            return Limit::perMinute($max)->by('crm-m2m:'.$request->ip());
+        });
     }
 }

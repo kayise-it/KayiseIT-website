@@ -14,23 +14,22 @@
     <article class="bg-white pb-16">
         <div class="container mx-auto px-4 max-w-7xl">
             <header class="max-w-3xl mb-8">
-                <span class="ki-kicker ki-kicker-left">Case study</span>
+                <span class="ki-kicker ki-kicker-left">{{ $caseStudy->typeLabel() }}</span>
+                @if(count($caseStudy->snapshotStats()) > 0)
+                    <dl class="ki-stat-bar mt-6 mb-8">
+                        @foreach($caseStudy->snapshotStats() as $stat)
+                            <div>
+                                <dt>{{ $stat['label'] }}</dt>
+                                <dd>{{ $stat['value'] }}</dd>
+                            </div>
+                        @endforeach
+                    </dl>
+                @endif
                 <h1 class="text-3xl md:text-4xl font-bold text-gray-900 mb-4">{{ $caseStudy->publicHeadline() }}</h1>
                 <p class="text-gray-600">
-                    {{ collect([$caseStudy->client_name, $caseStudy->sector, $caseStudy->year, $caseStudy->duration])->filter()->join(' · ') }}
+                    {{ collect([$caseStudy->client_name, $caseStudy->sector, $caseStudy->duration])->filter()->join(' · ') }}
                 </p>
             </header>
-
-            @if(count($caseStudy->snapshotStats()) > 0)
-                <dl class="ki-stat-bar mb-8">
-                    @foreach($caseStudy->snapshotStats() as $stat)
-                        <div>
-                            <dt>{{ $stat['label'] }}</dt>
-                            <dd>{{ $stat['value'] }}</dd>
-                        </div>
-                    @endforeach
-                </dl>
-            @endif
 
             <div class="ki-case-layout">
                 <div>

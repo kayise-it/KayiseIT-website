@@ -32,12 +32,12 @@
 
                     <div>
                         <h3 class="text-sm font-semibold text-gray-900 uppercase tracking-wider mb-4">Programme</h3>
-                        <label for="internship_program_id" class="block text-sm font-medium text-gray-700 mb-1.5">Programme *</label>
-                        <select id="internship_program_id" name="internship_program_id" required
+                        <label for="lmis_programme_id" class="block text-sm font-medium text-gray-700 mb-1.5">Programme *</label>
+                        <select id="lmis_programme_id" name="lmis_programme_id" required
                                 class="block w-full rounded-xl border-gray-300 shadow-sm focus:border-sky-500 focus:ring-sky-500">
                             <option value="">Select programme</option>
                             @foreach($enquiryPrograms as $program)
-                                <option value="{{ $program->id }}" {{ (string) old('internship_program_id') === (string) $program->id ? 'selected' : '' }}>
+                                <option value="{{ $program->id }}" {{ (string) old('lmis_programme_id', old('internship_program_id')) === (string) $program->id ? 'selected' : '' }}>
                                     {{ $program->name }}
                                 </option>
                             @endforeach
@@ -45,7 +45,7 @@
                     </div>
 
                     <div id="program-dynamic-fields" class="space-y-6">
-                        @if(old('internship_program_id') && ($oldProgram = $enquiryPrograms->firstWhere('id', (int) old('internship_program_id'))))
+                        @if(old('lmis_programme_id', old('internship_program_id')) && ($oldProgram = $enquiryPrograms->firstWhere('id', (string) old('lmis_programme_id', old('internship_program_id')))))
                             <x-program-form-fields :groupedFields="$oldProgram->getGroupedFormFields()" :values="old()" />
                         @endif
                     </div>
@@ -72,7 +72,7 @@
     const modal = document.getElementById('program-register-modal');
     if (!modal) return;
 
-    const programSelect = document.getElementById('internship_program_id');
+    const programSelect = document.getElementById('lmis_programme_id');
     const fieldsContainer = document.getElementById('program-dynamic-fields');
 
     async function loadProgramFields(programId) {
@@ -85,7 +85,7 @@
         fieldsContainer.innerHTML = '<p class="text-sm text-gray-500">Loading form…</p>';
 
         try {
-            const response = await fetch('/api/programs/' + programId + '/form-fields', {
+            const response = await fetch('/api/programs/' + encodeURIComponent(programId) + '/form-fields', {
                 headers: { 'Accept': 'application/json' },
             });
             if (!response.ok) throw new Error('Failed to load form');
@@ -137,7 +137,7 @@
     });
 
     @if($errors->any())
-        openProgramRegisterModal({{ old('internship_program_id', 'null') }});
+        openProgramRegisterModal(@json(old('lmis_programme_id', old('internship_program_id'))));
     @endif
 })();
 </script>

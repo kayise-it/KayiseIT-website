@@ -40,21 +40,10 @@ class ProgramResource extends JsonResource
                 $this->requirements
             ),
             'youth_beneficiaries' => (bool) $this->youth_beneficiaries,
-            'sponsors_partners' => $this->sponsors_partners ?? [],
-            'image_url' => $this->image_url,
-            'gallery_urls' => $this->gallery_urls,
-            'partner' => $this->whenLoaded('partner', function () {
-                if (! $this->partner) {
-                    return null;
-                }
-
-                return [
-                    'id' => $this->partner->id,
-                    'name' => $this->partner->name,
-                    'logo_url' => $this->partner->logo_url,
-                    'website_url' => $this->partner->website_url,
-                ];
-            }),
+            'sponsors_partners' => [],
+            'image_url' => null,
+            'gallery_urls' => [],
+            'partner' => null,
             'url' => $this->allows_enquiry
                 ? url('/programs')
                 : url('/opportunities'),

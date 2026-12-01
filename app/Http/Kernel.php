@@ -7,6 +7,24 @@ use Illuminate\Foundation\Http\Kernel as HttpKernel;
 class Kernel extends HttpKernel
 {
     /**
+     * @return array<int, class-string>
+     */
+    protected function bootstrappers()
+    {
+        $bootstrappers = parent::bootstrappers();
+        $after = \Illuminate\Foundation\Bootstrap\HandleExceptions::class;
+        $i = array_search($after, $bootstrappers, true);
+
+        if ($i === false) {
+            $bootstrappers[] = \App\Bootstrap\SuppressPhpDeprecations::class;
+        } else {
+            array_splice($bootstrappers, $i + 1, 0, [\App\Bootstrap\SuppressPhpDeprecations::class]);
+        }
+
+        return $bootstrappers;
+    }
+
+    /**
      * The application's global HTTP middleware stack.
      *
      * These middleware are run during every request to your application.

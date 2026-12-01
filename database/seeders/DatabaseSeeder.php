@@ -31,7 +31,7 @@ class DatabaseSeeder extends Seeder
         $this->call(StaffPermissionSeeder::class);
         $this->call(JobTitleSeeder::class);
         $this->call(CarouselSeeder::class);
-        $this->call(AcademyCoursesSeeder::class);
+        // Academy courses live in LMIS — do not seed Website MySQL.
 
     }
 }

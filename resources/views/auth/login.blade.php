@@ -2,6 +2,16 @@
     <!-- Session Status -->
     <x-auth-session-status class="mb-4" :status="session('status')" />
 
+    @if (config('oidc.enabled'))
+        <div class="mb-6">
+            <a href="{{ route('oidc.redirect') }}"
+               class="inline-flex w-full justify-center items-center px-4 py-2 bg-kayise-blue border border-transparent rounded-md font-semibold text-xs text-white uppercase tracking-widest hover:brightness-110 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500">
+                Continue with KAYISE SSO
+            </a>
+            <p class="mt-3 text-center text-xs text-gray-500">or sign in with email</p>
+        </div>
+    @endif
+
     <form method="POST" action="{{ route('login') }}">
         @csrf
 

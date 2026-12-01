@@ -2,27 +2,29 @@
     'index' => null,
     'title',
     'href' => null,
-    'linkText' => 'View details',
+    'linkText' => null,
     'items' => [],
 ])
 
-<article {{ $attributes->merge(['class' => 'ki-card']) }}>
-    @if($index)
-        <span class="ki-card-index">{{ $index }}</span>
-    @endif
-    <h3 class="ki-card-title">{{ $title }}</h3>
+<{{ $href ? 'a' : 'article' }}
+    @if($href) href="{{ $href }}" @endif
+    {{ $attributes->merge(['class' => 'ki-info-card']) }}
+>
+    <div class="ki-info-card-head">
+        @if($index)
+            <span class="ki-info-card-index">{{ $index }}</span>
+        @endif
+        <h3 class="ki-info-card-title">{{ $title }}</h3>
+    </div>
     @if(!$slot->isEmpty())
-        <div class="ki-card-body">{{ $slot }}</div>
+        <p class="ki-info-card-body">{{ $slot }}</p>
     @endif
     @if(!empty($items))
-        <ul class="ki-card-list">
+        <ul class="ki-info-card-list">
             @foreach($items as $item)
                 <li>{{ $item }}</li>
             @endforeach
         </ul>
     @endif
     {{ $footer ?? '' }}
-    @if($href)
-        <a href="{{ $href }}" class="ki-card-link">{{ $linkText }}</a>
-    @endif
-</article>
+</{{ $href ? 'a' : 'article' }}>

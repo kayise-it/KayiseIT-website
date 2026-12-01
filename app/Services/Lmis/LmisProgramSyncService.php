@@ -2,11 +2,13 @@
 
 namespace App\Services\Lmis;
 
-use App\Models\InternshipProgram;
 use App\Models\LmisSyncOutbox;
-use App\Models\SiteSetting;
 use Carbon\Carbon;
 
+/**
+ * Outbox flush only. Website is no longer programme write SoT —
+ * queueProgram from local InternshipProgram rows is retired.
+ */
 class LmisProgramSyncService
 {
     public const RESULT_SKIPPED = 'skipped';
@@ -18,42 +20,12 @@ class LmisProgramSyncService
     {
     }
 
-    public function queueProgram(InternshipProgram $program): string
+    /**
+     * @deprecated Website no longer owns programmes; create them in LMIS.
+     */
+    public function queueProgram(mixed $program = null): string
     {
-        if (! SiteSetting::current()->lmis_enabled) {
-            return self::RESULT_SKIPPED;
-        }
-
-        $program->loadMissing('partner');
-
-        $externalId = 'kayise-program-'.$program->id;
-        $payload = $this->payloadFor($program, $externalId);
-
-        $row = LmisSyncOutbox::query()->firstOrCreate(
-            ['external_id' => $externalId],
-            [
-                'entity_type' => LmisSyncOutbox::ENTITY_PROGRAM,
-                'entity_id' => $program->id,
-                'payload' => $payload,
-                'status' => LmisSyncOutbox::STATUS_PENDING,
-            ]
-        );
-
-        if ($row->status === LmisSyncOutbox::STATUS_SYNCED) {
-            return self::RESULT_SYNCED;
-        }
-
-        if ($row->wasRecentlyCreated === false) {
-            $row->payload = $payload;
-            $row->status = LmisSyncOutbox::STATUS_PENDING;
-            $row->save();
-        }
-
-        $this->flushOne($row, true);
-
-        return $row->fresh()->status === LmisSyncOutbox::STATUS_SYNCED
-            ? self::RESULT_SYNCED
-            : self::RESULT_PENDING;
+        return self::RESULT_SKIPPED;
     }
 
     public function flushPending(int $limit = 20): int
@@ -104,34 +76,6 @@ class LmisProgramSyncService
         } catch (\Throwable $e) {
             $this->markAttemptFailed($row, $e->getMessage());
         }
-    }
-
-    /**
-     * @return array<string, mixed>
-     */
-    public function payloadFor(InternshipProgram $program, string $externalId): array
-    {
-        return [
-            'external_id' => $externalId,
-            'source' => 'kayiseit',
-            'name' => $program->name,
-            'program_type' => $program->program_type,
-            'description' => $program->description,
-            'duration' => $program->duration,
-            'recruitment_start_date' => optional($program->recruitment_start_date)->format('Y-m-d'),
-            'recruitment_end_date' => optional($program->recruitment_end_date)->format('Y-m-d'),
-            'number_needed' => (int) $program->number_needed,
-            'has_stipend' => (bool) $program->has_stipend,
-            'stipend_amount' => $program->stipend_amount !== null ? (float) $program->stipend_amount : null,
-            'stipend_currency' => $program->stipend_currency,
-            'has_accreditation' => (bool) $program->has_accreditation,
-            'accreditation_details' => $program->accreditation_details,
-            'youth_beneficiaries' => (bool) $program->youth_beneficiaries,
-            'requirements' => $program->requirements,
-            'is_active' => (bool) $program->is_active,
-            'allows_enquiry' => (bool) $program->allows_enquiry,
-            'partner_name' => $program->partner?->name,
-        ];
     }
 
     private function isDue(LmisSyncOutbox $row): bool

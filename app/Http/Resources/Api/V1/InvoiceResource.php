@@ -18,17 +18,20 @@ class InvoiceResource extends JsonResource
         return [
             'id' => $this->id,
             'invoice_no' => $this->invoice_no,
+            'kit_invoice_id' => $this->kit_invoice_id,
+            'invoice_status' => $this->invoice_status,
             'user_id' => $this->user_id,
             'total_price' => $this->total_price,
             'vat' => $this->vat,
             'total_vat' => $this->total_vat,
+            'kit_synced_at' => optional($this->kit_synced_at)->toIso8601String(),
             'items' => $this->when($isShow, function () {
                 return Items::query()
                     ->where('QI_id', $this->invoice_no)
                     ->get()
                     ->map(fn (Items $item) => [
                         'id' => $item->id,
-                        'name' => $item->name,
+                        'name' => $item->name ?? $item->item,
                         'qty' => $item->qty ?? $item->quantity ?? null,
                         'price' => $item->price ?? null,
                         'sub_total' => $item->sub_total ?? null,

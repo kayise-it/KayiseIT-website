@@ -9,7 +9,7 @@ class SyncLmisOutbox extends Command
 {
     protected $signature = 'lmis:sync-outbox';
 
-    protected $description = 'Push pending Kayise programmes to LMIS when it is reachable';
+    protected $description = 'Flush pending LMIS outbox rows (legacy programme pushes; Website is no longer write SoT)';
 
     public function handle(LmisProgramSyncService $sync): int
     {

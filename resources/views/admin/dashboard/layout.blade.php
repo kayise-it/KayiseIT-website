@@ -167,6 +167,7 @@
                 getCurrentTabTitle() {
                     const tabTitles = {
                         dashboard: 'Dashboard',
+                        leads: 'Leads',
                         clients: 'Clients',
                         staff: 'Staff',
                         gallery: 'Gallery',

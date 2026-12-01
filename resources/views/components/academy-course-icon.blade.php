@@ -1,6 +1,6 @@
 @props(['iconKey' => 'monitor'])
 @php
-    $key = in_array($iconKey, \App\Models\AcademyCourse::ICON_KEYS, true) ? $iconKey : 'monitor';
+    $key = in_array($iconKey, \App\Http\Controllers\AcademyCourseController::ICON_KEYS, true) ? $iconKey : 'monitor';
 @endphp
 <svg {{ $attributes->merge(['class' => 'w-6 h-6']) }} style="color:#16A34A;" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
     @switch($key)

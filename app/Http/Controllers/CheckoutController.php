@@ -3,20 +3,17 @@
 namespace App\Http\Controllers;
 
 use Illuminate\Support\Facades\Mail;
-use App\Models\Creditcard;
 use App\Models\SubService;
 use App\Models\Items;
-use App\Models\Invoice;
-use GuzzleHttp\Client;
 use App\Models\Quotation;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Auth;
+use App\Services\KitAccounting\InvoiceGateway;
+use App\Services\KitAccounting\KitAccountingException;
 
 class CheckoutController extends Controller
 {
     public function checkout()
     {
-
         return view('checkout/checkout');
     }
 
@@ -35,121 +32,102 @@ class CheckoutController extends Controller
 
         $total = $subtotal + $vat;
 
-        $client = new Client();
+        $client = new \GuzzleHttp\Client();
         $response = $client->request('GET', 'https://api.exchangerate-api.com/v4/latest/USD');
         $exchangeData = json_decode($response->getBody(), true);
         $exchangeRate = $exchangeData['rates']['ZAR'];
 
         $totalUSD = $total / $exchangeRate;
 
-        // Pass $subservice and $selectedOptions to the checkout blade or process them as needed
         return view('checkout/checkout', compact('subservice', 'selectedOptions', 'totalUSD', 'subtotal'));
     }
 
-    public function quote(Request $request)
+    /**
+     * Legacy checkout path — create invoice in Kit, not Website MySQL SoT.
+     */
+    public function quote(Request $request, InvoiceGateway $invoiceGateway)
     {
-        // Create an empty array to store the selected options
         $selectedOptions = [];
-
-        $invoice = new Invoice;
-        $invoice->user_id = auth()->user()->id;
-        do {
-            $invoice->invoice_no = 'I' . now()->format('Ymd') . strtoupper(\Illuminate\Support\Str::random(4));
-        } while (Invoice::where('invoice_no', $invoice->invoice_no)->exists());
-        $invoice->save();
-
         $subservice = Subservice::find($request->input('subservice_id'));
-        $item = new Items;
-        $item->user_id = auth()->user()->id;
-        $item->name = $subservice->name;
-        $item->price = $subservice->price;
-        $item->qty = 1;
-        $item->sub_total = $subservice->price;
-        $item->QI_id = $invoice->invoice_no;
-        $item->save();
+        if (! $subservice) {
+            return back()->with('error', 'Subservice not found.');
+        }
 
-        // Loop through all the options
-        if (!is_null($request->options)) {
+        $lineItems = [[
+            'item' => $subservice->name,
+            'qty' => 1,
+            'price' => $subservice->price,
+            'tax_rate' => 15,
+        ]];
+
+        if (! is_null($request->options)) {
             foreach ($request->options as $option) {
-                // Check if the checkbox is checked for this option
-                if (!empty($option['id']) && !empty($option['qty'])) {
-                    // If it is checked, add it to the selectedOptions array
+                if (! empty($option['id']) && ! empty($option['qty'])) {
                     $selectedOptions[] = $option;
+                    $lineItems[] = [
+                        'item' => $option['name'] ?? 'Option',
+                        'qty' => $option['qty'],
+                        'price' => $option['price'] ?? 0,
+                        'tax_rate' => 15,
+                    ];
                 }
             }
         }
 
-        // Loop through the selectedOptions array and print the selected options
-        foreach ($selectedOptions as $option) {
-            $option_id = $option['id'];
-            $option_name = $option['name'];
-            $option_qty = $option['qty'];
-            $option_price = $option['price'];
-
-            // Do something with the selected option
-            $sub_total = $option_qty * $option_price;
-
-            $item = new Items;
-            $item->user_id = auth()->user()->id;
-            $item->name = $option_name;
-            $item->price = $option_price;
-            $item->qty = $option_qty;
-            $item->sub_total = $sub_total;
-            $item->QI_id = $invoice->invoice_no;
-            $item->save();
+        try {
+            $invoice = $invoiceGateway->createForUser(auth()->user(), $lineItems, [
+                'invoice_status' => 'sent',
+            ]);
+        } catch (KitAccountingException $e) {
+            return back()->with('error', 'Could not create invoice in Kit Accounting.');
         }
 
-        $total_price = Items::where('QI_id', $invoice->invoice_no)->sum('sub_total');
-        $vat_total = $total_price * 0.15;
-        $total = $total_price + $vat_total;
-        $invoice->total_price = $total;
-        $invoice->save();
-
-
-        
         $userEmail = auth()->user()->email;
         $data = [
             'invoice' => $invoice,
-            'total_price' => $total_price,
-            'vat_total' => $vat_total,
-            'items' => Items::where('QI_id', $invoice->invoice_no)->get(),
+            'total_price' => $invoice->total_price,
+            'vat_total' => $invoice->vat,
+            'items' => collect($lineItems),
         ];
 
         Mail::send('emails.invoice', $data, function ($message) use ($userEmail, $invoice) {
             $message->to($userEmail)
-                ->subject('Invoice - ' . $invoice->invoice_no);
-            //->attachData(Quotation::generatePdf($quotation), 'quotation_'.$quotation->quotation_no.'.pdf');
+                ->subject('Invoice - '.$invoice->invoice_no);
         });
 
         $request->session()->put('selectedOptions', $selectedOptions);
 
-        return back()->with('success', 'Quotation request submitted successfully!');
+        return back()->with('success', 'Invoice created in Kit Accounting.');
     }
 
-    public function save_invoice(Request $request, $id)
+    public function save_invoice(Request $request, $id, InvoiceGateway $invoiceGateway)
     {
-        // Validate the incoming request data
         $quotation = Quotation::findOrFail($id);
+        $lines = Items::where('QI_id', $quotation->quotation_no)->get();
+        if ($lines->isEmpty()) {
+            return response()->json(['message' => 'Quotation has no line items'], 422);
+        }
 
-        $validatedData = $request->validate([
-            'user_id' => 'required|integer',
-            'invoice_no' => 'required|string',
-            'total_price' => 'required|numeric',
-        ]);
+        $user = \App\Models\User::findOrFail($quotation->user_id);
+        $payloadLines = $lines->map(fn ($row) => [
+            'item' => $row->item ?? $row->name ?? 'Item',
+            'qty' => $row->qty ?? 1,
+            'price' => $row->price ?? 0,
+            'tax_rate' => 15,
+        ])->all();
 
-        // Create a new instance of the Invoice model
-        $invoice = new Invoice();
-        
-        // Set the attributes of the new invoice
-        $invoice->user_id = $validatedData['user_id'];
-        $invoice->invoice_no = $validatedData['invoice_no'];
-        $invoice->total_price = $validatedData['total_price'];
+        try {
+            $invoice = $invoiceGateway->createForUser($user, $payloadLines, [
+                'invoice_status' => 'sent',
+            ]);
+        } catch (KitAccountingException $e) {
+            return response()->json(['message' => 'Could not store invoice in Kit Accounting'], 502);
+        }
 
-        // Save the invoice to the database
-        $invoice->save();
-
-        // Return a response indicating success
-        return response()->json(['message' => 'Invoice stored successfully'], 201);
+        return response()->json([
+            'message' => 'Invoice stored successfully',
+            'invoice_id' => $invoice->id,
+            'kit_invoice_id' => $invoice->kit_invoice_id,
+        ], 201);
     }
-
 }

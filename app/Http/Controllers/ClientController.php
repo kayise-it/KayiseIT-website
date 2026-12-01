@@ -19,11 +19,25 @@ class ClientController extends Controller
             abort(403);
         }
 
-        $status = $request->query('status', 'all');
+        $status = $request->query('status', 'client');
         if (! in_array($status, ['all', 'lead', 'client'], true)) {
-            $status = 'all';
+            $status = 'client';
         }
 
+        return $this->renderList($status, 'admin.dashboard.clients.index');
+    }
+
+    public function leads()
+    {
+        if (! auth()->user()?->canAccessClients()) {
+            abort(403);
+        }
+
+        return $this->renderList('lead', 'admin.dashboard.leads.index');
+    }
+
+    private function renderList(string $status, string $view)
+    {
         $query = Client::query()->orderByDesc('updated_at');
         if ($status !== 'all') {
             $query->where('status', $status);
@@ -33,7 +47,7 @@ class ClientController extends Controller
         $leadCount = Client::leads()->count();
         $clientCount = Client::converted()->count();
 
-        return view('admin.dashboard.clients.index', compact(
+        return view($view, compact(
             'clients',
             'status',
             'leadCount',
@@ -81,8 +95,16 @@ class ClientController extends Controller
                 return response()->json(['message' => 'Saved.']);
             }
 
+            $context = $request->input('context');
+            $isLead = $status === Client::STATUS_LEAD || $context === 'lead';
+
+            if ($isLead) {
+                return redirect()->route('dashboard.leads.view', ['id' => $client->id])
+                    ->with('success', 'Lead saved.');
+            }
+
             return redirect()->route('dashboard.clients.viewclient', ['id' => $client->id])
-                ->with('success', $status === Client::STATUS_LEAD ? 'Lead saved.' : 'Client saved.');
+                ->with('success', 'Client saved.');
         } catch (ValidationException $e) {
             return back()->withErrors($e->errors())->withInput();
         }
@@ -98,6 +120,41 @@ class ClientController extends Controller
         $user = $client->user_id ? User::where('id', $client->user_id)->get() : collect();
 
         return view('admin.dashboard.clients.viewclient', compact('client', 'user'));
+    }
+
+    public function showLead($id)
+    {
+        if (! auth()->user()?->hasStaffPermission('clients.read')) {
+            abort(403);
+        }
+
+        $client = Client::findOrFail($id);
+
+        if ($client->isConvertedClient()) {
+            return redirect()->route('dashboard.clients.viewclient', $client->id);
+        }
+
+        $user = $client->user_id ? User::where('id', $client->user_id)->get() : collect();
+
+        return view('admin.dashboard.leads.viewlead', compact('client', 'user'));
+    }
+
+    public function convertToClient($id)
+    {
+        if (! auth()->user()?->hasStaffPermission('clients.update')) {
+            abort(403);
+        }
+
+        $client = Client::findOrFail($id);
+
+        if ($client->isConvertedClient()) {
+            return redirect()->route('dashboard.clients.viewclient', $client->id);
+        }
+
+        $client->markAsClient();
+
+        return redirect()->route('dashboard.clients.viewclient', $client->id)
+            ->with('success', 'Lead converted to client.');
     }
 
     public function update(Request $request)
@@ -120,6 +177,7 @@ class ClientController extends Controller
         ]);
 
         $client = Client::findOrFail($validatedData['client_id']);
+        $wasLead = ! $client->isConvertedClient();
 
         $client->name = $validatedData['first_name'];
         $client->surname = $validatedData['last_name'] ?? null;
@@ -150,10 +208,21 @@ class ClientController extends Controller
             }
         }
 
-        return redirect()->back()->with('success', 'Saved.');
+        if ($nextStatus === Client::STATUS_CLIENT && $wasLead) {
+            return redirect()->route('dashboard.clients.viewclient', $client->id)
+                ->with('success', 'Lead converted to client.');
+        }
+
+        if ($client->isConvertedClient()) {
+            return redirect()->route('dashboard.clients.viewclient', $client->id)
+                ->with('success', 'Saved.');
+        }
+
+        return redirect()->route('dashboard.leads.view', $client->id)
+            ->with('success', 'Saved.');
     }
 
-    public function destroy(Request $request, $id)
+    public function destroy(Request $request, $id = null)
     {
         if (! auth()->user()?->hasStaffPermission('clients.delete')) {
             abort(403);
@@ -165,8 +234,10 @@ class ClientController extends Controller
             if (! is_array($ids)) {
                 $ids = [$ids];
             }
-        } else {
+        } elseif ($id !== null && $id !== '') {
             $ids = [$id];
+        } else {
+            $ids = [];
         }
 
         if (empty($ids)) {
@@ -174,7 +245,7 @@ class ClientController extends Controller
                 return response()->json(['message' => 'Nothing selected.'], 400);
             }
 
-            return redirect()->route('dashboard.clients')->with('error', 'Nothing selected.');
+            return redirect()->back()->with('error', 'Nothing selected.');
         }
 
         $deleted = DB::table('clients')->whereIn('id', $ids)->delete();
@@ -190,7 +261,7 @@ class ClientController extends Controller
             ? 'Record deleted.'
             : count($ids).' records deleted.';
 
-        return redirect()->route('dashboard.clients')->with('success', $message);
+        return redirect()->back()->with('success', $message);
     }
 
     public function brandNewClients()

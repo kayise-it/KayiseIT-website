@@ -6,8 +6,8 @@ use App\Mail\ApplicationAccepted;
 use App\Mail\ApplicationRejected;
 use App\Mail\RegistrationConfirmation;
 use App\Models\InternshipApplication;
-use App\Models\InternshipProgram;
 use App\Models\Person;
+use App\Services\Lmis\LmisProgrammeCatalog;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
@@ -16,9 +16,13 @@ use Illuminate\Validation\Rule;
 
 class PeopleController extends Controller
 {
+    public function __construct(private LmisProgrammeCatalog $catalog)
+    {
+    }
+
     public function index(Request $request)
     {
-        $query = Person::with('program')->orderByDesc('created_at');
+        $query = Person::query()->orderByDesc('created_at');
 
         if ($request->filled('type') && in_array($request->type, ['enquiry', 'application'], true)) {
             $query->where('record_type', $request->type);
@@ -43,7 +47,6 @@ class PeopleController extends Controller
         $validated['record_type'] = Person::TYPE_ENQUIRY;
 
         $person = Person::create($validated);
-        $person->load('program');
         $this->backupToJson($person);
 
         return redirect()->route('dashboard.people')->with('success', 'Person registered successfully.');
@@ -51,7 +54,7 @@ class PeopleController extends Controller
 
     public function show(Person $person)
     {
-        $person->load('program', 'user');
+        $person->load('user');
 
         return view('admin.dashboard.people.show', compact('person'));
     }
@@ -146,8 +149,8 @@ class PeopleController extends Controller
 
     public function publicIndex()
     {
-        $enquiryPrograms = InternshipProgram::collectingEnquiries()->get();
-        $runningPrograms = InternshipProgram::activelyRunning()->get();
+        $enquiryPrograms = $this->catalog->collectingEnquiries();
+        $runningPrograms = $this->catalog->activelyRunning();
         $programs = $enquiryPrograms;
 
         return view('programs', compact('enquiryPrograms', 'runningPrograms', 'programs'));
@@ -160,7 +163,6 @@ class PeopleController extends Controller
         $validated['record_type'] = Person::TYPE_ENQUIRY;
 
         $person = Person::create($validated);
-        $person->load('program');
 
         Log::channel('single')->info('REGISTRATION', [
             'id'         => $person->id,
@@ -223,17 +225,12 @@ class PeopleController extends Controller
 
     private function enquiryPrograms()
     {
-        return InternshipProgram::active()->orderBy('name')->get();
+        return $this->catalog->active()->sortBy('name', SORT_NATURAL | SORT_FLAG_CASE)->values();
     }
 
     private function validatePerson(Request $request, ?Person $person = null, bool $public = false): array
     {
-        $programRule = Rule::exists('internship_programs', 'id')->where(function ($query) use ($public) {
-            $query->where('is_active', true);
-            if ($public) {
-                $query->where('allows_enquiry', true);
-            }
-        });
+        $this->normalizeProgrammeId($request);
 
         $uniqueIdRule = Rule::unique('people', 'id_number');
         if ($person) {
@@ -250,9 +247,30 @@ class PeopleController extends Controller
             'province' => 'required|string|max:100',
             'location_type' => 'required|in:town,township',
             'location_name' => 'required|string|max:255',
-            'internship_program_id' => ['required', 'integer', $programRule],
+            'lmis_programme_id' => [
+                'required',
+                'string',
+                'max:64',
+                function (string $attribute, mixed $value, \Closure $fail) use ($public) {
+                    if (! $this->catalog->existsActive((string) $value, $public)) {
+                        $fail('The selected programme is not available.');
+                    }
+                },
+            ],
         ];
 
         return $request->validate($rules);
+    }
+
+    private function normalizeProgrammeId(Request $request): void
+    {
+        if ($request->filled('lmis_programme_id')) {
+            return;
+        }
+
+        $legacy = $request->input('internship_program_id') ?? $request->input('selected_program_id');
+        if ($legacy) {
+            $request->merge(['lmis_programme_id' => $legacy]);
+        }
     }
 }

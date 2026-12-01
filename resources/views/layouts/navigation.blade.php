@@ -13,9 +13,9 @@
     class="kayise-site-nav fixed top-0 left-0 right-0 z-50 border-b border-white/10 transition-[transform,opacity] duration-300 ease-in-out"
 >
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div class="flex h-16 items-center justify-between gap-4">
+        <div class="flex h-16 items-stretch justify-between gap-4">
             <!-- Logo -->
-            <a href="{{ $homeUrl }}" class="shrink-0 flex items-center">
+            <a href="{{ $homeUrl }}" class="shrink-0 flex items-center self-center">
                 <img
                     src="{{ asset('images/logo.svg') }}"
                     alt="{{ config('app.name', 'KAYISE IT') }}"
@@ -26,7 +26,7 @@
             </a>
 
             <!-- Desktop navigation -->
-            <div class="hidden lg:flex flex-1 items-center justify-end gap-1 min-w-0">
+            <div class="kayise-nav-desktop hidden lg:flex h-full flex-1 items-stretch justify-end min-w-0">
                 @include('layouts.partials.breeze-nav-menu', [
                     'menuItems' => $menuItems,
                     'activeRoutes' => $activeRoutes,
@@ -35,7 +35,7 @@
             </div>
 
             <!-- Auth (desktop) -->
-            <div class="hidden lg:flex items-center shrink-0">
+            <div class="hidden lg:flex items-center shrink-0 self-center">
                 @auth
                     <x-dropdown align="right" width="48">
                         <x-slot name="trigger">

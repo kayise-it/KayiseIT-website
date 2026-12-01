@@ -43,4 +43,19 @@ class Product extends Model
     {
         return $query->orderBy('display_order', 'asc')->orderBy('name', 'asc');
     }
+
+    /**
+     * One line on the public card: why this product exists.
+     */
+    public function pitch(): string
+    {
+        return match ($this->slug) {
+            'kit-accounting' => 'Run invoices, VAT, and payments from one ledger.',
+            'qr-code-generator' => 'Make a code for a poster, form, or counter in a minute.',
+            'asset-management' => 'Know what you own, where it is, and who has it.',
+            'project-management' => 'See the work, the owner, and the date in one place.',
+            'document-management' => 'Pull up the file a client asked for without searching inboxes.',
+            default => (string) $this->description,
+        };
+    }
 }

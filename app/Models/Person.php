@@ -2,10 +2,11 @@
 
 namespace App\Models;
 
+use App\Services\Lmis\LmisProgramme;
+use App\Services\Lmis\LmisProgrammeCatalog;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
-use Illuminate\Database\Eloquent\Relations\HasOne;
 
 class Person extends Model
 {
@@ -29,7 +30,7 @@ class Person extends Model
         'province',
         'location_type',
         'location_name',
-        'internship_program_id',
+        'lmis_programme_id',
         'source',
         'age',
         'address',
@@ -57,24 +58,22 @@ class Person extends Model
         'custom_fields' => 'array',
     ];
 
-    public function program(): BelongsTo
+    /**
+     * Resolve programme from LMIS catalog (not a local FK).
+     */
+    public function getProgramAttribute(): ?LmisProgramme
     {
-        return $this->belongsTo(InternshipProgram::class, 'internship_program_id');
+        $id = $this->attributes['lmis_programme_id'] ?? null;
+        if (! is_string($id) || $id === '') {
+            return null;
+        }
+
+        return app(LmisProgrammeCatalog::class)->find($id);
     }
 
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);
-    }
-
-    public function internLearner(): HasOne
-    {
-        return $this->hasOne(InternsLearner::class, 'person_id');
-    }
-
-    public function mictBeneficiary(): HasOne
-    {
-        return $this->hasOne(MictBeneficiary::class, 'person_id');
     }
 
     public function scopeEnquiries($query)

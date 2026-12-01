@@ -55,4 +55,12 @@ class Http500BeRightBackTest extends TestCase
         $this->assertStringContainsString('application/json', $response->headers->get('Content-Type'));
         $this->assertStringNotContainsString('brb-public-page', $response->getContent());
     }
+
+    public function test_guest_auth_redirect_is_not_masked_as_be_right_back(): void
+    {
+        $response = $this->get('/dashboard/staff');
+
+        $response->assertRedirect(route('login'));
+        $response->assertDontSee('Be right back', false);
+    }
 }

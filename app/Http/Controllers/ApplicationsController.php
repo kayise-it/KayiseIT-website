@@ -21,22 +21,28 @@ use App\Mail\ApplicationSummary;
 use App\Mail\InternshipConfirmation;
 use App\Mail\NewIntenshipNotification;
 use App\Helpers\UserFolderHelper;
-use App\Models\InternshipProgram;
 use App\Models\Person;
 use App\Models\UserProject;
+use App\Services\Lmis\LmisProgrammeCatalog;
 use App\Services\ProgramApplicationService;
 
 class ApplicationsController extends Controller
 {
-    public function store(Request $request, ProgramApplicationService $applicationService)
+    public function store(Request $request, ProgramApplicationService $applicationService, LmisProgrammeCatalog $catalog)
     {
         $user = Auth::user();
 
-        if ($request->filled('selected_program_id') && ! $request->filled('internship_program_id')) {
-            $request->merge(['internship_program_id' => $request->input('selected_program_id')]);
+        if ($request->filled('selected_program_id') && ! $request->filled('lmis_programme_id') && ! $request->filled('internship_program_id')) {
+            $request->merge(['lmis_programme_id' => $request->input('selected_program_id')]);
         }
 
-        $programId = $request->input('internship_program_id') ?? $request->input('selected_program_id');
+        if ($request->filled('internship_program_id') && ! $request->filled('lmis_programme_id')) {
+            $request->merge(['lmis_programme_id' => $request->input('internship_program_id')]);
+        }
+
+        $programId = $request->input('lmis_programme_id')
+            ?? $request->input('internship_program_id')
+            ?? $request->input('selected_program_id');
         if (! $programId) {
             if ($request->expectsJson()) {
                 return response()->json(['success' => false, 'message' => 'Please select a programme to apply for.'], 422);
@@ -45,7 +51,7 @@ class ApplicationsController extends Controller
             return redirect()->route('opportunities')->with('error', 'Please select a programme to apply for.');
         }
 
-        $selectedProgram = InternshipProgram::active()->find($programId);
+        $selectedProgram = $catalog->findActive((string) $programId);
         if (! $selectedProgram) {
             if ($request->expectsJson()) {
                 return response()->json(['success' => false, 'message' => 'This programme is no longer available for applications.'], 422);
@@ -53,6 +59,8 @@ class ApplicationsController extends Controller
 
             return redirect()->route('opportunities')->with('error', 'This program is no longer available for applications.');
         }
+
+        $request->merge(['lmis_programme_id' => $selectedProgram->id]);
 
         try {
             $applicationService->assertNoDuplicateApplication($user, $selectedProgram);

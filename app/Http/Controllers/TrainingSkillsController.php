@@ -2,20 +2,44 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\AcademyCourse;
+use App\Services\Lmis\LmisClient;
+use App\Services\Lmis\LmisRequestException;
+use Illuminate\Support\Collection;
 
 class TrainingSkillsController extends Controller
 {
     /**
-     * Public Training & Skills page (courses from Academy).
+     * Public Training & Skills page — Academy courses from LMIS (SoT).
      */
-    public function __invoke()
+    public function __invoke(LmisClient $lmis)
     {
-        $courses = AcademyCourse::query()
-            ->visibleOnFrontend()
-            ->ordered()
-            ->get();
+        return view('training-skills', [
+            'courses' => $this->coursesFromLmis($lmis),
+        ]);
+    }
 
-        return view('training-skills', compact('courses'));
+    private function coursesFromLmis(LmisClient $lmis): Collection
+    {
+        if (! $lmis->isPartnerConfigured()) {
+            return collect();
+        }
+
+        try {
+            $rows = $lmis->listAcademyCourses();
+        } catch (LmisRequestException) {
+            return collect();
+        }
+
+        return collect($rows)->map(function (array $row) {
+            return (object) [
+                'id' => $row['id'] ?? null,
+                'title' => $row['title'] ?? '',
+                'description' => $row['description'] ?? '',
+                'category' => $row['category'] ?? '',
+                'icon_key' => $row['icon_key'] ?? 'monitor',
+                'display_order' => (int) ($row['display_order'] ?? 0),
+                'show_on_frontend' => true,
+            ];
+        });
     }
 }

@@ -2,7 +2,7 @@
 
 namespace App\Services;
 
-use App\Models\InternshipProgram;
+use App\Services\Lmis\LmisProgrammeCatalog;
 
 class ChatbotResponseService
 {
@@ -362,14 +362,13 @@ class ChatbotResponseService
 
     protected function getLiveOpportunitiesResponse(): string
     {
-        $today = now()->toDateString();
+        $today = now()->startOfDay();
+        $catalog = app(LmisProgrammeCatalog::class);
 
-        $programs = InternshipProgram::query()
-            ->active()
-            ->whereDate('recruitment_end_date', '>=', $today)
-            ->orderBy('recruitment_end_date')
-            ->orderByDesc('created_at')
-            ->limit(5)
+        $programs = $catalog->active()
+            ->filter(fn ($p) => $p->recruitment_end_date && $p->recruitment_end_date->gte($today))
+            ->sortBy(fn ($p) => $p->recruitment_end_date?->timestamp ?? PHP_INT_MAX)
+            ->take(5)
             ->pluck('name')
             ->filter()
             ->values();
@@ -380,9 +379,9 @@ class ChatbotResponseService
 
         $numberedNames = $programs
             ->values()
-            ->map(fn($name, $index) => ($index + 1) . '. ' . $name)
+            ->map(fn ($name, $index) => ($index + 1).'. '.$name)
             ->implode("\n");
 
-        return "Yes, we currently have open opportunities:\n" . $numberedNames . "\nVisit the Opportunities page to view details and apply.";
+        return "Yes, we currently have open opportunities:\n".$numberedNames."\nVisit the Opportunities page to view details and apply.";
     }
 }

@@ -1193,7 +1193,7 @@ footer .footer-content .link-boxes .box {
   backdrop-filter: blur(12px);
 }
 
-/* Desktop nav links — uniform h-9 row */
+/* Desktop nav links — uniform h-9 row; menu items stretch the full bar */
 #main-navbar .kayise-nav-link,
 #main-navbar .kayise-nav-trigger {
   display: inline-flex;
@@ -1213,10 +1213,34 @@ footer .footer-content .link-boxes .box {
   cursor: pointer;
   transition: color 0.15s ease, background-color 0.15s ease;
 }
+#main-navbar .kayise-nav-desktop > .relative {
+  display: flex;
+  align-items: stretch;
+  height: 100%;
+}
+#main-navbar .kayise-nav-desktop > .relative > div:first-child {
+  display: flex;
+  align-items: stretch;
+  height: 100%;
+}
+#main-navbar .kayise-nav-desktop .kayise-nav-link,
+#main-navbar .kayise-nav-desktop .kayise-nav-trigger {
+  height: 100%;
+  padding: 0 1rem;
+  border-radius: 0;
+}
 #main-navbar .kayise-nav-link:hover,
 #main-navbar .kayise-nav-trigger:hover {
   color: #ffffff;
   background-color: rgba(255, 255, 255, 0.08);
+}
+#main-navbar .kayise-nav-desktop .kayise-nav-link.is-active,
+#main-navbar .kayise-nav-desktop .kayise-nav-trigger.is-active {
+  color: #ffffff;
+  font-weight: 600;
+  background-color: rgba(255, 255, 255, 0.16);
+  border-radius: 0;
+  box-shadow: inset 0 -3px 0 0 #22c55e;
 }
 #main-navbar .kayise-nav-link.is-active,
 #main-navbar .kayise-nav-trigger.is-active {

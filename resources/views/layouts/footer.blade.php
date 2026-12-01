@@ -95,10 +95,16 @@
                 <p class="text-slate-500 text-sm">
                     &copy; {{ date('Y') }} KAYISE IT. All rights reserved.
                 </p>
-                <div class="flex items-center gap-4 text-sm">
-                    <a href="{{ route('privacy') }}" class="text-slate-500 hover:text-slate-300 transition-colors">Privacy Policy</a>
-                    <span class="text-slate-600">|</span>
-                    <a href="{{ route('terms') }}" class="text-slate-500 hover:text-slate-300 transition-colors">Terms &amp; Conditions</a>
+                <div class="flex flex-wrap items-center gap-x-3 gap-y-2 text-sm">
+                    <a href="{{ route('privacy') }}" class="text-slate-500 hover:text-slate-300 transition-colors">Privacy</a>
+                    <span class="text-slate-600">·</span>
+                    <a href="{{ route('terms') }}" class="text-slate-500 hover:text-slate-300 transition-colors">Terms</a>
+                    <span class="text-slate-600">·</span>
+                    <a href="{{ route('refund') }}" class="text-slate-500 hover:text-slate-300 transition-colors">Refund</a>
+                    <span class="text-slate-600">·</span>
+                    <a href="{{ route('dpa') }}" class="text-slate-500 hover:text-slate-300 transition-colors">DPA</a>
+                    <span class="text-slate-600">·</span>
+                    <a href="{{ route('msa') }}" class="text-slate-500 hover:text-slate-300 transition-colors">MSA</a>
                 </div>
             </div>
         </div>

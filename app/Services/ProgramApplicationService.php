@@ -3,9 +3,10 @@
 namespace App\Services;
 
 use App\Helpers\UserFolderHelper;
-use App\Models\InternshipProgram;
 use App\Models\Person;
 use App\Models\User;
+use App\Services\Lmis\LmisProgramme;
+use App\Services\Lmis\LmisProgrammeCatalog;
 use App\Support\ProgramFormFields;
 use Illuminate\Http\Request;
 use Illuminate\Http\UploadedFile;
@@ -14,12 +15,16 @@ use Illuminate\Validation\ValidationException;
 
 class ProgramApplicationService
 {
+    public function __construct(private LmisProgrammeCatalog $catalog)
+    {
+    }
+
     /**
      * @return array<string, mixed>
      */
     public function validateSubmission(
         Request $request,
-        InternshipProgram $program,
+        LmisProgramme $program,
         ?User $user = null,
         ?Person $existingPerson = null,
         bool $publicEnquiry = false
@@ -35,7 +40,7 @@ class ProgramApplicationService
      */
     public function createSubmission(
         array $validated,
-        InternshipProgram $program,
+        LmisProgramme $program,
         string $recordType,
         ?User $user = null,
         string $source = 'public'
@@ -43,8 +48,8 @@ class ProgramApplicationService
         $fieldKeys = $program->getFormFieldKeys();
         $attributes = [
             'record_type' => $recordType,
-            'internship_program_id' => $program->id,
-            'program_partner' => $program->partner?->name,
+            'lmis_programme_id' => $program->id,
+            'program_partner' => null,
             'source' => $source,
             'country' => $validated['country'] ?? 'South Africa',
         ];
@@ -127,23 +132,24 @@ class ProgramApplicationService
      */
     private function buildRules(
         array $fieldKeys,
-        InternshipProgram $program,
+        LmisProgramme $program,
         ?User $user,
         ?Person $existingPerson,
         bool $publicEnquiry
     ): array {
         $rules = [
-            'internship_program_id' => [
+            'lmis_programme_id' => [
                 'required',
-                'integer',
-                Rule::exists('internship_programs', 'id')->where(function ($query) use ($publicEnquiry) {
-                    $query->where('is_active', true);
-                    if ($publicEnquiry) {
-                        $query->where('allows_enquiry', true);
+                'string',
+                'max:64',
+                function (string $attribute, mixed $value, \Closure $fail) use ($publicEnquiry) {
+                    if (! $this->catalog->existsActive((string) $value, $publicEnquiry)) {
+                        $fail('The selected programme is not available.');
                     }
-                }),
+                },
             ],
-            'selected_program_id' => ['nullable', 'integer', Rule::exists('internship_programs', 'id')->where('is_active', true)],
+            'internship_program_id' => ['nullable', 'string', 'max:64'],
+            'selected_program_id' => ['nullable', 'string', 'max:64'],
         ];
 
         if (in_array('id_number', $fieldKeys, true)) {
@@ -247,7 +253,7 @@ class ProgramApplicationService
      * @param  array<string, mixed>  $validated
      * @param  list<string>  $fieldKeys
      */
-    private function storePublicDocumentUploads(array &$attributes, array $validated, array $fieldKeys, InternshipProgram $program): void
+    private function storePublicDocumentUploads(array &$attributes, array $validated, array $fieldKeys, LmisProgramme $program): void
     {
         $directory = 'uploads/program-enquiries/' . $program->id;
         $publicRoot = public_path($directory);
@@ -273,11 +279,11 @@ class ProgramApplicationService
         }
     }
 
-    public function assertNoDuplicateApplication(User $user, InternshipProgram $program): void
+    public function assertNoDuplicateApplication(User $user, LmisProgramme $program): void
     {
         $exists = Person::applications()
             ->where('user_id', $user->id)
-            ->where('internship_program_id', $program->id)
+            ->where('lmis_programme_id', $program->id)
             ->exists();
 
         if ($exists) {

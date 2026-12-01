@@ -3,7 +3,6 @@
 namespace App\Services;
 
 use App\Models\Announcement;
-use App\Models\InternshipProgram;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Support\Facades\File;
@@ -43,12 +42,7 @@ class AnnouncementArchiveService
 
     public function archive(Announcement $announcement): void
     {
-        $programIds = InternshipProgram::query()
-            ->where('announcement_id', $announcement->id)
-            ->pluck('id')
-            ->map(fn ($id) => (int) $id)
-            ->all();
-
+        // Programme SoT is in LMIS — archive no longer links local internship_programs rows.
         $payload = [
             'original_id' => (int) $announcement->id,
             'title' => $announcement->title,
@@ -61,7 +55,7 @@ class AnnouncementArchiveService
             'expires_at' => optional($announcement->expires_at)->toIso8601String(),
             'created_at' => optional($announcement->created_at)->toIso8601String(),
             'updated_at' => optional($announcement->updated_at)->toIso8601String(),
-            'program_ids' => $programIds,
+            'program_ids' => [],
             'archived_at' => now()->toIso8601String(),
         ];
 
@@ -158,14 +152,6 @@ class AnnouncementArchiveService
 
         if (! $reuseId && $originalId > 0) {
             $this->relocateImage($originalId, (int) $announcement->id, $announcement);
-        }
-
-        $programIds = array_values(array_filter(array_map('intval', $record['program_ids'] ?? [])));
-        if ($programIds !== []) {
-            InternshipProgram::query()
-                ->whereIn('id', $programIds)
-                ->whereNull('announcement_id')
-                ->update(['announcement_id' => $announcement->id]);
         }
 
         return $announcement;

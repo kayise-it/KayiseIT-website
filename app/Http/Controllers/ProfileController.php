@@ -11,7 +11,7 @@ use App\Services\InvoiceService;
 use App\Models\InternshipApplication;
 use App\Models\Application;
 use App\Models\UserProject;
-use App\Models\InternshipProgram;
+use App\Services\Lmis\LmisProgrammeCatalog;
 
 
 
@@ -23,16 +23,16 @@ class ProfileController extends Controller
      * @param  \Illuminate\Http\Request  $request
      * @return \Illuminate\View\View
      */
-    public function edit(InvoiceService $invoiceService, QuotationService $quotationService)
+    public function edit(InvoiceService $invoiceService, QuotationService $quotationService, LmisProgrammeCatalog $catalog)
     {
         $userid = Auth::user()->id;
         $user = Auth::user();
-        $applications = InternshipApplication::with('internshipProgram')->where('user_id', $userid)->get();
+        $applications = InternshipApplication::where('user_id', $userid)->get();
         $droneapps = Application::select('*')->where('user_id', $userid)->get();
         $invoices = $invoiceService->getUserInvoices($userid);
         $quotations = $quotationService->getUserQuotations($userid);
         $userProjects = UserProject::where('user_id', $userid)->latest()->get();
-        $activePrograms = InternshipProgram::active()->orderBy('name')->get();
+        $activePrograms = $catalog->active()->sortBy('name', SORT_NATURAL | SORT_FLAG_CASE)->values();
 
         $personalInfoComplete = !empty($user->phone)
             && !empty($user->id_number)

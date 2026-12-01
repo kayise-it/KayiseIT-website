@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "015ef040ae2e81026a61a9fb20c49aaa",
+    "content-hash": "f5860fc14cdf0fae7dddc36f03663bc5",
     "packages": [
         {
             "name": "anhskohbo/no-captcha",
@@ -1787,6 +1787,40 @@
                 }
             ],
             "time": "2025-12-17T13:38:29+00:00"
+        },
+        {
+            "name": "kayise/customer-crm",
+            "version": "dev-mandla-kayiseit",
+            "dist": {
+                "type": "path",
+                "url": "customer_crm",
+                "reference": "8d89fee4101b0b533688fd4dceea35d94f3dfa86"
+            },
+            "require": {
+                "illuminate/support": "^9.0|^10.0|^11.0",
+                "php": "^8.0.2"
+            },
+            "type": "library",
+            "extra": {
+                "laravel": {
+                    "providers": [
+                        "Kayise\\CustomerCrm\\CustomerCrmServiceProvider"
+                    ]
+                }
+            },
+            "autoload": {
+                "psr-4": {
+                    "Kayise\\CustomerCrm\\": "src/"
+                }
+            },
+            "license": [
+                "proprietary"
+            ],
+            "description": "Standalone customer + lead CRM — source of truth for Kayise customer data",
+            "transport-options": {
+                "symlink": true,
+                "relative": true
+            }
         },
         {
             "name": "kkszymanowski/traitor",

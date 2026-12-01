@@ -46,7 +46,7 @@
                 @empty
                     <div class="col-span-full rounded-2xl border border-dashed border-gray-200 bg-gray-50 p-10 text-center text-gray-600">
                         <p class="text-lg font-medium text-gray-800 mb-2">No courses to display yet</p>
-                        <p class="text-sm">Add courses in the dashboard under <strong>Academy</strong>, or run <code class="text-xs bg-white px-1 py-0.5 rounded border">php artisan db:seed --class=AcademyCoursesSeeder</code>.</p>
+                        <p class="text-sm">Publish courses in <strong>LMIS → Academy</strong>. The Website Training &amp; Skills page reads LMIS over the partner API.</p>
                     </div>
                 @endforelse
             </div>

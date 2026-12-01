@@ -13,7 +13,11 @@ class ErrorSuppressionServiceProvider extends ServiceProvider
      */
     public function register()
     {
-        //
+        if (PHP_VERSION_ID < 80400) {
+            return;
+        }
+
+        error_reporting(E_ALL & ~E_DEPRECATED & ~E_USER_DEPRECATED);
     }
 
     /**
@@ -23,15 +27,17 @@ class ErrorSuppressionServiceProvider extends ServiceProvider
      */
     public function boot()
     {
-        // Suppress deprecation warnings for PHP 8.4+ compatibility
-        set_error_handler(function ($severity, $message, $file, $line) {
-            // Suppress all deprecation warnings in production or when specifically requested
-            if ($severity === E_DEPRECATED) {
-                return true; // Suppress the warning
+        if (PHP_VERSION_ID < 80400) {
+            return;
+        }
+
+        // Belt-and-suspenders if something restores E_DEPRECATED later
+        set_error_handler(static function ($errno, $message, $file, $line) {
+            if ($errno === E_DEPRECATED || $errno === E_USER_DEPRECATED) {
+                return true;
             }
-            
-            // Let other errors be handled normally
+
             return false;
-        }, E_DEPRECATED);
+        }, E_DEPRECATED | E_USER_DEPRECATED);
     }
 }

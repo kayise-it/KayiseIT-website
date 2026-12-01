@@ -27,10 +27,6 @@ use App\Models\Carousel;
 use App\Models\Blog;
 use App\Models\Application;
 use App\Models\InternshipApplication;
-use App\Models\InternshipProgram;
-use App\Support\ProgramFormFields;
-use App\Models\InternsLearner;
-use App\Models\MictBeneficiary;
 use App\Models\Partner;
 use App\Models\SiteSetting;
 use App\Models\Message;
@@ -43,29 +39,30 @@ use App\Mail\ApplicationAccepted;
 use App\Mail\ApplicationRejected;
 use App\Helpers\StaffEmailHelper;
 use App\Helpers\StaffFolderHelper;
-use App\Models\StaffSale;
 use App\Models\Client;
-use App\Services\ClientLeadService;
 use App\Models\JobTitle;
 use App\Services\ProgramAnnouncementService;
 use App\Services\StaffPermissionSyncService;
-use App\Services\StaffSalesService;
 use App\Services\Lmis\LmisClient;
-use App\Services\Lmis\LmisProgramSyncService;
 use App\Services\Lmis\LmisRequestException;
-
-
-
+use App\Services\KitAccounting\KitAccountingClient;
+use App\Services\KitAccounting\KitAccountingRequestException;
+use App\Models\LmisSyncOutbox;
+use App\Http\Controllers\Concerns\ManagesViaLmis;
+use Illuminate\Pagination\LengthAwarePaginator;
+use Illuminate\Support\Facades\Schema;
 
 class AdminController extends Controller
 {
+    use ManagesViaLmis;
+
     private $subServicesService;
 
     public function __construct(SubServicesService $subServicesService)
     {
         $this->subServicesService = $subServicesService;
     }
-    public function index(StaffSalesService $staffSales)
+    public function index()
     {
         $user = auth()->user();
         if ($user && $user->hasRole('student')) {
@@ -76,62 +73,51 @@ class AdminController extends Controller
         $employee = $user ? $user->employee : null;
         $isStaffView = ! $isAdmin && $employee;
 
-        $fy = $staffSales->financialYearBounds();
-        $financialYearLabel = $fy['label'];
-
-        // Staff see their own attributed sales; admins keep company-wide invoice totals.
-        if ($isStaffView) {
-            $salesByMonth = $staffSales->salesByMonth((int) $employee->id);
-            $mySalesThisMonth = $staffSales->employeeMonthTotal((int) $employee->id);
-            $mySalesFyTotal = $staffSales->employeeFyTotal((int) $employee->id);
-            $myCommissionFy = $staffSales->employeeCommissionFyTotal((int) $employee->id);
-            $leaderboard = $staffSales->leaderboard();
-            $myRank = optional($leaderboard->firstWhere('employee_id', (int) $employee->id))->rank;
-            $staffTotal = null;
-            $staffNewThisMonth = null;
-        } else {
-            $today = now();
-            $financialYearStart = $fy['start'];
-            $financialYearEnd = $fy['end'];
-
-            $salesPerMonth = Invoice::query()
-                ->selectRaw('YEAR(created_at) as year, MONTH(created_at) as month, SUM(COALESCE(total_price, 0)) as total')
-                ->whereBetween('created_at', [$financialYearStart, $financialYearEnd])
-                ->groupBy('year', 'month')
-                ->orderBy('year')
-                ->orderBy('month')
-                ->get()
-                ->keyBy(fn ($r) => sprintf('%04d-%02d', $r->year, $r->month));
-
-            $monthNames = ['', 'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-            $salesByMonth = [];
-            $prevTotal = null;
-            for ($i = 0; $i < 12; $i++) {
-                $date = $financialYearStart->copy()->addMonths($i);
-                $key = $date->format('Y-m');
-                $row = $salesPerMonth->get($key);
-                $total = (float) ($row->total ?? 0);
-                $trend = null;
-                if ($prevTotal !== null) {
-                    $trend = $total >= $prevTotal ? 'up' : 'down';
-                }
-                $prevTotal = $total;
-                $salesByMonth[] = [
-                    'label' => $monthNames[(int) $date->format('n')] . ' ' . $date->format('Y'),
-                    'total' => $total,
-                    'trend' => $trend,
-                ];
-            }
-
-            $mySalesThisMonth = null;
-            $mySalesFyTotal = null;
-            $myCommissionFy = null;
-            $myRank = null;
-            $staffTotal = Employee::count();
-            $staffNewThisMonth = Employee::whereMonth('created_at', now()->month)
-                ->whereYear('created_at', now()->year)
-                ->count();
+        // FY Apr–Mar (invoice activity chart). Staff sales live in Kit Sales CRM.
+        $today = now();
+        $fyStart = $today->copy()->month(4)->day(1)->startOfDay();
+        if ((int) $today->format('n') < 4
+            || ((int) $today->format('n') === 4 && (int) $today->format('j') < 1)) {
+            $fyStart->subYear();
         }
+        $fyEnd = $fyStart->copy()->addYear()->subDay()->endOfDay();
+        $financialYearLabel = 'Apr '.$fyStart->format('Y').' - Mar '.$fyEnd->format('Y');
+
+        $salesPerMonth = Invoice::query()
+            ->selectRaw('YEAR(created_at) as year, MONTH(created_at) as month, COUNT(*) as total')
+            ->whereBetween('created_at', [$fyStart, $fyEnd])
+            ->groupBy('year', 'month')
+            ->orderBy('year')
+            ->orderBy('month')
+            ->get()
+            ->keyBy(fn ($r) => sprintf('%04d-%02d', $r->year, $r->month));
+
+        $monthNames = ['', 'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+        $salesByMonth = [];
+        $prevTotal = null;
+        for ($i = 0; $i < 12; $i++) {
+            $date = $fyStart->copy()->addMonths($i);
+            $key = $date->format('Y-m');
+            $row = $salesPerMonth->get($key);
+            $total = (float) ($row->total ?? 0);
+            $trend = null;
+            if ($prevTotal !== null) {
+                $trend = $total >= $prevTotal ? 'up' : 'down';
+            }
+            $prevTotal = $total;
+            $salesByMonth[] = [
+                'label' => $monthNames[(int) $date->format('n')].' '.$date->format('Y'),
+                'total' => $total,
+                'trend' => $trend,
+            ];
+        }
+
+        $staffTotal = $isAdmin ? Employee::count() : null;
+        $staffNewThisMonth = $isAdmin
+            ? Employee::whereMonth('created_at', now()->month)
+                ->whereYear('created_at', now()->year)
+                ->count()
+            : null;
 
         $canClients = $user && method_exists($user, 'canAccessClients') && $user->canAccessClients();
         $inquiries = $canClients
@@ -150,11 +136,7 @@ class AdminController extends Controller
             'pageTitle',
             'isAdmin',
             'isStaffView',
-            'employee',
-            'mySalesThisMonth',
-            'mySalesFyTotal',
-            'myCommissionFy',
-            'myRank'
+            'employee'
         ));
     }
 
@@ -262,10 +244,23 @@ class AdminController extends Controller
         return view('admin/viewquotations', compact('quotation', 'items'),);
     }
 
-    public function viewinvoice($id)
+    public function viewinvoice($id, \App\Services\KitAccounting\InvoiceGateway $invoiceGateway)
     {
-        $invoice = DB::table('invoices')->find($id);
+        $invoice = Invoice::find($id);
+        if (! $invoice) {
+            abort(404);
+        }
+
+        if ($invoice->isKitBacked()) {
+            try {
+                $invoice = $invoiceGateway->refreshFromKit($invoice);
+            } catch (\App\Services\KitAccounting\KitAccountingException $e) {
+                // Fall back to last synced local shadow if Kit is temporarily unreachable.
+            }
+        }
+
         $items = Items::where('QI_id', $invoice->invoice_no)->get();
+
         return view('admin/viewinvoice', compact('invoice', 'items'));
     }
 
@@ -332,7 +327,7 @@ class AdminController extends Controller
         return view('admin.dashboard.staff.view', compact('employee', 'jobTitles'));
     }
 
-    public function all_employees(StaffSalesService $staffSales)
+    public function all_employees()
     {
         $user = auth()->user();
         $isAdmin = $user && $user->isDashboardAdmin();
@@ -375,67 +370,13 @@ class AdminController extends Controller
             })
             ->values();
 
-        $fy = $staffSales->financialYearBounds();
-        $salesLeaderboard = $staffSales->leaderboard();
-        $salesEmployees = Employee::query()
-            ->orderBy('first_name')
-            ->orderBy('last_name')
-            ->get(['id', 'first_name', 'last_name', 'job_title']);
-
-        $salePeople = Client::query()
-            ->orderByRaw("CASE WHEN status = ? THEN 0 ELSE 1 END", [Client::STATUS_LEAD])
-            ->orderBy('name')
-            ->get();
-
         return view('admin.dashboard.staff.index', compact(
             'employees',
             'organogramEmployees',
-            'salesLeaderboard',
-            'salesEmployees',
-            'salePeople',
             'isAdmin',
             'currentEmployee',
-            'fy',
             'jobTitles'
         ));
-    }
-
-    public function store_staff_sale(Request $request, ClientLeadService $leads)
-    {
-        $user = auth()->user();
-        if (! $user || ! $user->isDashboardAdmin()) {
-            abort(403, 'Only admins can record staff sales.');
-        }
-
-        $validated = $request->validate([
-            'employee_id' => 'required|integer|exists:employees,id',
-            'amount' => 'required|numeric|min:0',
-            'commission' => 'nullable|numeric|min:0',
-            'sale_date' => 'required|date',
-            'client_id' => 'nullable|integer|exists:clients,id',
-            'client_name' => 'nullable|string|max:255',
-            'notes' => 'nullable|string|max:255',
-        ]);
-
-        $client = $leads->convertFromSale(
-            isset($validated['client_id']) ? (int) $validated['client_id'] : null,
-            $validated['client_name'] ?? null
-        );
-
-        StaffSale::create([
-            'employee_id' => $validated['employee_id'],
-            'client_id' => $client?->id,
-            'amount' => $validated['amount'],
-            'commission' => $validated['commission'] ?? null,
-            'sale_date' => $validated['sale_date'],
-            'client_name' => $validated['client_name'] ?: $client?->displayName(),
-            'notes' => $validated['notes'] ?? null,
-            'recorded_by' => $user->id,
-        ]);
-
-        return redirect()
-            ->route('admin.dashboard.staff', ['tab' => 'leaderboard'])
-            ->with('success', 'Sale recorded. Commission is private and will not appear on the leaderboard.');
     }
 
     public function all_JSON_employees()
@@ -1231,194 +1172,164 @@ class AdminController extends Controller
         }
     }
 
-    // ==================== INTERNS & LEARNERS CRUD ====================
+    // ==================== INTERNS & LEARNERS (LMIS SoT) ====================
 
-    public function internsLearners()
+    public function internsLearners(Request $request, LmisClient $lmis)
     {
-        try {
-            $internsLearners = InternsLearner::with(['program', 'person'])->orderBy('created_at', 'desc')->paginate(10);
-        } catch (\Exception $e) {
-            // If table doesn't exist, create empty collection
-            $internsLearners = new \Illuminate\Pagination\LengthAwarePaginator([], 0, 10);
+        $page = max(1, (int) $request->query('page', 1));
+        $limit = 10;
+        $q = trim((string) $request->query('q', ''));
+        $source = 'lmis';
+        $lmisError = null;
+        $internsLearners = new LengthAwarePaginator([], 0, $limit, $page, [
+            'path' => $request->url(),
+            'query' => $request->query(),
+        ]);
+
+        if (! $lmis->isPartnerConfigured()) {
+            $lmisError = 'LMIS is not configured. Set LMIS_BASE_URL and LMIS_M2M_TOKEN in the server environment.';
+            $source = 'unconfigured';
+        } else {
+            try {
+                $result = $lmis->listLearners(array_filter([
+                    'page' => $page,
+                    'limit' => $limit,
+                    'q' => $q !== '' ? $q : null,
+                ]));
+                $items = collect($result['learners'])->map(fn (array $row) => $this->mapLmisLearnerRow($row));
+                $internsLearners = new LengthAwarePaginator(
+                    $items,
+                    $result['total'],
+                    $result['limit'] ?: $limit,
+                    $result['page'] ?: $page,
+                    [
+                        'path' => $request->url(),
+                        'query' => $request->query(),
+                    ]
+                );
+            } catch (LmisRequestException $e) {
+                $lmisError = $e->getMessage();
+            } catch (\Throwable $e) {
+                $lmisError = 'Could not load learners from LMIS.';
+            }
         }
-        $programs = InternshipProgram::all();
-        return view('admin.dashboard.interns-learners.index', compact('internsLearners', 'programs'));
+
+        return view('admin.dashboard.interns-learners.index', compact(
+            'internsLearners',
+            'source',
+            'lmisError',
+            'q'
+        ));
     }
 
     public function createInternLearner()
     {
-        $programs = InternshipProgram::all();
-        try {
-            $applications = InternshipApplication::whereDoesntHave('internLearner')->get();
-        } catch (\Exception $e) {
-            // If table doesn't exist yet, just get all applications
-            $applications = InternshipApplication::all();
-        }
-        return view('admin.dashboard.interns-learners.create', compact('programs', 'applications'));
+        return $this->lmisManagedView(
+            'Create learner',
+            '/students',
+            'Learners and interns are owned by LMIS. Register them in LMIS Learners.'
+        );
     }
 
     public function storeInternLearner(Request $request)
     {
-        $validatedData = $request->validate([
-            'person_id' => 'nullable|exists:people,id',
-            'program_id' => 'nullable|exists:internship_programs,id',
-            'first_name' => 'required|string|max:255',
-            'middle_name' => 'nullable|string|max:255',
-            'surname' => 'required|string|max:255',
-            'email' => 'required|email|max:255',
-            'phone' => 'nullable|string|max:20',
-            'id_number' => 'nullable|string|max:20',
-            'date_of_birth' => 'nullable|date',
-            'gender' => 'nullable|string|max:20',
-            'address' => 'nullable|string',
-            'status' => 'required|in:active,completed,terminated',
-            'start_date' => 'nullable|date',
-            'end_date' => 'nullable|date|after:start_date',
-            'notes' => 'nullable|string',
-        ]);
-
-        InternsLearner::create($validatedData);
-
-        return redirect()->route('dashboard.interns-learners')->with('success', 'Intern/Learner created successfully.');
+        return $this->lmisManagedRedirect('Learners are owned by LMIS. Writes must go through LMIS.');
     }
 
-    public function viewInternLearner($id)
+    public function viewInternLearner(string $id, LmisClient $lmis)
     {
-        // mict_beneficiary is a computed attribute, so we only eager load real relationships
-        $internLearner = InternsLearner::with(['program', 'person'])->findOrFail($id);
+        if (! $lmis->isPartnerConfigured()) {
+            return redirect()->route('dashboard.interns-learners')
+                ->with('error', 'LMIS is not configured. Set LMIS_BASE_URL and LMIS_M2M_TOKEN.');
+        }
+
+        try {
+            $internLearner = $this->mapLmisLearnerRow($lmis->getLearner($id));
+        } catch (LmisRequestException $e) {
+            if ($e->getCode() === 404 || $e->errorCode === 'LEARNER_NOT_FOUND') {
+                abort(404);
+            }
+
+            return redirect()->route('dashboard.interns-learners')->with('error', $e->getMessage());
+        }
+
         return view('admin.dashboard.interns-learners.view', compact('internLearner'));
     }
 
-    public function editInternLearner($id)
+    public function editInternLearner(string $id)
     {
-        $internLearner = InternsLearner::findOrFail($id);
-        $programs = InternshipProgram::all();
-        try {
-            $applications = InternshipApplication::whereDoesntHave('internLearner')->orWhere('id', $internLearner->person_id)->get();
-        } catch (\Exception $e) {
-            // If table doesn't exist yet, just get all applications
-            $applications = InternshipApplication::all();
-        }
-        
-        // Load MICT beneficiary if exists
-        $mictBeneficiary = null;
-        if ($internLearner->program_id && $internLearner->email) {
-            $mictBeneficiary = MictBeneficiary::where('email_address', $internLearner->email)
-                                              ->where('program_id', $internLearner->program_id)
-                                              ->first();
-        }
-        
-        return view('admin.dashboard.interns-learners.edit', compact('internLearner', 'programs', 'applications', 'mictBeneficiary'));
+        return $this->lmisManagedView(
+            'Edit learner',
+            '/students/'.$id,
+            'Learners are owned by LMIS. Edit them in LMIS — this dashboard is read-only.'
+        );
     }
 
-    public function updateInternLearner(Request $request, $id)
+    public function updateInternLearner(Request $request, string $id)
     {
-        $internLearner = InternsLearner::findOrFail($id);
-
-        $validatedData = $request->validate([
-            'person_id' => 'nullable|exists:people,id',
-            'program_id' => 'nullable|exists:internship_programs,id',
-            'first_name' => 'required|string|max:255',
-            'middle_name' => 'nullable|string|max:255',
-            'surname' => 'required|string|max:255',
-            'email' => 'required|email|max:255',
-            'phone' => 'nullable|string|max:20',
-            'id_number' => 'nullable|string|max:20',
-            'date_of_birth' => 'nullable|date',
-            'gender' => 'nullable|string|max:20',
-            'address' => 'nullable|string',
-            'status' => 'required|in:active,completed,terminated',
-            'start_date' => 'nullable|date',
-            'end_date' => 'nullable|date|after:start_date',
-            'notes' => 'nullable|string',
-        ]);
-
-        $internLearner->update($validatedData);
-
-        // Update MICT beneficiary if exists and MICT data is provided
-        if ($request->has('mict_beneficiary_id') && $request->mict_beneficiary_id) {
-            $mictBeneficiary = MictBeneficiary::findOrFail($request->mict_beneficiary_id);
-            
-            // Validate and update MICT beneficiary fields
-            $mictData = $request->validate([
-                // Learner Details
-                'learner_title' => 'nullable|string|max:20',
-                'maiden_name' => 'nullable|string|max:255',
-                'type_of_id' => 'nullable|string|max:50',
-                'residence_status' => 'nullable|string|max:50',
-                'marital_status' => 'nullable|string|max:50',
-                'race' => 'nullable|string|max:50',
-                'disabled' => 'nullable|boolean',
-                'type_of_disability' => 'nullable|string|max:255',
-                'age' => 'nullable|integer',
-                'sa_citizen' => 'nullable|boolean',
-                'nationality' => 'nullable|string|max:100',
-                'first_language' => 'nullable|string|max:100',
-                'employed' => 'nullable|boolean',
-                'length_of_unemployment_years' => 'nullable|integer',
-                'employment_start_date' => 'nullable|date',
-                'learner_agreement_start_date' => 'nullable|date',
-                'learner_agreement_end_date' => 'nullable|date',
-                'program_start_date' => 'nullable|date',
-                'amount_allocated' => 'nullable|numeric',
-                'previous_internship' => 'nullable|boolean',
-                'year_of_study' => 'nullable|string|max:50',
-                // Address
-                'physical_address_1' => 'nullable|string|max:255',
-                'physical_address_2' => 'nullable|string|max:255',
-                'physical_address_3' => 'nullable|string|max:255',
-                'physical_postal_code' => 'nullable|string|max:20',
-                'postal_address_1' => 'nullable|string|max:255',
-                'postal_address_2' => 'nullable|string|max:255',
-                'postal_address_3' => 'nullable|string|max:255',
-                'postal_address_postal_code' => 'nullable|string|max:20',
-                'type_of_area' => 'nullable|string|max:50',
-                'cellphone' => 'nullable|string|max:20',
-                'telephone' => 'nullable|string|max:20',
-                'fax' => 'nullable|string|max:20',
-                // Qualification
-                'highest_nqf_qualification' => 'nullable|string|max:50',
-                'other_qualification' => 'nullable|string|max:255',
-                'title_of_highest_qualification' => 'nullable|string|max:255',
-                'has_matriculated' => 'nullable|boolean',
-                'matriculated_in_sa' => 'nullable|boolean',
-                'province_of_high_school' => 'nullable|string|max:100',
-                'year_of_national_senior_certificate' => 'nullable|string|max:10',
-                // Guardian
-                'guardian_first_name' => 'nullable|string|max:255',
-                'guardian_last_name' => 'nullable|string|max:255',
-                'guardian_type_of_id' => 'nullable|string|max:50',
-                'guardian_id_number' => 'nullable|string|max:20',
-                'guardian_telephone' => 'nullable|string|max:20',
-                'guardian_cellphone' => 'nullable|string|max:20',
-                'guardian_home_address' => 'nullable|string',
-                'guardian_postal_address' => 'nullable|string',
-                'guardian_email_address' => 'nullable|email|max:255',
-            ]);
-            
-            $mictBeneficiary->update($mictData);
-        }
-
-        return redirect()->route('dashboard.interns-learners')->with('success', 'Intern/Learner updated successfully.');
+        return $this->lmisManagedRedirect('Learners are owned by LMIS. Writes must go through LMIS.');
     }
 
-    public function deleteInternLearner($id)
+    public function deleteInternLearner(string $id)
     {
-        $internLearner = InternsLearner::findOrFail($id);
-        $internLearner->delete();
-        
-        return redirect()->route('dashboard.interns-learners')->with('success', 'Intern/Learner deleted successfully.');
+        return $this->lmisManagedRedirect('Learners are owned by LMIS. Deletes must go through LMIS.');
     }
 
     public function deleteSelectedInternsLearners(Request $request)
     {
-        $selectedIds = json_decode($request->input('selected_ids'));
-        InternsLearner::whereIn('id', $selectedIds)->delete();
-        
-        return redirect()->back()->with('success', 'Selected interns/learners deleted successfully.');
+        return $this->lmisManagedRedirect('Learners are owned by LMIS. Bulk delete is not available here.');
     }
 
-    // ==================== PROGRAMS CRUD ====================
+    /**
+     * @param  array<string, mixed>  $row
+     * @return object
+     */
+    private function mapLmisLearnerRow(array $row): object
+    {
+        $programme = is_array($row['programme'] ?? null) ? $row['programme'] : null;
+        $statusRaw = strtoupper((string) ($row['status'] ?? ''));
+        $status = match ($statusRaw) {
+            'ACTIVE' => 'active',
+            'COMPLETED' => 'completed',
+            'WITHDRAWN' => 'terminated',
+            'PENDING' => 'pending',
+            'TRANSFERRED' => 'transferred',
+            default => $statusRaw !== '' ? strtolower($statusRaw) : 'unknown',
+        };
+
+        $start = $row['start_date'] ?? null;
+        $end = $row['end_date'] ?? null;
+        $dob = $row['date_of_birth'] ?? null;
+
+        return (object) [
+            'id' => (string) ($row['id'] ?? ''),
+            'student_number' => $row['student_number'] ?? null,
+            'first_name' => $row['first_name'] ?? '',
+            'surname' => $row['last_name'] ?? '',
+            'full_name' => trim(($row['first_name'] ?? '').' '.($row['last_name'] ?? '')),
+            'email' => $row['email'] ?? null,
+            'phone' => $row['phone'] ?? null,
+            'gender' => $row['gender'] ?? null,
+            'address' => $row['address'] ?? null,
+            'date_of_birth' => $dob ? \Illuminate\Support\Carbon::parse($dob) : null,
+            'status' => $status,
+            'status_label' => $statusRaw !== '' ? ucfirst(strtolower($statusRaw)) : 'No enrollment',
+            'start_date' => $start ? \Illuminate\Support\Carbon::parse($start) : null,
+            'end_date' => $end ? \Illuminate\Support\Carbon::parse($end) : null,
+            'programme_name' => $programme['name'] ?? null,
+            'programme_code' => $programme['code'] ?? null,
+            'intake_name' => $row['intake_name'] ?? null,
+            'program' => $programme
+                ? (object) ['name' => $programme['name'] ?? null, 'code' => $programme['code'] ?? null]
+                : null,
+            'notes' => null,
+            'id_number' => null,
+            'mictBeneficiary' => null,
+            'internshipApplication' => null,
+        ];
+    }
+
+    // ==================== PROGRAMS CRUD (moved to LMIS) ====================
 
     public function programs()
     {
@@ -1427,307 +1338,59 @@ class AdminController extends Controller
             abort(403);
         }
 
-        $programs = InternshipProgram::with('partner')->orderBy('created_at', 'desc')->paginate(10);
-        return view('admin.dashboard.programs.index', compact('programs'));
+        return $this->lmisManagedView(
+            'Programs',
+            '/programmes',
+            'Program CRUD moved to LMIS. Create and edit internship / TVET / short programmes in LMIS Programmes. Public apply and enquiry forms on this site read programmes from the LMIS partner catalog.'
+        );
     }
 
     public function createProgram()
     {
-        $user = auth()->user();
-        if (! $user || ! $user->hasStaffPermission('programs.create')) {
-            abort(403);
-        }
-
-        $partners = Partner::forPrograms()->get();
-        return view('admin.dashboard.programs.create', compact('partners'));
+        return $this->lmisManagedView('Create program', '/programmes');
     }
 
     public function storeProgram(Request $request, ProgramAnnouncementService $announcementService)
     {
-        $user = auth()->user();
-        if (! $user || ! $user->hasStaffPermission('programs.create')) {
-            abort(403);
-        }
-
-        $canApprove = $user->hasStaffPermission('programs.approve');
-
-        $validatedData = $request->validate([
-            'name' => 'required|string|max:255',
-            'program_type' => 'required|string|in:Internship,TVET Placement,Short Program',
-            'partner_id' => 'nullable|exists:partners,id',
-            'description' => 'required|string',
-            'duration' => 'required|string|max:100',
-            'recruitment_start_date' => 'required|date',
-            'recruitment_end_date' => 'required|date|after:recruitment_start_date',
-            'number_needed' => 'required|integer|min:1',
-            'has_stipend' => 'boolean',
-            'stipend_amount' => 'nullable|numeric|min:0',
-            'stipend_currency' => 'required_with:stipend_amount|string|max:3',
-            'has_accreditation' => 'boolean',
-            'accreditation_details' => 'nullable|string',
-            'youth_beneficiaries' => 'boolean',
-            'requirements' => 'required|string',
-            'is_active' => 'boolean',
-            'allows_enquiry' => 'boolean',
-            'create_announcement' => 'boolean',
-            'announcement_title' => 'exclude_unless:create_announcement,1|required_if:create_announcement,1|string|max:255',
-            'announcement_description' => 'exclude_unless:create_announcement,1|required_if:create_announcement,1|string',
-            'announcement_link' => 'exclude_unless:create_announcement,1|nullable|url|max:255',
-            'announcement_badge' => 'exclude_unless:create_announcement,1|nullable|string|max:50',
-            'announcement_expires_at' => 'exclude_unless:create_announcement,1|nullable|date',
-            'form_fields' => 'nullable|array',
-            'form_fields.*' => 'string',
-        ]);
-
-        $programData = [
-            'name' => $validatedData['name'],
-            'program_type' => $validatedData['program_type'],
-            'partner_id' => $validatedData['partner_id'] ?? null,
-            'description' => $validatedData['description'],
-            'duration' => $validatedData['duration'],
-            'recruitment_start_date' => $validatedData['recruitment_start_date'],
-            'recruitment_end_date' => $validatedData['recruitment_end_date'],
-            'number_needed' => $validatedData['number_needed'],
-            'has_stipend' => $validatedData['has_stipend'] ?? false,
-            'stipend_amount' => $validatedData['stipend_amount'],
-            'stipend_currency' => $validatedData['stipend_currency'] ?? 'ZAR',
-            'has_accreditation' => $validatedData['has_accreditation'] ?? false,
-            'accreditation_details' => $validatedData['accreditation_details'],
-            'youth_beneficiaries' => $validatedData['youth_beneficiaries'] ?? false,
-            'requirements' => $validatedData['requirements'],
-            'is_active' => $canApprove ? ($validatedData['is_active'] ?? false) : false,
-            'allows_enquiry' => $validatedData['allows_enquiry'] ?? false,
-            'application_form_schema' => ProgramFormFields::normalizeSelected(
-                $request->input('form_fields'),
-                $validatedData['program_type'],
-                $request->boolean('allows_enquiry')
-            ),
-        ];
-
-        $program = InternshipProgram::create($programData);
-
-        $message = $canApprove && ($programData['is_active'] ?? false)
-            ? 'Program created successfully.'
-            : 'Program saved as draft. A superadmin must approve it before it is shown publicly.';
-
-        if (SiteSetting::current()->lmis_enabled) {
-            try {
-                $lmisStatus = app(LmisProgramSyncService::class)->queueProgram($program);
-                if ($lmisStatus === LmisProgramSyncService::RESULT_SYNCED) {
-                    $message .= ' Pushed to LMIS.';
-                } elseif ($lmisStatus === LmisProgramSyncService::RESULT_PENDING) {
-                    $message .= ' LMIS is offline; the programme will be pushed when it is reachable.';
-                }
-            } catch (\Throwable $e) {
-                $message .= ' LMIS sync could not be queued; it can be retried later.';
-            }
-        }
-
-        if ($request->boolean('create_announcement') && $canApprove) {
-            $announcement = $announcementService->createForProgram($program, [
-                'title' => $validatedData['announcement_title'],
-                'description' => $validatedData['announcement_description'],
-                'link' => $validatedData['announcement_link'] ?? route('programs'),
-                'badge' => $validatedData['announcement_badge'] ?? 'OPPORTUNITY',
-                'expires_at' => $validatedData['announcement_expires_at'] ?? null,
-            ]);
-            $message .= ' Announcement published — <a href="' . route('admin.dashboard.announcements.edit', $announcement->id) . '" class="underline">edit announcement</a>.';
-        }
-
-        return redirect()->route('dashboard.programs')->with('success', $message);
+        return $this->lmisManagedRedirect('Programs are managed in LMIS.');
     }
 
     public function viewProgram($id)
     {
-        $program = InternshipProgram::with('partner')->findOrFail($id);
-        return view('admin.dashboard.programs.view', compact('program'));
+        return $this->lmisManagedView('View program', '/programmes/'.$id);
     }
 
     public function editProgram($id)
     {
-        $user = auth()->user();
-        if (! $user || ! $user->hasStaffPermission('programs.update')) {
-            abort(403);
-        }
-
-        $program = InternshipProgram::with('announcement')->findOrFail($id);
-        $partners = Partner::forPrograms()->get();
-        return view('admin.dashboard.programs.edit', compact('program', 'partners'));
+        return $this->lmisManagedView('Edit program', '/programmes');
     }
 
     public function updateProgram(Request $request, $id, ProgramAnnouncementService $announcementService)
     {
-        $user = auth()->user();
-        if (! $user || ! $user->hasStaffPermission('programs.update')) {
-            abort(403);
-        }
-
-        $canApprove = $user->hasStaffPermission('programs.approve');
-        $program = InternshipProgram::with('announcement')->findOrFail($id);
-
-        $validatedData = $request->validate([
-            'name' => 'required|string|max:255',
-            'program_type' => 'required|string|in:Internship,TVET Placement,Short Program',
-            'partner_id' => 'nullable|exists:partners,id',
-            'description' => 'required|string',
-            'duration' => 'required|string|max:100',
-            'recruitment_start_date' => 'required|date',
-            'recruitment_end_date' => 'required|date|after:recruitment_start_date',
-            'number_needed' => 'required|integer|min:1',
-            'has_stipend' => 'boolean',
-            'stipend_amount' => 'nullable|numeric|min:0',
-            'stipend_currency' => 'required_with:stipend_amount|string|max:3',
-            'has_accreditation' => 'boolean',
-            'accreditation_details' => 'nullable|string',
-            'youth_beneficiaries' => 'boolean',
-            'requirements' => 'required|string',
-            'is_active' => 'boolean',
-            'allows_enquiry' => 'boolean',
-            'create_announcement' => 'boolean',
-            'announcement_title' => 'exclude_unless:create_announcement,1|required_if:create_announcement,1|string|max:255',
-            'announcement_description' => 'exclude_unless:create_announcement,1|required_if:create_announcement,1|string',
-            'announcement_link' => 'exclude_unless:create_announcement,1|nullable|url|max:255',
-            'announcement_badge' => 'exclude_unless:create_announcement,1|nullable|string|max:50',
-            'announcement_expires_at' => 'exclude_unless:create_announcement,1|nullable|date',
-            'form_fields' => 'nullable|array',
-            'form_fields.*' => 'string',
-        ]);
-
-        $publishAnnouncement = $request->boolean('create_announcement');
-        $announcementPayload = [
-            'title' => $validatedData['announcement_title'] ?? null,
-            'description' => $validatedData['announcement_description'] ?? null,
-            'link' => $validatedData['announcement_link'] ?? route('programs'),
-            'badge' => $validatedData['announcement_badge'] ?? 'OPPORTUNITY',
-            'expires_at' => $validatedData['announcement_expires_at'] ?? null,
-        ];
-
-        unset(
-            $validatedData['form_fields'],
-            $validatedData['create_announcement'],
-            $validatedData['announcement_title'],
-            $validatedData['announcement_description'],
-            $validatedData['announcement_link'],
-            $validatedData['announcement_badge'],
-            $validatedData['announcement_expires_at']
-        );
-
-        $program->update([
-            ...$validatedData,
-            'has_stipend' => $validatedData['has_stipend'] ?? false,
-            'has_accreditation' => $validatedData['has_accreditation'] ?? false,
-            'youth_beneficiaries' => $validatedData['youth_beneficiaries'] ?? false,
-            'is_active' => $canApprove
-                ? ($validatedData['is_active'] ?? false)
-                : (bool) $program->is_active,
-            'allows_enquiry' => $validatedData['allows_enquiry'] ?? false,
-            'application_form_schema' => ProgramFormFields::normalizeSelected(
-                $request->input('form_fields'),
-                $validatedData['program_type'],
-                $request->boolean('allows_enquiry')
-            ),
-        ]);
-
-        $message = 'Program updated successfully.';
-        if (! $canApprove) {
-            $message .= ' Public visibility was not changed (approval required).';
-        }
-
-        if ($publishAnnouncement && $canApprove) {
-            $announcement = $announcementService->updateForProgram($program, $announcementPayload);
-            $message .= ' Announcement updated — <a href="' . route('admin.dashboard.announcements.edit', $announcement->id) . '" class="underline">edit announcement</a>.';
-        } elseif ($canApprove) {
-            $announcementService->unpublishForProgram($program);
-            if ($program->announcement_id) {
-                $message .= ' Announcement unpublished from the homepage and announcements page.';
-            }
-        }
-
-        return redirect()->route('dashboard.programs')->with('success', $message);
+        return $this->lmisManagedRedirect('Programs are managed in LMIS.');
     }
 
     public function toggleProgramEnquiry($id)
     {
-        $program = InternshipProgram::findOrFail($id);
-        $program->allows_enquiry = ! $program->allows_enquiry;
-        $program->save();
-
         return response()->json([
-            'success' => true,
-            'allows_enquiry' => $program->allows_enquiry,
-            'message' => $program->allows_enquiry
-                ? 'Program is now collecting interest on the public Programmes page.'
-                : 'Program is marked as actively running on the public Programmes page.',
-        ]);
+            'success' => false,
+            'message' => 'Programs are managed in LMIS.',
+        ], 403);
     }
 
     public function deleteProgram($id)
     {
-        $user = auth()->user();
-        if (! $user || ! $user->hasStaffPermission('programs.delete')) {
-            abort(403);
-        }
-
-        $program = InternshipProgram::findOrFail($id);
-        $program->delete();
-        
-        return redirect()->route('dashboard.programs')->with('success', 'Program deleted successfully.');
+        return $this->lmisManagedRedirect('Programs are managed in LMIS.');
     }
 
     public function deleteSelectedPrograms(Request $request)
     {
-        $request->merge(['action' => 'delete']);
-
-        return $this->bulkPrograms($request);
+        return $this->lmisManagedRedirect('Programs are managed in LMIS.');
     }
 
     public function bulkPrograms(Request $request, ?ProgramAnnouncementService $announcementService = null)
     {
-        $announcementService ??= app(ProgramAnnouncementService::class);
-
-        $ids = $request->input('selected_ids', $request->input('ids', []));
-        if (is_string($ids)) {
-            $decoded = json_decode($ids, true);
-            $ids = is_array($decoded) ? $decoded : [];
-        }
-        $ids = array_values(array_unique(array_filter(array_map('intval', (array) $ids))));
-
-        $request->merge(['ids' => $ids]);
-        $validated = $request->validate([
-            'action' => 'required|in:activate,deactivate,delete',
-            'ids' => 'required|array|min:1',
-            'ids.*' => 'integer|exists:internship_programs,id',
-        ]);
-
-        $count = count($validated['ids']);
-
-        if ($validated['action'] === 'activate') {
-            $user = auth()->user();
-            if (! $user || ! $user->hasStaffPermission('programs.approve')) {
-                abort(403, 'Only users with program approval permission can activate programs.');
-            }
-
-            InternshipProgram::whereIn('id', $validated['ids'])->update(['is_active' => true]);
-
-            return redirect()->route('dashboard.programs')
-                ->with('success', $count === 1 ? '1 program activated.' : $count.' programs activated.');
-        }
-
-        if ($validated['action'] === 'deactivate') {
-            $programs = InternshipProgram::with('announcement')->whereIn('id', $validated['ids'])->get();
-            InternshipProgram::whereIn('id', $validated['ids'])->update(['is_active' => false]);
-            foreach ($programs as $program) {
-                $announcementService->unpublishForProgram($program);
-            }
-
-            return redirect()->route('dashboard.programs')
-                ->with('success', $count === 1 ? '1 program set to inactive.' : $count.' programs set to inactive.');
-        }
-
-        InternshipProgram::whereIn('id', $validated['ids'])->delete();
-
-        return redirect()->route('dashboard.programs')
-            ->with('success', $count === 1 ? '1 program deleted.' : $count.' programs deleted.');
+        return $this->lmisManagedRedirect('Programs are managed in LMIS.');
     }
 
     public function settings()
@@ -1752,13 +1415,249 @@ class AdminController extends Controller
         $osMachineUser = $osApi->ensureMachineUser();
         $osTokens = $osApi->tokens();
 
+        $activeTab = in_array(request('tab'), ['general', 'apis', 'account'], true)
+            ? request('tab')
+            : 'general';
+
+        $kitConfigured = filled(config('kit_accounting.base_url'))
+            && filled(config('kit_accounting.m2m_token'));
+        $lmisConfigured = filled($siteSettings->lmis_base_url)
+            && filled($siteSettings->lmis_api_token);
+        $twilioConfigured = filled(config('twilio.account_sid'))
+            && filled(config('twilio.auth_token'))
+            && filled(config('twilio.phone_number'));
+
+        $kitStatus = $this->probeKitConnection();
+        $lmisStatus = $this->probeLmisConnection($siteSettings);
+
+        $apiStats = [
+            'kit_invoices_linked' => Schema::hasTable('kit_invoice_refs')
+                ? Invoice::query()->whereNotNull('kit_invoice_id')->where('kit_invoice_id', '!=', '')->count()
+                : 0,
+            'kit_customers_shared' => Schema::hasColumn('clients', 'kit_customer_id')
+                ? Client::query()->whereNotNull('kit_customer_id')->where('kit_customer_id', '!=', '')->count()
+                : 0,
+            'lmis_pending' => Schema::hasTable('lmis_sync_outbox')
+                ? LmisSyncOutbox::query()->where('status', LmisSyncOutbox::STATUS_PENDING)->count()
+                : 0,
+            'lmis_synced' => Schema::hasTable('lmis_sync_outbox')
+                ? LmisSyncOutbox::query()->where('status', LmisSyncOutbox::STATUS_SYNCED)->count()
+                : 0,
+            'lmis_failed' => Schema::hasTable('lmis_sync_outbox')
+                ? LmisSyncOutbox::query()->where('status', LmisSyncOutbox::STATUS_FAILED)->count()
+                : 0,
+            'outgoing_ready' => collect([$kitStatus['state'], $lmisStatus['state']])
+                ->filter(fn ($s) => $s === 'connected')->count(),
+            'outgoing_total' => 2,
+            'incoming_total' => 3,
+            'incoming_ready' => collect([
+                true,
+                true,
+                $twilioConfigured,
+            ])->filter()->count(),
+        ];
+
+        $outgoingApis = [
+            [
+                'key' => 'kit',
+                'name' => 'Kit Accounting',
+                'direction' => 'Outgoing',
+                'description' => 'Server-to-server partner invoicing and customers (M2M). Laravel calls Kit; browsers never see the token.',
+                'base_url' => (string) config('kit_accounting.base_url'),
+                'company_id' => (string) config('kit_accounting.company_id'),
+                'token_set' => filled(config('kit_accounting.m2m_token')),
+                'configured' => $kitConfigured,
+                'status' => $kitStatus,
+                'endpoints' => [
+                    ['method' => 'POST', 'path' => '/api/v1/integrations/partner/customers'],
+                    ['method' => 'POST', 'path' => '/api/v1/integrations/partner/invoices'],
+                    ['method' => 'GET', 'path' => '/api/v1/integrations/partner/invoices'],
+                    ['method' => 'GET', 'path' => '/api/v1/integrations/partner/invoices/:id'],
+                    ['method' => 'PUT', 'path' => '/api/v1/integrations/partner/invoices/:id'],
+                ],
+                'setup' => 'env',
+                'env_keys' => ['KIT_ACCOUNTING_BASE_URL', 'KIT_ACCOUNTING_M2M_TOKEN', 'KIT_ACCOUNTING_COMPANY_ID'],
+            ],
+            [
+                'key' => 'lmis',
+                'name' => 'LMIS',
+                'direction' => 'Outgoing',
+                'description' => 'Push new programmes to LMIS. Offline payloads queue in the outbox and retry via the scheduler.',
+                'base_url' => (string) ($siteSettings->lmis_base_url ?: ''),
+                'enabled' => (bool) $siteSettings->lmis_enabled,
+                'token_set' => filled($siteSettings->lmis_api_token),
+                'configured' => $lmisConfigured,
+                'status' => $lmisStatus,
+                'endpoints' => [
+                    ['method' => 'GET', 'path' => '/api/v1/health'],
+                    ['method' => 'GET', 'path' => '/api/v1/integrations/partner/learners'],
+                    ['method' => 'GET', 'path' => '/api/v1/integrations/partner/learners/:id'],
+                    ['method' => 'POST', 'path' => '/api/programmes'],
+                ],
+                'setup' => 'env+form',
+                'env_keys' => ['LMIS_BASE_URL', 'LMIS_M2M_TOKEN'],
+            ],
+        ];
+
+        $incomingApis = [
+            [
+                'key' => 'api_v1_public',
+                'name' => 'Public API v1',
+                'direction' => 'Incoming',
+                'description' => 'Throttled JSON content endpoints for services, blogs, programmes, and case studies.',
+                'auth' => 'IP throttle (api-public)',
+                'status' => ['state' => 'live', 'label' => 'Live', 'detail' => 'Served by this application'],
+                'base_path' => url('/api/v1'),
+                'endpoints' => [
+                    ['method' => 'GET', 'path' => '/api/v1/health'],
+                    ['method' => 'GET', 'path' => '/api/v1/services'],
+                    ['method' => 'GET', 'path' => '/api/v1/blogs'],
+                    ['method' => 'GET', 'path' => '/api/v1/programs'],
+                    ['method' => 'GET', 'path' => '/api/v1/case-studies'],
+                ],
+            ],
+            [
+                'key' => 'api_v1_private',
+                'name' => 'Authenticated API v1',
+                'direction' => 'Incoming',
+                'description' => 'Sanctum bearer routes for clients, invoices, quotations, staff, and announcements.',
+                'auth' => 'Sanctum bearer token',
+                'status' => ['state' => 'live', 'label' => 'Live', 'detail' => 'Requires a personal access token'],
+                'base_path' => url('/api/v1'),
+                'endpoints' => [
+                    ['method' => 'GET', 'path' => '/api/v1/user'],
+                    ['method' => 'GET|POST', 'path' => '/api/v1/clients'],
+                    ['method' => 'POST', 'path' => '/api/v1/clients/{id}/share-to-kit'],
+                    ['method' => 'GET', 'path' => '/api/v1/invoices'],
+                    ['method' => 'GET', 'path' => '/api/v1/quotations'],
+                    ['method' => 'GET', 'path' => '/api/v1/staff'],
+                ],
+            ],
+            [
+                'key' => 'twilio',
+                'name' => 'Twilio IVR webhooks',
+                'direction' => 'Incoming',
+                'description' => 'Twilio posts call events here. Point the voice webhook in Twilio at this app.',
+                'auth' => 'Twilio signature (public webhook)',
+                'status' => $twilioConfigured
+                    ? ['state' => 'configured', 'label' => 'Configured', 'detail' => (string) config('twilio.phone_number')]
+                    : ['state' => 'missing', 'label' => 'Not configured', 'detail' => 'Set TWILIO_* in .env'],
+                'base_path' => url('/api/twilio'),
+                'endpoints' => [
+                    ['method' => 'POST', 'path' => '/api/twilio/ivr/incoming'],
+                    ['method' => 'POST', 'path' => '/api/twilio/ivr/process'],
+                    ['method' => 'POST', 'path' => '/api/twilio/ivr/followup'],
+                    ['method' => 'POST', 'path' => '/api/twilio/status'],
+                ],
+                'env_keys' => ['TWILIO_ACCOUNT_SID', 'TWILIO_AUTH_TOKEN', 'TWILIO_PHONE_NUMBER'],
+            ],
+        ];
+
         return view('admin.dashboard.settings.index', compact(
             'pageTitle',
             'user',
             'siteSettings',
             'osMachineUser',
-            'osTokens'
+            'osTokens',
+            'activeTab',
+            'apiStats',
+            'outgoingApis',
+            'incomingApis',
+            'kitConfigured',
+            'lmisConfigured',
+            'twilioConfigured'
         ));
+    }
+
+    /**
+     * @return array{state: string, label: string, detail: string, latency_ms: int|null}
+     */
+    private function probeKitConnection(): array
+    {
+        if (! filled(config('kit_accounting.m2m_token')) || ! filled(config('kit_accounting.base_url'))) {
+            return [
+                'state' => 'missing',
+                'label' => 'Not configured',
+                'detail' => 'Set KIT_ACCOUNTING_* in .env',
+                'latency_ms' => null,
+            ];
+        }
+
+        try {
+            $result = app(KitAccountingClient::class)->ping();
+
+            return [
+                'state' => 'connected',
+                'label' => 'Connected',
+                'detail' => 'M2M auth OK',
+                'latency_ms' => $result['latency_ms'] ?? null,
+            ];
+        } catch (KitAccountingRequestException $e) {
+            return [
+                'state' => 'error',
+                'label' => 'Unreachable',
+                'detail' => $e->getMessage(),
+                'latency_ms' => null,
+            ];
+        } catch (\Throwable $e) {
+            return [
+                'state' => 'error',
+                'label' => 'Error',
+                'detail' => 'Connection check failed',
+                'latency_ms' => null,
+            ];
+        }
+    }
+
+    /**
+     * @return array{state: string, label: string, detail: string, latency_ms: int|null}
+     */
+    private function probeLmisConnection(SiteSetting $settings): array
+    {
+        if (! $settings->lmis_enabled) {
+            return [
+                'state' => 'disabled',
+                'label' => 'Disabled',
+                'detail' => 'Turn on LMIS sync to connect',
+                'latency_ms' => null,
+            ];
+        }
+
+        if (! filled($settings->lmis_base_url)) {
+            return [
+                'state' => 'missing',
+                'label' => 'Not configured',
+                'detail' => 'Base URL required',
+                'latency_ms' => null,
+            ];
+        }
+
+        try {
+            $started = microtime(true);
+            app(LmisClient::class)->health();
+            $latencyMs = (int) round((microtime(true) - $started) * 1000);
+
+            return [
+                'state' => 'connected',
+                'label' => 'Connected',
+                'detail' => 'Health check OK',
+                'latency_ms' => $latencyMs,
+            ];
+        } catch (LmisRequestException $e) {
+            return [
+                'state' => 'error',
+                'label' => 'Unreachable',
+                'detail' => $e->getMessage(),
+                'latency_ms' => null,
+            ];
+        } catch (\Throwable $e) {
+            return [
+                'state' => 'error',
+                'label' => 'Error',
+                'detail' => 'Connection check failed',
+                'latency_ms' => null,
+            ];
+        }
     }
 
     public function updateSettings(Request $request)
@@ -1797,7 +1696,8 @@ class AdminController extends Controller
 
             $settings->save();
 
-            return redirect()->route('dashboard.settings')->with('success', 'LMIS connection saved.');
+            return redirect()->route('dashboard.settings', ['tab' => 'apis'])
+                ->with('success', 'LMIS connection saved.');
         }
 
         $digits = preg_replace('/\D+/', '', (string) $request->input('whatsapp_e164', '')) ?? '';
@@ -1812,7 +1712,8 @@ class AdminController extends Controller
         $settings->whatsapp_e164 = $digits !== '' ? $digits : null;
         $settings->save();
 
-        return redirect()->route('dashboard.settings')->with('success', 'Website contact settings updated.');
+        return redirect()->route('dashboard.settings', ['tab' => 'general'])
+            ->with('success', 'Website contact settings updated.');
     }
 
     public function testLmisConnection(LmisClient $client)
@@ -1820,10 +1721,34 @@ class AdminController extends Controller
         try {
             $client->health();
         } catch (LmisRequestException $e) {
-            return redirect()->route('dashboard.settings')->with('error', $e->getMessage());
+            return redirect()->route('dashboard.settings', ['tab' => 'apis'])->with('error', $e->getMessage());
         }
 
-        return redirect()->route('dashboard.settings')->with('success', 'LMIS connection succeeded.');
+        return redirect()->route('dashboard.settings', ['tab' => 'apis'])
+            ->with('success', 'LMIS connection succeeded.');
+    }
+
+    public function testKitConnection(KitAccountingClient $client)
+    {
+        $user = auth()->user();
+        if (! $user || ! $user->hasStaffPermission('site-settings.manage')) {
+            abort(403);
+        }
+
+        try {
+            $result = $client->ping();
+        } catch (KitAccountingRequestException $e) {
+            return redirect()->route('dashboard.settings', ['tab' => 'apis'])->with('error', $e->getMessage());
+        } catch (\Throwable $e) {
+            return redirect()->route('dashboard.settings', ['tab' => 'apis'])
+                ->with('error', 'Kit Accounting connection check failed.');
+        }
+
+        $ms = $result['latency_ms'] ?? null;
+        $suffix = $ms !== null ? " ({$ms} ms)" : '';
+
+        return redirect()->route('dashboard.settings', ['tab' => 'apis'])
+            ->with('success', 'Kit Accounting connection succeeded'.$suffix.'.');
     }
 
     // ==================== PARTNERS CRUD ====================

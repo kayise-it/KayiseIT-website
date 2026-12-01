@@ -55,7 +55,7 @@
 
             {{-- Personal info completion banner --}}
             @if(!$personalInfoComplete)
-                <div id="pi-completion-banner" class="mx-6 mt-4 flex items-start gap-3 rounded-xl border border-amber-200 bg-amber-50 p-4">
+                <div id="pi-completion-banner" class="profile-completion-banner">
                     <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 flex-shrink-0 text-amber-500 mt-0.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
                         <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/>
                     </svg>
@@ -66,55 +66,56 @@
                 </div>
             @endif
 
-            <div class="profile-layout-grid">
                 <!-- Left column: overview -->
                 <aside class="profile-sidebar-card">
-                    <div class="profile-sidebar-section">
-                        <h2 class="profile-sidebar-title">My overview</h2>
-                        <p class="profile-sidebar-copy">
-                            Manage your programme applications and documents from this workspace.
-                        </p>
-                        <dl class="profile-metrics">
-                            <div class="profile-metric">
-                                <dt>Programme applications</dt>
-                                <dd>{{ $applicationsCount }}</dd>
-                            </div>
-                            <div class="profile-metric">
-                                <dt>Profile status</dt>
-                                <dd class="profile-badge">
-                                    {{ $hasProgramRegistration ? 'In a programme' : 'Exploring opportunities' }}
-                                </dd>
-                            </div>
-                        </dl>
-                    </div>
-
-                    <div class="profile-sidebar-section profile-sidebar-section-muted">
-                        <h3 class="profile-sidebar-subtitle">Next step</h3>
-                        <p class="profile-sidebar-copy">
-                            Ready to join a programme? Browse current opportunities and submit your application.
-                        </p>
-                        <a href="{{ route('opportunities') }}" class="btn-primary w-full justify-center">
-                            View opportunities
-                        </a>
-                    </div>
-
-                    <div class="profile-sidebar-section">
-                        <h3 class="profile-sidebar-subtitle">Account details</h3>
-                        <dl class="profile-sidebar-list">
-                            <div>
-                                <dt>Email</dt>
-                                <dd>{{ $user->email }}</dd>
-                            </div>
-                            @if(!empty($user->phone))
-                                <div>
-                                    <dt>Phone</dt>
-                                    <dd>{{ $user->phone }}</dd>
+                    <div class="profile-sidebar-sticky">
+                        <div class="profile-sidebar-section">
+                            <h2 class="profile-sidebar-title">My overview</h2>
+                            <p class="profile-sidebar-copy">
+                                Manage your programme applications and documents from this workspace.
+                            </p>
+                            <dl class="profile-metrics">
+                                <div class="profile-metric">
+                                    <dt>Programme applications</dt>
+                                    <dd>{{ $applicationsCount }}</dd>
                                 </div>
-                            @endif
-                        </dl>
-                        <button type="button" class="profile-sidebar-link" data-tab-jump="settings">
-                            Update profile & password
-                        </button>
+                                <div class="profile-metric">
+                                    <dt>Profile status</dt>
+                                    <dd class="profile-badge">
+                                        {{ $hasProgramRegistration ? 'In a programme' : 'Exploring opportunities' }}
+                                    </dd>
+                                </div>
+                            </dl>
+                        </div>
+
+                        <div class="profile-sidebar-section profile-sidebar-section-muted">
+                            <h3 class="profile-sidebar-subtitle">Next step</h3>
+                            <p class="profile-sidebar-copy">
+                                Ready to join a programme? Browse current opportunities and submit your application.
+                            </p>
+                            <a href="{{ route('opportunities') }}" class="btn-primary w-full justify-center">
+                                View opportunities
+                            </a>
+                        </div>
+
+                        <div class="profile-sidebar-section">
+                            <h3 class="profile-sidebar-subtitle">Account details</h3>
+                            <dl class="profile-sidebar-list">
+                                <div>
+                                    <dt>Email</dt>
+                                    <dd>{{ $user->email }}</dd>
+                                </div>
+                                @if(!empty($user->phone))
+                                    <div>
+                                        <dt>Phone</dt>
+                                        <dd>{{ $user->phone }}</dd>
+                                    </div>
+                                @endif
+                            </dl>
+                            <button type="button" class="profile-sidebar-link" data-tab-jump="settings">
+                                Update profile & password
+                            </button>
+                        </div>
                     </div>
                 </aside>
 
@@ -279,7 +280,6 @@
                         @include('profile.partials.settings')
                     </section>
                 </main>
-            </div>
         </div>
     </div>
 

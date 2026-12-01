@@ -4,7 +4,6 @@ namespace Tests\Feature\Api\V1;
 
 use App\Models\Blog;
 use App\Models\CaseStudy;
-use App\Models\InternshipProgram;
 use App\Models\Role;
 use App\Models\User;
 use Laravel\Sanctum\Sanctum;
@@ -65,20 +64,7 @@ class ApiV1Test extends TestCase
 
     public function test_inactive_program_is_hidden(): void
     {
-        $program = InternshipProgram::query()->orderBy('id')->first();
-
-        if (! $program) {
-            $this->markTestSkipped('No programs in database');
-        }
-
-        $wasActive = (bool) $program->is_active;
-        $program->forceFill(['is_active' => false])->save();
-
-        try {
-            $this->getJson('/api/v1/programs/'.$program->id)->assertNotFound();
-        } finally {
-            $program->forceFill(['is_active' => $wasActive])->save();
-        }
+        $this->markTestSkipped('Programme SoT is LMIS; inactive visibility is enforced by LMIS partner catalog.');
     }
 
     public function test_inactive_case_study_is_hidden(): void

@@ -25,7 +25,6 @@ class NavMenuService
             ['route_name' => 'training-skills', 'label' => 'Training & Skills', 'active_key' => 'training-skills', 'active_patterns' => 'training-skills'],
             ['route_name' => 'career-mapping', 'label' => 'Career Mapping', 'active_key' => 'career-mapping', 'active_patterns' => 'career-mapping,careers.show,viewoccupations'],
             ['route_name' => 'toolkit', 'label' => 'Toolkit', 'active_key' => 'toolkit', 'active_patterns' => 'toolkit,toolkit.download'],
-            ['route_name' => 'certification.form', 'label' => 'Certification', 'active_key' => 'certification', 'active_patterns' => 'certification.*', 'type' => 'certification', 'badge_label' => 'Urgent', 'title_attr' => 'UNISA Enterprise & NYDA — download your certificate'],
             ['route_name' => 'gallery', 'label' => 'Gallery', 'active_key' => 'gallery', 'active_patterns' => 'gallery'],
             ['route_name' => 'contact', 'label' => 'Contact', 'active_key' => 'contact', 'active_patterns' => 'contact'],
             ['route_name' => 'services', 'label' => 'Services', 'active_key' => 'services', 'active_patterns' => 'services,services.*'],
@@ -274,16 +273,6 @@ class NavMenuService
                 ],
             ],
             [
-                'label' => __('Certification'),
-                'type' => 'certification',
-                'route_name' => 'certification.form',
-                'active_key' => 'certification',
-                'active_patterns' => 'certification.*',
-                'badge_label' => __('Urgent'),
-                'title_attr' => __('UNISA Enterprise & NYDA — download your certificate'),
-                'children' => [],
-            ],
-            [
                 'label' => __('Gallery'),
                 'type' => 'link',
                 'route_name' => 'gallery',
@@ -417,6 +406,10 @@ class NavMenuService
      */
     private function buildFallbackNode(array $node, Request $request, array &$activeRoutes): ?array
     {
+        if (($node['type'] ?? 'link') === 'certification') {
+            return null;
+        }
+
         $activeKey = $node['active_key'] ?? Str::slug($node['label'] ?? 'item');
         $patterns = $node['active_patterns'] ?? '';
         $activeRoutes[$activeKey] = $this->matchesActivePatterns($request, $patterns);
@@ -513,6 +506,10 @@ class NavMenuService
      */
     private function buildFrontendItem(NavMenuItem $item, Request $request, array &$activeRoutes): ?array
     {
+        if ($item->type === 'certification') {
+            return null;
+        }
+
         $activeKey = $item->active_key ?? Str::slug($item->label);
         $isActive = $this->matchesActivePatterns($request, $item->active_patterns);
         $activeRoutes[$activeKey] = $isActive;

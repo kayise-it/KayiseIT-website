@@ -18,7 +18,7 @@
     );
     $canSiteSettings = $authUser && method_exists($authUser, 'hasStaffPermission') && $authUser->hasStaffPermission('site-settings.manage');
 
-    $isPeople = request()->routeIs('dashboard.clients*', 'admin.dashboard.staff', 'dashboard.staff*', 'dashboard.people*', 'dashboard.partners*', 'dashboard.interns-learners*', 'dashboard.access*');
+    $isPeople = request()->routeIs('dashboard.clients*', 'dashboard.leads*', 'admin.dashboard.staff', 'dashboard.staff*', 'dashboard.people*', 'dashboard.partners*', 'dashboard.interns-learners*', 'dashboard.access*');
     $isContent = request()->routeIs('dashboard.gallery', 'gallery*', 'admin.dashboard.carousel*', 'admin.dashboard.announcements*', 'dashboard.blogs*', 'dashboard.case-studies*');
     $isTraining = request()->routeIs('dashboard.services*', 'dashboard.programs*', 'dashboard.academy*', 'dashboard.careermapping*');
     $isBusiness = request()->routeIs('dashboard.invoices*', 'dashboard.quotations*', 'dashboard.products*');
@@ -59,6 +59,10 @@
         </button>
         <div x-show="open" x-cloak class="mt-1 ml-4 pl-3 border-l border-gray-200 flex flex-col gap-1">
             @if($canClients)
+            <a href="{{ route('dashboard.leads') }}"
+               class="{{ $navItem }} {{ request()->routeIs('dashboard.leads*') ? $navActive : $navIdle }}">
+                Leads
+            </a>
             <a href="{{ route('dashboard.clients') }}"
                class="{{ $navItem }} {{ request()->routeIs('dashboard.clients*') ? $navActive : $navIdle }}">
                 Clients
@@ -84,6 +88,7 @@
             <a href="{{ route('dashboard.interns-learners') }}"
                class="{{ $navItem }} {{ request()->routeIs('dashboard.interns-learners*') ? $navActive : $navIdle }}">
                 Interns & Learners
+                <span class="ml-auto text-[10px] uppercase tracking-wide text-gray-400">LMIS</span>
             </a>
             @endif
         </div>
@@ -153,12 +158,14 @@
             <a href="{{ route('dashboard.programs') }}"
                class="{{ $navItem }} {{ request()->routeIs('dashboard.programs*') ? $navActive : $navIdle }}">
                 Programs
+                <span class="ml-auto text-[10px] uppercase tracking-wide text-gray-400">LMIS</span>
             </a>
             @endif
             @if($isAdmin)
             <a href="{{ route('dashboard.academy.index') }}"
                class="{{ $navItem }} {{ request()->routeIs('dashboard.academy*') ? $navActive : $navIdle }}">
                 Academy
+                <span class="ml-auto text-[10px] uppercase tracking-wide text-gray-400">LMIS</span>
             </a>
             <a href="{{ route('dashboard.careermapping') }}"
                class="{{ $navItem }} {{ request()->routeIs('dashboard.careermapping*') ? $navActive : $navIdle }}">

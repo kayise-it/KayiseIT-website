@@ -1,0 +1,22 @@
+{
+    "name": "kayise/customer-crm",
+    "description": "Standalone customer + lead CRM — source of truth for Kayise customer data",
+    "type": "library",
+    "license": "proprietary",
+    "autoload": {
+        "psr-4": {
+            "Kayise\\CustomerCrm\\": "src/"
+        }
+    },
+    "extra": {
+        "laravel": {
+            "providers": [
+                "Kayise\\CustomerCrm\\CustomerCrmServiceProvider"
+            ]
+        }
+    },
+    "require": {
+        "php": "^8.0.2",
+        "illuminate/support": "^9.0|^10.0|^11.0"
+    }
+}

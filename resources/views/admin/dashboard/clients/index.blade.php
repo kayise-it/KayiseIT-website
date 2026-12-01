@@ -4,22 +4,21 @@
 
 @section('content')
 @php
-    $status = $status ?? 'all';
+    $status = $status ?? 'client';
     $leadCount = $leadCount ?? 0;
     $clientCount = $clientCount ?? 0;
-    $totalCount = $leadCount + $clientCount;
 @endphp
 <div class="ki-page">
     <div class="ki-toolbar ki-panel">
         <div class="ki-toolbar-start">
             <div>
                 <h1 class="text-2xl font-bold text-gray-900 m-0">Clients</h1>
-                <p class="mt-2 text-sm text-gray-600 m-0">Leads and clients are the same record. A sale flips the badge to Client.</p>
+                <p class="mt-2 text-sm text-gray-600 m-0">Converted customers. Manage leads separately on the <a href="{{ route('dashboard.leads') }}" class="text-kb-100 hover:text-kb-200">Leads</a> page.</p>
             </div>
         </div>
         <div class="ki-toolbar-end">
             <button type="button" onclick="openCreateModal()" class="inline-flex items-center px-4 py-2 bg-kb-100 text-white text-sm font-semibold rounded-md hover:bg-kb-200">
-                Add
+                Add client
             </button>
         </div>
     </div>
@@ -31,28 +30,17 @@
         <div class="ki-panel bg-red-50 border border-red-200 text-red-800 text-sm" role="alert">{{ session('error') }}</div>
     @endif
 
-    <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
-        <div class="ki-panel">
-            <p class="text-sm text-gray-500 m-0">Total</p>
-            <p class="text-2xl font-semibold text-gray-900 mt-2 m-0">{{ $totalCount }}</p>
-        </div>
-        <div class="ki-panel">
-            <p class="text-sm text-gray-500 m-0">Leads</p>
-            <p class="text-2xl font-semibold text-gray-900 mt-2 m-0">{{ $leadCount }}</p>
-        </div>
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
         <div class="ki-panel">
             <p class="text-sm text-gray-500 m-0">Clients</p>
             <p class="text-2xl font-semibold text-gray-900 mt-2 m-0">{{ $clientCount }}</p>
         </div>
-    </div>
-
-    <div class="ki-toolbar" role="tablist">
-        <a href="{{ route('dashboard.clients', ['status' => 'all']) }}"
-           class="px-4 py-2 text-sm font-medium rounded-md {{ $status === 'all' ? 'bg-kb-100 text-white' : 'bg-white border border-gray-300 text-gray-700' }}">All</a>
-        <a href="{{ route('dashboard.clients', ['status' => 'lead']) }}"
-           class="px-4 py-2 text-sm font-medium rounded-md {{ $status === 'lead' ? 'bg-kb-100 text-white' : 'bg-white border border-gray-300 text-gray-700' }}">Leads</a>
-        <a href="{{ route('dashboard.clients', ['status' => 'client']) }}"
-           class="px-4 py-2 text-sm font-medium rounded-md {{ $status === 'client' ? 'bg-kb-100 text-white' : 'bg-white border border-gray-300 text-gray-700' }}">Clients</a>
+        <div class="ki-panel">
+            <p class="text-sm text-gray-500 m-0">Open leads</p>
+            <p class="text-2xl font-semibold text-gray-900 mt-2 m-0">
+                <a href="{{ route('dashboard.leads') }}" class="text-kb-100 hover:text-kb-200">{{ $leadCount }}</a>
+            </p>
+        </div>
     </div>
 
     <div class="ki-panel" style="padding: 0;">
@@ -65,7 +53,6 @@
                                 <input type="checkbox" id="select-all" class="rounded border-gray-300 text-kb-100 focus:ring-kb-100">
                             </th>
                             <th scope="col" class="text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Name</th>
-                            <th scope="col" class="text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Status</th>
                             <th scope="col" class="text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Email</th>
                             <th scope="col" class="text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Company</th>
                             <th scope="col" class="text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Inquiry</th>
@@ -82,13 +69,6 @@
                                     <div class="text-sm font-medium text-gray-900">{{ $person->displayName() }}</div>
                                     @if($person->phone)
                                         <div class="text-xs text-gray-500">{{ $person->phone }}</div>
-                                    @endif
-                                </td>
-                                <td>
-                                    @if($person->isConvertedClient())
-                                        <span class="px-2 inline-flex text-xs font-semibold rounded-full bg-green-100 text-green-800">Client</span>
-                                    @else
-                                        <span class="px-2 inline-flex text-xs font-semibold rounded-full bg-amber-100 text-amber-800">Lead</span>
                                     @endif
                                 </td>
                                 <td class="text-sm text-gray-700">{{ $person->email ?? '—' }}</td>
@@ -111,7 +91,7 @@
                 <p class="text-sm text-gray-500 m-0">{{ $clients->count() }} shown</p>
             </div>
         @else
-            <div class="p-6 text-sm text-gray-500">No records yet. Add one, or wait for a contact form inquiry.</div>
+            <div class="p-6 text-sm text-gray-500">No clients yet. Convert a lead or add a client directly.</div>
         @endif
     </div>
 </div>
@@ -139,11 +119,15 @@
     });
 
     function openCreateModal() {
-        document.getElementById('modalTitle').textContent = 'Add lead or client';
+        document.getElementById('modalTitle').textContent = 'Add client';
         const form = document.getElementById('clientForm');
         if (form) {
             form.reset();
             form.action = '{{ route("admin.dashboard.clients.create") }}';
+            const statusField = form.querySelector('[name="status"]');
+            if (statusField) statusField.value = 'client';
+            const contextField = form.querySelector('[name="context"]');
+            if (contextField) contextField.value = 'client';
         }
         document.getElementById('clientModal').classList.remove('hidden');
     }

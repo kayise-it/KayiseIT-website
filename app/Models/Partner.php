@@ -71,10 +71,4 @@ class Partner extends Model
     {
         return $query->where('mou_signed', true);
     }
-
-    // Relationships
-    public function programs()
-    {
-        return $this->hasMany(InternshipProgram::class);
-    }
 }

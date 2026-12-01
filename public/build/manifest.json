@@ -4,12 +4,12 @@
     "src": "public/images/bg_dark.jpg"
   },
   "resources/css/app.css": {
-    "file": "assets/app-dff02e9d.css",
+    "file": "assets/app-0b9c8b92.css",
     "isEntry": true,
     "src": "resources/css/app.css"
   },
   "resources/css/dashboard.css": {
-    "file": "assets/dashboard-286b74fe.css",
+    "file": "assets/dashboard-40f2c713.css",
     "isEntry": true,
     "src": "resources/css/dashboard.css"
   },
@@ -21,7 +21,7 @@
     "css": [
       "assets/app-73168167.css"
     ],
-    "file": "assets/app-951d9c4a.js",
+    "file": "assets/app-bb49a78a.js",
     "isEntry": true,
     "src": "resources/js/app.js"
   },

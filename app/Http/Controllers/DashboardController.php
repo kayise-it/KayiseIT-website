@@ -19,7 +19,7 @@ use App\Models\Announcement;
 use App\Models\Partner;
 use App\Models\Product;
 use App\Models\Carousel;
-use App\Models\InternshipProgram;
+use App\Services\Lmis\LmisProgrammeCatalog;
 use App\Models\Employee;
 use App\Models\CaseStudy;
 use App\Helpers\ImagePathResolver;
@@ -221,9 +221,9 @@ class DashboardController extends Controller
         return view('home', compact('services', 'testimonials', 'blog', 'galleries', 'featuredGallery', 'featuredGalleryPhotos', 'announcements', 'partners', 'products', 'carouselSlides', 'homeCaseStudies'));
     }
 
-    public function opportunities()
+    public function opportunities(LmisProgrammeCatalog $catalog)
     {
-        $internshipPrograms = InternshipProgram::activelyRunning()->get();
+        $internshipPrograms = $catalog->activelyRunning();
 
         return view('opportunities', compact('internshipPrograms'));
     }

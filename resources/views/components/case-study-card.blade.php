@@ -1,35 +1,34 @@
 @props([
     'caseStudy',
-    'index' => null,
-    'openModal' => false,
 ])
 
 @php
-    $href = route('case-studies.index', ['study' => $caseStudy->slug]);
+    $href = route('case-studies.show', $caseStudy->slug);
     $image = $caseStudy->coverImageUrl();
-    $label = $caseStudy->client_name ?: $caseStudy->title;
+    $headline = $caseStudy->publicHeadline();
+    $client = trim((string) $caseStudy->client_name);
+    $meta = $caseStudy->typeLabel();
+    $result = $caseStudy->primaryResult();
 @endphp
 
 <a
     href="{{ $href }}"
-    {{ $attributes->class(['ki-case-image-card']) }}
-    @if($openModal)
-        @click.prevent="$dispatch('open-case-study', { slug: '{{ $caseStudy->slug }}' })"
-    @endif
+    {{ $attributes->class(['ki-case-reveal']) }}
 >
-    <div class="ki-case-image-card-media">
-        <img src="{{ $image }}" alt="{{ $label }}" loading="lazy">
-        <div class="ki-case-image-card-scrim" aria-hidden="true"></div>
-        <span class="ki-case-image-card-badge">{{ $caseStudy->typeBadge() }}</span>
-        @if($caseStudy->year)
-            <span class="ki-case-image-card-year">{{ $caseStudy->year }}</span>
-        @endif
+    <div class="ki-case-reveal-media">
+        <img src="{{ $image }}" alt="" loading="lazy">
     </div>
-    <div class="ki-case-image-card-body">
-        <h3 class="ki-case-image-card-title">{{ $label }}</h3>
-        @if($caseStudy->primaryResult())
-            <p class="ki-case-image-card-result">{{ $caseStudy->primaryResult() }}</p>
+    <div class="ki-case-reveal-copy">
+        @if($meta !== '')
+            <p class="ki-case-reveal-label">{{ $meta }}</p>
         @endif
-        <span class="ki-case-image-card-cta">View</span>
+        @if($client !== '' && $client !== $headline)
+            <p class="ki-case-reveal-client">{{ $client }}</p>
+        @endif
+        <h3 class="ki-case-reveal-title">{{ $headline }}</h3>
+        @if($result)
+            <p class="ki-case-reveal-result">{{ $result }}</p>
+        @endif
+        <span class="ki-case-image-card-cta">Read the story</span>
     </div>
 </a>

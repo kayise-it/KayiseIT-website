@@ -68,7 +68,11 @@ Discover exciting opportunities to kickstart your career
 
 <div>
 <strong>Deadline:</strong>
+@if($program->recruitment_end_date)
 {{ $program->recruitment_end_date->format('M d, Y') }}
+@else
+—
+@endif
 </div>
 
 @if($program->has_stipend)

@@ -1,1 +1,5 @@
 *.sqlite*
+
+# Live dumps contain password hashes, API tokens, and staff records.
+*.sql
+*.sql.gz

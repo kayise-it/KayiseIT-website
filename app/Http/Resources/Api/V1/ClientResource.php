@@ -29,6 +29,8 @@ class ClientResource extends JsonResource
             'address' => $this->when($isShow, $this->address),
             'province' => $this->when($isShow, $this->province),
             'user_id' => $this->when($isShow, $this->user_id),
+            'kit_customer_id' => $this->kit_customer_id,
+            'kit_shared_at' => optional($this->kit_shared_at)->toIso8601String(),
             'converted_at' => optional($this->converted_at)->toIso8601String(),
             'created_at' => optional($this->created_at)->toIso8601String(),
             'updated_at' => optional($this->updated_at)->toIso8601String(),

@@ -55,11 +55,6 @@ class Employee extends Model
         return $this->belongsTo(JobTitle::class, 'job_title_id');
     }
 
-    public function sales(): HasMany
-    {
-        return $this->hasMany(StaffSale::class);
-    }
-
     public function manager(): BelongsTo
     {
         return $this->belongsTo(self::class, 'manager_id');

@@ -35,7 +35,7 @@
 
     @if($mode === 'enquire')
         <button type="button"
-                onclick="openProgramRegisterModal({{ $program->id }})"
+                onclick="openProgramRegisterModal('{{ $program->id }}')"
                 class="ki-btn ki-btn-block">
             Register
         </button>

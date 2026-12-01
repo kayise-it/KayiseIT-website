@@ -49,6 +49,6 @@ class InternshipApplication extends Person
 
     public function internshipProgram()
     {
-        return $this->program();
+        return $this->program;
     }
 }

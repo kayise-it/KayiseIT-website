@@ -1,3 +1,9 @@
+@props(['client', 'listRoute' => null, 'showConvert' => false])
+
+@php
+    $backUrl = $listRoute ?? route('dashboard.clients');
+@endphp
+
 <div class="bg-white overflow-hidden shadow-sm sm:rounded-lg mb-4">
     <div class="p-6 bg-white border-b border-gray-200">
         <form action="{{ route('dashboard.clients.update') }}" method="POST" enctype="multipart/form-data">
@@ -87,15 +93,25 @@
             </div>
             <!-- Footer of the form -->
             <div class="px-4 py-3 bg-gray-50 text-right flex justify-between items-center gap-3">
-                <form action="{{ route('admin.dashboard.clients.delete', $client->id) }}" method="POST" onsubmit="return confirm('Delete this record?')" class="inline">
-                    @csrf
-                    @method('DELETE')
-                    <button type="submit" class="inline-flex justify-center py-2 px-4 border border-transparent shadow-sm text-sm font-medium rounded-md text-white bg-red-600 hover:bg-red-700">
-                        Delete
-                    </button>
-                </form>
+                <div class="flex items-center gap-3">
+                    <form action="{{ route('admin.dashboard.clients.delete', $client->id) }}" method="POST" onsubmit="return confirm('Delete this record?')" class="inline">
+                        @csrf
+                        @method('DELETE')
+                        <button type="submit" class="inline-flex justify-center py-2 px-4 border border-transparent shadow-sm text-sm font-medium rounded-md text-white bg-red-600 hover:bg-red-700">
+                            Delete
+                        </button>
+                    </form>
+                    @if($showConvert && ! $client->isConvertedClient())
+                        <form action="{{ route('dashboard.leads.convert', $client->id) }}" method="POST" class="inline">
+                            @csrf
+                            <button type="submit" class="inline-flex justify-center py-2 px-4 border border-transparent shadow-sm text-sm font-medium rounded-md text-white bg-kg-600 hover:bg-kg-700">
+                                Convert to client
+                            </button>
+                        </form>
+                    @endif
+                </div>
                 <div class="ki-table-actions">
-                    <a href="{{ route('dashboard.clients') }}" class="inline-flex justify-center py-2 px-4 border border-gray-300 shadow-sm text-sm font-medium rounded-md text-gray-700 bg-white hover:bg-gray-50">
+                    <a href="{{ $backUrl }}" class="inline-flex justify-center py-2 px-4 border border-gray-300 shadow-sm text-sm font-medium rounded-md text-gray-700 bg-white hover:bg-gray-50">
                         Cancel
                     </a>
                     <button type="submit" class="inline-flex justify-center py-2 px-4 border border-transparent shadow-sm text-sm font-medium rounded-md text-white bg-kb-100 hover:bg-kb-200">
