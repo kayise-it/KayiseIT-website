@@ -24,6 +24,8 @@ class NavMenuService
             ['route_name' => 'opportunities', 'label' => 'Opportunities', 'active_key' => 'opportunities', 'active_patterns' => 'opportunities'],
             ['route_name' => 'training-skills', 'label' => 'Training & Skills', 'active_key' => 'training-skills', 'active_patterns' => 'training-skills'],
             ['route_name' => 'career-mapping', 'label' => 'Career Mapping', 'active_key' => 'career-mapping', 'active_patterns' => 'career-mapping,careers.show,viewoccupations'],
+            ['route_name' => 'toolkit', 'label' => 'Toolkit', 'active_key' => 'toolkit', 'active_patterns' => 'toolkit,toolkit.download'],
+            ['route_name' => 'certification.form', 'label' => 'Certification', 'active_key' => 'certification', 'active_patterns' => 'certification.*', 'type' => 'certification', 'badge_label' => 'Urgent', 'title_attr' => 'UNISA Enterprise & NYDA — download your certificate'],
             ['route_name' => 'gallery', 'label' => 'Gallery', 'active_key' => 'gallery', 'active_patterns' => 'gallery'],
             ['route_name' => 'contact', 'label' => 'Contact', 'active_key' => 'contact', 'active_patterns' => 'contact'],
             ['route_name' => 'services', 'label' => 'Services', 'active_key' => 'services', 'active_patterns' => 'services,services.*'],
@@ -56,6 +58,151 @@ class NavMenuService
     }
 
     /**
+     * Re-add the public certificate download CTA if it was taken off the live menu.
+     */
+    public function ensureCertificationNavItem(): void
+    {
+        if (! Schema::hasTable('nav_menu_items') || ! Route::has('certification.form')) {
+            return;
+        }
+
+        $existing = NavMenuItem::query()
+            ->where(function ($query) {
+                $query->where('type', 'certification')
+                    ->orWhere('route_name', 'certification.form');
+            })
+            ->orderBy('id')
+            ->first();
+
+        if ($existing) {
+            $updates = [];
+            if (! $existing->is_visible) {
+                $updates['is_visible'] = true;
+            }
+            if ($existing->type !== 'certification') {
+                $updates['type'] = 'certification';
+            }
+            if ($existing->route_name !== 'certification.form') {
+                $updates['route_name'] = 'certification.form';
+            }
+            if ($existing->badge_label === null || $existing->badge_label === '') {
+                $updates['badge_label'] = 'Urgent';
+            }
+            if ($existing->title_attr === null || $existing->title_attr === '') {
+                $updates['title_attr'] = 'UNISA Enterprise & NYDA — download your certificate';
+            }
+            if ($updates !== []) {
+                $existing->fill($updates)->save();
+            }
+
+            return;
+        }
+
+        $gallery = NavMenuItem::query()
+            ->whereNull('parent_id')
+            ->where('route_name', 'gallery')
+            ->first();
+
+        $sortOrder = $gallery !== null
+            ? (int) $gallery->sort_order
+            : ((int) NavMenuItem::query()->whereNull('parent_id')->max('sort_order') + 1);
+
+        if ($gallery !== null) {
+            NavMenuItem::query()
+                ->whereNull('parent_id')
+                ->where('sort_order', '>=', $sortOrder)
+                ->increment('sort_order');
+        }
+
+        NavMenuItem::query()->create([
+            'parent_id' => null,
+            'label' => 'Certification',
+            'type' => 'certification',
+            'route_name' => 'certification.form',
+            'url' => null,
+            'url_hash' => null,
+            'active_key' => 'certification',
+            'active_patterns' => 'certification.*',
+            'badge_label' => 'Urgent',
+            'title_attr' => 'UNISA Enterprise & NYDA — download your certificate',
+            'sort_order' => $sortOrder,
+            'is_visible' => true,
+            'open_in_new_tab' => false,
+        ]);
+    }
+
+    /**
+     * Ensure the SMART Toolkit page is listed under Explore.
+     */
+    public function ensureToolkitNavItem(): void
+    {
+        if (! Schema::hasTable('nav_menu_items') || ! Route::has('toolkit')) {
+            return;
+        }
+
+        $existing = NavMenuItem::query()
+            ->where('route_name', 'toolkit')
+            ->orderBy('id')
+            ->first();
+
+        if ($existing) {
+            if (! $existing->is_visible) {
+                $existing->fill(['is_visible' => true])->save();
+            }
+
+            return;
+        }
+
+        $explore = NavMenuItem::query()
+            ->whereNull('parent_id')
+            ->where('type', 'dropdown')
+            ->where(function ($query) {
+                $query->where('label', 'Explore')
+                    ->orWhere('active_key', 'explore');
+            })
+            ->first();
+
+        if ($explore === null) {
+            return;
+        }
+
+        $patterns = collect(explode(',', (string) $explore->active_patterns))
+            ->map(fn ($pattern) => trim($pattern))
+            ->filter()
+            ->values();
+
+        foreach (['toolkit', 'toolkit.download'] as $pattern) {
+            if (! $patterns->contains($pattern)) {
+                $patterns->push($pattern);
+            }
+        }
+
+        $explore->fill([
+            'active_patterns' => $patterns->implode(','),
+        ])->save();
+
+        $sortOrder = ((int) NavMenuItem::query()
+            ->where('parent_id', $explore->id)
+            ->max('sort_order')) + 1;
+
+        NavMenuItem::query()->create([
+            'parent_id' => $explore->id,
+            'label' => 'Toolkit',
+            'type' => 'link',
+            'route_name' => 'toolkit',
+            'url' => null,
+            'url_hash' => null,
+            'active_key' => 'toolkit',
+            'active_patterns' => 'toolkit,toolkit.download',
+            'badge_label' => null,
+            'title_attr' => null,
+            'sort_order' => $sortOrder,
+            'is_visible' => true,
+            'open_in_new_tab' => false,
+        ]);
+    }
+
+    /**
      * @return array<int, array<string, mixed>>
      */
     public function defaultTree(): array
@@ -82,7 +229,7 @@ class NavMenuService
                 'label' => __('Explore'),
                 'type' => 'dropdown',
                 'active_key' => 'explore',
-                'active_patterns' => 'programs,opportunities,training-skills,career-mapping,careers.show,viewoccupations',
+                'active_patterns' => 'programs,opportunities,training-skills,career-mapping,careers.show,viewoccupations,toolkit,toolkit.download',
                 'children' => [
                     [
                         'label' => __('Programs'),
@@ -116,7 +263,25 @@ class NavMenuService
                         'active_patterns' => 'career-mapping,careers.show,viewoccupations',
                         'children' => [],
                     ],
+                    [
+                        'label' => __('Toolkit'),
+                        'type' => 'link',
+                        'route_name' => 'toolkit',
+                        'active_key' => 'toolkit',
+                        'active_patterns' => 'toolkit,toolkit.download',
+                        'children' => [],
+                    ],
                 ],
+            ],
+            [
+                'label' => __('Certification'),
+                'type' => 'certification',
+                'route_name' => 'certification.form',
+                'active_key' => 'certification',
+                'active_patterns' => 'certification.*',
+                'badge_label' => __('Urgent'),
+                'title_attr' => __('UNISA Enterprise & NYDA — download your certificate'),
+                'children' => [],
             ],
             [
                 'label' => __('Gallery'),
@@ -185,6 +350,7 @@ class NavMenuService
         }
 
         $this->ensureDefaults();
+        $this->ensureToolkitNavItem();
 
         $roots = NavMenuItem::query()
             ->whereNull('parent_id')

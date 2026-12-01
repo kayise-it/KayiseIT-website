@@ -92,7 +92,7 @@
                                 <li class="font-bold">14. Kayise IT contact details</li><br><br>
                                 <p>Company Physical Address: 39B Brown Street, Mbombela, 1201</p>
                                 <p>Email: info@kayiseit.co.za</p>
-                                <p>Telephone: +27 87 702 2625</p>
+                                <p>Telephone: +27 69 390 7862</p>
                             </div><br>
 
                         </ul>

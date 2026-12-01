@@ -45,7 +45,7 @@ TWILIO_AUTH_TOKEN=your_auth_token_here
 TWILIO_PHONE_NUMBER=+1234567890  # Your Twilio phone number
 
 # Kayise IT Phone Configuration
-KAYISE_PHONE_NUMBER=+27877022625  # Where to transfer calls
+KAYISE_PHONE_NUMBER=+27693907862  # Where to transfer calls
 TWILIO_VOICE=alice  # Options: alice, man, woman
 TWILIO_LANGUAGE=en-GB
 TWILIO_RECORD_CALLS=false  # Set to true to record calls
@@ -106,7 +106,7 @@ Users can select:
 - **Press 3**: Training Programs (drone, ICT, 4IR, etc.)
 - **Press 4**: Certification (about certifications)
 - **Press 5**: Contact (contact information)
-- **Press 0**: Speak to Agent (transfer to +27877022625)
+- **Press 0**: Speak to Agent (transfer to +27693907862)
 
 ## Customizing Responses
 

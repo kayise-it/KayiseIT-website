@@ -138,6 +138,85 @@
             </div>
 
             <div class="bg-white rounded-xl shadow-sm border border-gray-200 p-6">
+                <h2 class="text-lg font-semibold text-gray-900">KAYISE OS API</h2>
+                <p class="mt-1 text-sm text-gray-600">
+                    Machine user <code class="text-xs bg-gray-100 px-1 py-0.5 rounded">{{ $osMachineUser->email }}</code>
+                    issues Sanctum bearer tokens for KAYISE OS →
+                    <code class="text-xs bg-gray-100 px-1 py-0.5 rounded">https://www.kayiseit.com/api/v1</code>.
+                    Paste the token into OS Settings → Sanctum bearer token. You only see the full secret once.
+                </p>
+
+                @if(session('os_api_token_plain'))
+                    <div class="mt-4 rounded-lg border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-950" role="status">
+                        <p class="font-semibold">Copy this token now</p>
+                        <p class="mt-1 text-amber-800">It will not be shown again after you leave this page.</p>
+                        <div class="mt-3 flex flex-col sm:flex-row sm:items-center gap-2">
+                            <input id="os-api-token-plain" type="text" readonly
+                                   value="{{ session('os_api_token_plain') }}"
+                                   class="w-full font-mono text-xs rounded-md border-amber-300 bg-white shadow-sm">
+                            <button type="button"
+                                    onclick="navigator.clipboard.writeText(document.getElementById('os-api-token-plain').value)"
+                                    class="inline-flex items-center justify-center px-4 py-2 bg-amber-600 border border-transparent rounded-md font-semibold text-xs text-white uppercase tracking-widest hover:bg-amber-700 focus:outline-none focus:ring-2 focus:ring-amber-500 focus:ring-offset-2">
+                                Copy
+                            </button>
+                        </div>
+                    </div>
+                @endif
+
+                <form method="POST" action="{{ route('dashboard.settings.os-token.store') }}" class="mt-6 space-y-4">
+                    @csrf
+                    <div>
+                        <label for="os_token_label" class="block font-medium text-gray-900">Label (optional)</label>
+                        <input type="text" name="label" id="os_token_label" maxlength="60"
+                               placeholder="e.g. laptop, production"
+                               class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-kb-500 focus:ring-kb-500 text-sm">
+                    </div>
+                    <label class="inline-flex items-center gap-2 text-sm text-gray-700">
+                        <input type="checkbox" name="revoke_others" value="1" checked
+                               class="rounded border-gray-300 text-kb-600 shadow-sm focus:ring-kb-500">
+                        Revoke previous OS tokens when creating this one
+                    </label>
+                    <div>
+                        <button type="submit"
+                            class="inline-flex items-center px-4 py-2 bg-kb-100 border border-transparent rounded-md font-semibold text-xs text-white uppercase tracking-widest hover:bg-kb-600 focus:outline-none focus:ring-2 focus:ring-kb-500 focus:ring-offset-2 transition ease-in-out duration-150">
+                            Create OS token
+                        </button>
+                    </div>
+                </form>
+
+                <div class="mt-6">
+                    <h3 class="text-sm font-semibold text-gray-900">Active OS tokens</h3>
+                    @if($osTokens->isEmpty())
+                        <p class="mt-2 text-sm text-gray-500">No OS tokens yet. Create one above.</p>
+                    @else
+                        <ul class="mt-3 divide-y divide-gray-100 border border-gray-100 rounded-lg overflow-hidden">
+                            @foreach($osTokens as $token)
+                                <li class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 px-4 py-3 bg-white text-sm">
+                                    <div>
+                                        <p class="font-medium text-gray-900">{{ $token->name }}</p>
+                                        <p class="text-gray-500 text-xs mt-0.5">
+                                            #{{ $token->id }}
+                                            · created {{ optional($token->created_at)->toDayDateTimeString() }}
+                                            · last used {{ $token->last_used_at ? $token->last_used_at->diffForHumans() : 'never' }}
+                                        </p>
+                                    </div>
+                                    <form method="POST" action="{{ route('dashboard.settings.os-token.destroy', $token->id) }}"
+                                          onsubmit="return confirm('Revoke this OS token? KAYISE OS will stop authenticating until you paste a new one.');">
+                                        @csrf
+                                        @method('DELETE')
+                                        <button type="submit"
+                                            class="inline-flex items-center px-3 py-1.5 bg-white border border-red-300 rounded-md font-semibold text-xs text-red-700 uppercase tracking-widest hover:bg-red-50">
+                                            Revoke
+                                        </button>
+                                    </form>
+                                </li>
+                            @endforeach
+                        </ul>
+                    @endif
+                </div>
+            </div>
+
+            <div class="bg-white rounded-xl shadow-sm border border-gray-200 p-6">
                 <h2 class="text-lg font-semibold text-gray-900">Signed-in account</h2>
                 <p class="mt-1 text-sm text-gray-600">Details for the user currently using the admin dashboard.</p>
                 <dl class="mt-4 space-y-3 text-sm">

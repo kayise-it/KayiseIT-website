@@ -23,7 +23,7 @@ return [
     |
     */
     
-    'kayise_phone' => env('KAYISE_PHONE_NUMBER', '+27877022625'), // Number to transfer to
+    'kayise_phone' => env('KAYISE_PHONE_NUMBER', '+27693907862'), // Number to transfer to
     'kayise_voice' => env('TWILIO_VOICE', 'alice'), // 'alice', 'man', 'woman'
     'kayise_language' => env('TWILIO_LANGUAGE', 'en-GB'),
     

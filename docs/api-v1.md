@@ -66,10 +66,21 @@ Published detail including gallery, problem/solution/results, quote.
 
 All require header: `Authorization: Bearer {sanctum_token}`.
 
-Create a token:
+### Create a token for KAYISE OS (recommended)
+
+1. Sign in to the website admin as a user with **site-settings.manage** (admin).
+2. Open **Dashboard → Settings → KAYISE OS API**.
+3. Click **Create OS token**, copy the secret once.
+4. Paste into KAYISE OS → Settings → Sanctum bearer token → Save API.
+
+Tokens belong to the machine user `os-bot@kayiseit.com` (not your personal login). Revoke anytime from the same Settings page.
+
+Manual alternative (tinker):
 
 ```php
-$user->createToken('api-client')->plainTextToken;
+app(\App\Services\KayiseOsApiClientService::class)
+    ->createToken('manual')
+    ->plainTextToken;
 ```
 
 ### `GET /user`

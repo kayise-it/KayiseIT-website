@@ -113,7 +113,7 @@ export const kayiseChatbotResponses = [
       "get in touch"
     ],
     response:
-      "You can contact KAYISE IT at info@kayiseit.co.za, call +27 87 702 2625, or use the Contact page form. On the Contact page there is a clickable map you can use to get directions to our office."
+      "You can contact KAYISE IT at info@kayiseit.co.za, call +27 69 390 7862, or use the Contact page form. On the Contact page there is a clickable map you can use to get directions to our office."
   },
   {
     intent: "location",
@@ -200,7 +200,7 @@ export const kayiseChatbotResponses = [
       "who owns kayiseit"
     ],
     response:
-      "Leadership details are shared through official KAYISE IT channels. Please contact info@kayiseit.co.za or call +27 87 702 2625 for confirmed founder and director information."
+      "Leadership details are shared through official KAYISE IT channels. Please contact info@kayiseit.co.za or call +27 69 390 7862 for confirmed founder and director information."
   }
 ];
 
@@ -312,7 +312,7 @@ function contactReply(whatsappDisplay = "") {
   const label = String(whatsappDisplay || "").trim();
   const whatsappBit = label ? `WhatsApp ${label}` : "WhatsApp on the Contact page";
 
-  return `You can contact KAYISE IT at info@kayiseit.co.za, call +27 87 702 2625, ${whatsappBit}, or use the Contact page form. On the Contact page there is a clickable map you can use to get directions to our office.`;
+  return `You can contact KAYISE IT at info@kayiseit.co.za, call +27 69 390 7862, ${whatsappBit}, or use the Contact page form. On the Contact page there is a clickable map you can use to get directions to our office.`;
 }
 
 export async function getKayiseChatbotResponse(userMessage = "", conversationHistory = [], whatsappDisplay = "") {

@@ -109,7 +109,7 @@
     <div class="header">
         <div class="address">
             <h2>Kayise IT</h2>
-            <p><span class="span">Tel :</span>+27 87 702 2625</p>
+            <p><span class="span">Tel :</span>+27 69 390 7862</p>
             <p><span class="span">Email :</span>info@kayiseit.com</p>
             <p><span class="span">VAT :</span>4450296860</p>
             <p><span class="span">Address :</span>Office 02, 2nd floor, 39B Brown street, Mbombela, 1201</p>
@@ -177,7 +177,7 @@
 
     <div class="footer">
         <p>Thank you for your Business!</p>
-        <p>KAYISE IT 39B Brown street, Mbombela, 1201, Phone: +27877022625</p>
+        <p>KAYISE IT 39B Brown street, Mbombela, 1201, Phone: +27693907862</p>
         <p>Generated Using KIT Accounting Solution.</p>
     </div>
 

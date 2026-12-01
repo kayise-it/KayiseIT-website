@@ -150,7 +150,7 @@
                         <p><span class="font-semibold">Company:</span> KAYISE IT (Reg. No. 2015/184122/07)</p>
                         <p><span class="font-semibold">Address:</span> 39B Brown Street, Mbombela, 1201, South Africa</p>
                         <p><span class="font-semibold">Email:</span> <a href="mailto:info@kayiseit.co.za" class="text-blue-600 hover:underline">info@kayiseit.co.za</a></p>
-                        <p><span class="font-semibold">Telephone:</span> <a href="tel:+27877022625" class="text-blue-600 hover:underline">+27 87 702 2625</a></p>
+                        <p><span class="font-semibold">Telephone:</span> <a href="tel:+27693907862" class="text-blue-600 hover:underline">+27 69 390 7862</a></p>
                     </div>
                 </section>
 

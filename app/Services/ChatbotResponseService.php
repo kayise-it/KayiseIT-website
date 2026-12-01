@@ -117,7 +117,7 @@ class ChatbotResponseService
                 'email',
                 'get in touch'
             ],
-            'response' => 'You can reach us at +27 87 702 2625 for voice calls, or on WhatsApp. Our office address is Suite 2, 2nd Floor, Nelbro Building, 39B Brown Street, Mbombela. You can also open the Contact page and use the map for directions.'
+            'response' => 'You can reach us at +27 69 390 7862 for voice calls, or on WhatsApp. Our office address is Suite 2, 2nd Floor, Nelbro Building, 39B Brown Street, Mbombela. You can also open the Contact page and use the map for directions.'
         ],
         [
             'intent' => 'location',
@@ -345,7 +345,7 @@ class ChatbotResponseService
         $display = \App\Models\SiteSetting::displayedWhatsappNumber();
         $whatsapp = $display ? 'WhatsApp '.$display : 'WhatsApp on our Contact page';
 
-        return 'You can reach us at +27 87 702 2625 for voice calls, or '.$whatsapp.'. Our office address is Suite 2, 2nd Floor, Nelbro Building, 39B Brown Street, Mbombela. You can also open the Contact page and use the map for directions.';
+        return 'You can reach us at +27 69 390 7862 for voice calls, or '.$whatsapp.'. Our office address is Suite 2, 2nd Floor, Nelbro Building, 39B Brown Street, Mbombela. You can also open the Contact page and use the map for directions.';
     }
 
     protected function getTrainingSkillsResponse(): string

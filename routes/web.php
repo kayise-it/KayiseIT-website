@@ -232,6 +232,28 @@ Route::get('privacy', function () {
     return view('privacy');
 })->name('privacy');
 
+// SMART student toolkit — QR codes point here and the workbook downloads on arrival
+Route::get('toolkit', function () {
+    $filename = 'KAYISE IT SMART Toolkit - Student Workbook.pdf';
+    $path = public_path('downloads/kayise-it-smart-toolkit-student-workbook.pdf');
+
+    return view('toolkit', [
+        'toolkitReady' => is_file($path),
+        'toolkitFilename' => $filename,
+        'downloadUrl' => route('toolkit.download'),
+    ]);
+})->name('toolkit');
+
+Route::get('toolkit/download', function () {
+    $filename = 'KAYISE IT SMART Toolkit - Student Workbook.pdf';
+    $path = public_path('downloads/kayise-it-smart-toolkit-student-workbook.pdf');
+    abort_unless(is_file($path), 404);
+
+    return response()->download($path, $filename, [
+        'Content-Type' => 'application/pdf',
+    ]);
+})->name('toolkit.download');
+
 //Drone registration
 Route::get('drones', function () {
     return view('drone_application/drones');
@@ -366,6 +388,8 @@ Route::group(['middleware' => ['auth']], function () {
     Route::GET('/dashboard/settings', [AdminController::class, 'settings'])->name('dashboard.settings');
     Route::POST('/dashboard/settings', [AdminController::class, 'updateSettings'])->name('dashboard.settings.update');
     Route::POST('/dashboard/settings/lmis/test', [AdminController::class, 'testLmisConnection'])->name('dashboard.settings.lmis.test');
+    Route::POST('/dashboard/settings/os-token', [\App\Http\Controllers\KayiseOsTokenController::class, 'store'])->name('dashboard.settings.os-token.store');
+    Route::DELETE('/dashboard/settings/os-token/{token}', [\App\Http\Controllers\KayiseOsTokenController::class, 'destroy'])->whereNumber('token')->name('dashboard.settings.os-token.destroy');
     Route::GET('/dashboard/nav-menu', [NavMenuController::class, 'index'])->name('dashboard.nav-menu');
     Route::POST('/dashboard/nav-menu', [NavMenuController::class, 'store'])->name('dashboard.nav-menu.store');
     Route::POST('/dashboard/nav-menu/reset', [NavMenuController::class, 'reset'])->name('dashboard.nav-menu.reset');

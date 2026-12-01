@@ -138,7 +138,7 @@
                     <p><span style="font-weight: 700">Date:</span> {{ $quotation->created_at }}</p>
                     <p><span style="font-weight: 700">Quotation #:</span> {{ $quotation->quotation_no }}</p>
                     <p>39B Nelbro Building, Mbombela, 1200</p>
-                    <p>+27 87702 2625</p>
+                    <p>+27 69 390 7862</p>
                     <p>info@kayiseit.co.za</p>
                 </td>
             </tr>
@@ -201,7 +201,7 @@
 
         <div class="footer">
             <p>Thank you for your Business!</p>
-            <p>KAYISE IT 39B Brown street, Mbombela, 1201, Phone: +27877022625</p>
+            <p>KAYISE IT 39B Brown street, Mbombela, 1201, Phone: +27693907862</p>
             <p>Generated Using KIT Accounting Solution.</p>
         </div>
     </div>

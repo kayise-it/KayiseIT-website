@@ -73,7 +73,7 @@ composer require twilio/sdk
 TWILIO_ACCOUNT_SID=your_account_sid
 TWILIO_AUTH_TOKEN=your_auth_token
 TWILIO_PHONE_NUMBER=+1234567890
-KAYISE_PHONE_NUMBER=+27877022625
+KAYISE_PHONE_NUMBER=+27693907862
 APP_URL=https://yourdomain.com
 ```
 

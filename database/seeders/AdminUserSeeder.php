@@ -25,10 +25,10 @@ class AdminUserSeeder extends Seeder
 
         // Admin 1
         $user = User::firstOrCreate(
-            ['email' => 'thando@kayiseit.co.za'],
+            ['email' => 'thando@kayiseit.com'],
             [
                 'name' => 'Thando',
-                'password' => Hash::make('thando@kayiseit.co.za'),
+                'password' => Hash::make('gu3ss'),
                 'created_at' => now(),
                 'updated_at' => now(),
             ]

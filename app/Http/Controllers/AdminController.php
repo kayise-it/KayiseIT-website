@@ -1748,8 +1748,17 @@ class AdminController extends Controller
 
         $pageTitle = 'Settings';
         $siteSettings = SiteSetting::current();
+        $osApi = app(\App\Services\KayiseOsApiClientService::class);
+        $osMachineUser = $osApi->ensureMachineUser();
+        $osTokens = $osApi->tokens();
 
-        return view('admin.dashboard.settings.index', compact('pageTitle', 'user', 'siteSettings'));
+        return view('admin.dashboard.settings.index', compact(
+            'pageTitle',
+            'user',
+            'siteSettings',
+            'osMachineUser',
+            'osTokens'
+        ));
     }
 
     public function updateSettings(Request $request)
