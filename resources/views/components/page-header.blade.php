@@ -7,8 +7,8 @@
     'carouselSlides' => null,
     'showLogo' => false,
     'showCta' => false,
-    'ctaText' => 'Contact us: info@kayiseit.com',
-    'ctaHref' => 'mailto:info@kayiseit.com',
+    'ctaText' => 'Contact us: '.config('company.email'),
+    'ctaHref' => 'mailto:'.config('company.email'),
     'height' => 'h-96',
 ])
 
@@ -35,6 +35,7 @@
         @keyframes {{ $heroId }}-zoomIn { from { transform: scale(1); } to { transform: scale(1.15); } }
         #{{ $heroId }} .center { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(92vw, 880px); text-align: center; z-index: 3; padding: 16px; }
         #{{ $heroId }} .logo { width: min(280px, 40vw); height: auto; display: block; margin: 0 auto 16px; filter: brightness(0) invert(1) drop-shadow(0 6px 30px rgba(124,199,255,.25)); }
+        #{{ $heroId }} .logo.logo-plain { filter: drop-shadow(0 6px 30px rgba(124,199,255,.25)); }
         #{{ $heroId }} .title { font-size: clamp(28px, 4vw, 56px); letter-spacing: .06em; margin: 0 0 8px; text-transform: uppercase; text-shadow: 0 0 10px rgba(255,255,255,.25); min-height: 1.2em; color: #fff; }
         #{{ $heroId }} .subtitle { font-size: clamp(14px, 2vw, 18px); color: #cbd5e1; margin: 0 0 18px; min-height: 1.5em; }
         #{{ $heroId }} .description { font-size: clamp(14px, 1.8vw, 17px); color: #94a3b8; margin: 0 0 18px; max-width: 42rem; margin-left: auto; margin-right: auto; }
@@ -71,7 +72,8 @@
 
         <main class="center">
             @if($showLogo)
-                <img src="{{ asset('images/logo.svg') }}" alt="KAYISE IT" class="logo">
+                @php $heroLogo = \App\Support\BrandKit::heroLogo(); @endphp
+                <img src="{{ $heroLogo['url'] }}" alt="KAYISE IT" class="logo {{ $heroLogo['invert'] ? '' : 'logo-plain' }}">
             @endif
 
             <div id="{{ $textCarouselId }}" class="relative">

@@ -12,9 +12,17 @@ use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
+use App\Http\Controllers\Concerns\RequiresStaffPermission;
 
 class CaseStudyController extends Controller
 {
+    use RequiresStaffPermission;
+
+    public function __construct()
+    {
+        $this->requireStaffPermission(['case-studies.manage'], ['publicIndex', 'publicShow']);
+    }
+
     public function publicIndex(Request $request)
     {
         if ($slug = trim((string) $request->query('study', ''))) {
@@ -456,11 +464,8 @@ class CaseStudyController extends Controller
     private function storeOptimizedImage($image, string $folder, string $filename): string
     {
         $relative = ImageOptimizer::optimize($image, $folder, [
+            'profile' => 'default',
             'filename' => $filename,
-            'max_width' => 1600,
-            'max_height' => 1200,
-            'quality' => 85,
-            'format' => 'auto',
         ]);
 
         return '/'.ltrim($relative, '/');

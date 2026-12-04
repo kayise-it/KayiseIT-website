@@ -1,0 +1,45 @@
+<?php
+
+namespace App\Services\Social;
+
+class SocialConfig
+{
+    public static function get(string $key, mixed $default = null): mixed
+    {
+        $value = config('social');
+        foreach (explode('.', $key) as $part) {
+            if (! is_array($value) || ! array_key_exists($part, $value)) {
+                return $default;
+            }
+            $value = $value[$part];
+        }
+
+        return $value;
+    }
+
+    /**
+     * @return array{client_id: string, client_secret: string}
+     */
+    public static function linkedInApp(string $platform): array
+    {
+        return [
+            'client_id' => (string) self::get('linkedin.client_id'),
+            'client_secret' => (string) self::get('linkedin.client_secret'),
+        ];
+    }
+
+    public static function redirectUri(): string
+    {
+        return route('dashboard.social.callback');
+    }
+
+    public static function mediaUrl(string $relativePath): string
+    {
+        $base = (string) self::get('media_base_url', '');
+        if ($base === '') {
+            return asset('storage/social/'.$relativePath);
+        }
+
+        return $base.'/'.ltrim($relativePath, '/');
+    }
+}

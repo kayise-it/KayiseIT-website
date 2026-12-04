@@ -15,6 +15,7 @@ class SiteSetting extends Model
         'lmis_enabled',
         'lmis_base_url',
         'lmis_api_token',
+        'company_profile',
     ];
 
     /**
@@ -25,6 +26,7 @@ class SiteSetting extends Model
         'show_chatbot_floating' => 'boolean',
         'lmis_enabled' => 'boolean',
         'lmis_api_token' => 'encrypted',
+        'company_profile' => 'array',
     ];
 
     public static function current(): self

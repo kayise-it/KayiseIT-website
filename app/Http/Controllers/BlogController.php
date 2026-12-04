@@ -8,11 +8,15 @@ use App\Helpers\UploadHelper;
 use App\Services\BlogCarouselSyncService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use App\Http\Controllers\Concerns\RequiresStaffPermission;
 
 class BlogController extends Controller
 {
+    use RequiresStaffPermission;
+
     public function __construct(protected BlogCarouselSyncService $carouselSync)
     {
+        $this->requireStaffPermission(['blogs.manage']);
     }
 
     public function index()
@@ -177,17 +181,27 @@ class BlogController extends Controller
     public function upload(Request $request)
     {
         if ($request->hasFile('upload')) {
-            $originName = $request->file('upload')->getClientOriginalName();
-            $fileName = pathinfo($originName, PATHINFO_FILENAME);
-            $extension = $request->file('upload')->getClientOriginalExtension();
-            $fileName = $fileName.'_'.time().'.'.$extension;
+            $file = $request->file('upload');
 
-            $request->file('upload')->move(public_path('media'), $fileName);
-            $url = asset('media/'.$fileName);
+            try {
+                $result = app(\App\MediaDownsizer\ImageDownsizer::class)->processUpload($file, public_path('media'), [
+                    'profile' => 'default',
+                    'filename' => pathinfo($file->getClientOriginalName(), PATHINFO_FILENAME).'_'.time(),
+                ]);
+            } catch (\App\MediaDownsizer\ImageDownsizeException $e) {
+                return response()->json([
+                    'uploaded' => 0,
+                    'error' => ['message' => $e->getMessage()],
+                ], 422);
+            }
 
             return response()->json([
-                'fileName' => $fileName, 'uploaded' => 1, 'url' => $url,
+                'fileName' => $result->filename,
+                'uploaded' => 1,
+                'url' => asset('media/'.$result->filename),
             ]);
         }
+
+        return response()->json(['uploaded' => 0, 'error' => ['message' => 'No image was sent.']], 422);
     }
 }

@@ -74,6 +74,7 @@
                                     </svg>
                                     Upload
                                 </button>
+                                @include('admin.dashboard.social._post-link', ['type' => 'gallery', 'id' => $gallery['gallery_id']])
                                 <button
                                     type="button"
                                     onclick='editCategory({{ $gallery['gallery_id'] }}, @json($gallery['name']), @json($gallery['description'] ?? ''))'
@@ -187,6 +188,7 @@
                                                                 </div>
                                                             </td>
                                                             <td class="px-4 py-2 text-right">
+                                                                @include('admin.dashboard.social._post-link', ['type' => 'photo', 'id' => $photo['id'] ?? 0, 'class' => 'inline-flex items-center px-2.5 py-1.5 mr-1 rounded-md text-xs font-medium border border-kb-100 text-kb-100 hover:bg-kb-50'])
                                                                 <button
                                                                     type="button"
                                                                     onclick="deletePhoto({{ $photo['id'] ?? 0 }}, event)"

@@ -16,6 +16,7 @@
             'site_url' => ($study->slug && $study->is_active) ? route('case-studies.show', $study->slug) : null,
             'show_url' => route('dashboard.case-studies.show', $study->id),
             'edit_url' => route('dashboard.case-studies.edit', $study->id),
+            'social_url' => route('dashboard.social', ['source_type' => 'case_study', 'source_id' => $study->id]),
             'destroy_url' => route('dashboard.case-studies.destroy', $study->id),
             'toggle_active_url' => route('dashboard.case-studies.toggle-active', $study->id),
             'toggle_featured_url' => route('dashboard.case-studies.toggle-featured', $study->id),
@@ -155,6 +156,9 @@
                                     <a x-show="item.site_url" :href="item.site_url" target="_blank" rel="noopener" class="text-green-700 hover:text-green-900">Site</a>
                                     <a :href="item.show_url" class="text-blue-600 hover:text-blue-900">View</a>
                                     <a :href="item.edit_url" class="text-indigo-600 hover:text-indigo-900">Edit</a>
+                                    @if(auth()->user()?->hasStaffPermission('social.create'))
+                                    <a :href="item.social_url" class="text-kb-600 hover:text-kb-800">Post</a>
+                                    @endif
                                     <button type="button" @click="destroyItem(item)" class="text-red-600 hover:text-red-900">Delete</button>
                                 </div>
                             </td>

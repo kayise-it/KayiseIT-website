@@ -89,6 +89,8 @@ class JobTitleSeeder extends Seeder
             'programs.approve',
             'settings.own',
             'profile.own',
+            'brand.read',
+            'brand.manage',
         ];
 
         $ids = Permission::whereIn('name', $names)->pluck('id');

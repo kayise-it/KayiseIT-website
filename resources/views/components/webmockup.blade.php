@@ -6,7 +6,7 @@
                    $slides = collect([]); // Default to empty collection
                    try {
                        if (class_exists('App\Models\Carousel')) {
-                           $slides = App\Models\Carousel::select('title', 'middletxt', 'btmtxt', 'image')->get();
+                           $slides = App\Models\Carousel::query()->visibleOnSite()->latest()->get(['title', 'middletxt', 'btmtxt', 'image']);
                        }
                    } catch (\Exception $e) {
                        // Silently fail - use empty collection

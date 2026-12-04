@@ -147,6 +147,7 @@ class StaffInviteController extends Controller
 
                 Employee::create([
                     'user_id' => $user->id,
+                    'approved_at' => null,
                     'first_name' => $validatedData['first_name'],
                     'last_name' => $validatedData['last_name'],
                     'email' => $invite->email,
@@ -164,7 +165,7 @@ class StaffInviteController extends Controller
                 $invite->update(['accepted_at' => now()]);
             });
 
-            return redirect()->route('login')->with('success', 'Your staff registration is complete. You can now log in with your email and password.');
+            return redirect()->route('login')->with('success', 'Your registration is saved. You can log in, and you will appear on the staff list once the superadmin approves you.');
         } catch (ValidationException $e) {
             return back()->withErrors($e->errors())->withInput();
         }

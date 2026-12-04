@@ -43,8 +43,8 @@
             @if($titleOptions->isEmpty())
                 <p class="mt-1 text-sm text-amber-700">
                     No titles yet.
-                    @if(auth()->user()?->isDashboardAdmin())
-                        <a href="{{ route('dashboard.access', ['tab' => 'titles']) }}" class="underline font-medium">Create job titles</a>
+                    @if(auth()->user()?->isSuperAdmin())
+                        <a href="{{ route('dashboard.settings', ['tab' => 'access', 'section' => 'titles']) }}" class="underline font-medium">Create job titles</a>
                         first, then refresh this page.
                     @endif
                 </p>

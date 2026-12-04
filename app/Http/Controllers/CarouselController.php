@@ -2,26 +2,39 @@
 
 namespace App\Http\Controllers;
 
+use App\Helpers\ImageOptimizer;
 use App\Models\Blog;
 use App\Models\Carousel;
 use App\Support\SlideTemplates;
+use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
+use App\Http\Controllers\Concerns\RequiresStaffPermission;
 
 class CarouselController extends Controller
 {
+    use RequiresStaffPermission;
+
+    public function __construct()
+    {
+        $this->requireStaffPermission(['carousel.manage']);
+    }
+
     public function index()
     {
         $carousels = Carousel::query()
+            ->attentionFirst()
             ->latest()
             ->paginate(10);
+        $expiredCount = Carousel::query()->expired()->count();
+        $reviewDueCount = Carousel::query()->reviewDue()->count();
         $isAdmin = true;
 
-        return view('admin/dashboard/carousel/index', compact('carousels', 'isAdmin'));
+        return view('admin/dashboard/carousel/index', compact('carousels', 'isAdmin', 'expiredCount', 'reviewDueCount'));
     }
 
     public function create()
@@ -90,6 +103,17 @@ class CarouselController extends Controller
         }
     }
 
+    public function confirmReview($id)
+    {
+        $carousel = Carousel::findOrFail($id);
+        $carousel->review_at = now()->addDays(Carousel::REVIEW_AFTER_DAYS)->startOfDay();
+        $carousel->save();
+
+        return redirect()
+            ->route('admin.dashboard.carousel')
+            ->with('success', 'Marked as still good. We will ask again in '.Carousel::REVIEW_AFTER_DAYS.' days.');
+    }
+
     public function destroy(Request $request, $id)
     {
         try {
@@ -147,6 +171,9 @@ class CarouselController extends Controller
             'blog_id' => ['nullable', 'required_if:link_type,blog', 'exists:blogs,id'],
             'cta_url' => ['nullable', 'required_if:link_type,custom', 'url', 'max:500'],
             'cta_label' => ['nullable', 'string', 'max:80'],
+            'lifetime' => ['required', Rule::in(['evergreen', 'timed'])],
+            'ends_at' => ['nullable', 'required_if:lifetime,timed', 'date'],
+            'review_at' => ['nullable', 'date'],
         ], [
             'head_title.required' => 'Give this slide a name. It is used in the dashboard and as the image label.',
             'profile_picture.required' => 'Upload a slide image.',
@@ -154,6 +181,7 @@ class CarouselController extends Controller
             'cta_url.required_if' => 'Enter the URL this slide should open.',
             'middletxt.required' => 'Classic slides need a headline.',
             'btmtxt.required' => 'Classic slides need a supporting line.',
+            'ends_at.required_if' => 'Timed slides need the last day they should stay on the homepage.',
         ]);
     }
 
@@ -168,12 +196,25 @@ class CarouselController extends Controller
         $carousel->blog_id = $validated['link_type'] === 'blog' ? ($validated['blog_id'] ?? null) : null;
         $carousel->cta_url = $validated['link_type'] === 'custom' ? ($validated['cta_url'] ?? null) : null;
 
+        if ($validated['lifetime'] === 'timed') {
+            $carousel->ends_at = Carbon::parse($validated['ends_at'])->endOfDay();
+            $carousel->review_at = null;
+        } else {
+            $carousel->ends_at = null;
+            $carousel->review_at = filled($validated['review_at'] ?? null)
+                ? Carbon::parse($validated['review_at'])->startOfDay()
+                : now()->addDays(Carousel::REVIEW_AFTER_DAYS)->startOfDay();
+        }
+
         if ($request->hasFile('profile_picture') && $request->file('profile_picture')->isValid()) {
             $file = $request->file('profile_picture');
-            $name = Str::uuid()->toString().'.'.strtolower($file->getClientOriginalExtension());
+            $result = ImageOptimizer::optimizeToPublic($file, 'images/carousel', [
+                'profile' => 'hero',
+                'filename' => Str::uuid()->toString(),
+                'error_field' => 'profile_picture',
+            ]);
 
-            $file->storeAs('images/carousel', $name, 'public');
-            $carousel->image = '/images/carousel/'.$name;
+            $carousel->image = '/images/carousel/'.$result->filename;
         }
     }
 }

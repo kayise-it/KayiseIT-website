@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Controllers\Hr\ContractClauseController;
 use App\Http\Controllers\PeopleController;
 use App\Models\User;
 use App\Models\Quotation;
@@ -29,6 +30,7 @@ use App\Models\Application;
 use App\Models\InternshipApplication;
 use App\Models\Partner;
 use App\Models\SiteSetting;
+use App\Support\CompanyProfile;
 use App\Models\Message;
 use App\Mail\StaffAccountActivation;
 use Illuminate\Support\Facades\Hash;
@@ -323,8 +325,26 @@ class AdminController extends Controller
         }
 
         $jobTitles = JobTitle::with('permissionGroups')->active()->orderBy('name')->get();
-        
-        return view('admin.dashboard.staff.view', compact('employee', 'jobTitles'));
+
+        $user = auth()->user();
+        // Only the superadmin edits contracts. The staff member can open their own file to sign.
+        $canEditContracts = (bool) $user?->isSuperAdmin();
+        $ownsThisFile = $user && $user->employee && (int) $user->employee->id === (int) $employee->id;
+        $canContracts = $canEditContracts || $ownsThisFile;
+        $canLeave = (bool) $user?->hasStaffPermission('leave.manage');
+        $tab = in_array(request('tab'), ['details', 'documents', 'contract', 'leave'], true) ? request('tab') : 'details';
+        if ($tab === 'contract' && ! $canContracts) {
+            $tab = 'details';
+        }
+        if ($tab === 'leave' && ! $canLeave) {
+            $tab = 'details';
+        }
+        $isAdmin = (bool) $user?->isDashboardAdmin();
+        $contracts = $canContracts ? $employee->contracts()->with('auditLogs')->get() : collect();
+        $leaves = $canLeave ? $employee->leaves()->with('auditLogs')->get() : collect();
+        $leaveBalances = $canLeave ? app(\App\Services\Hr\LeaveService::class)->balances($employee) : [];
+
+        return view('admin.dashboard.staff.view', compact('employee', 'jobTitles', 'tab', 'isAdmin', 'canContracts', 'canEditContracts', 'canLeave', 'contracts', 'leaves', 'leaveBalances'));
     }
 
     public function all_employees()
@@ -333,10 +353,18 @@ class AdminController extends Controller
         $isAdmin = $user && $user->isDashboardAdmin();
         $currentEmployee = $user ? $user->employee : null;
 
-        $employees = Employee::with(['user', 'assignedTitle'])->orderBy('first_name')->orderBy('last_name')->paginate(10);
+        $employees = Employee::with(['user', 'assignedTitle'])
+            ->whereNotNull('approved_at')
+            ->orderBy('first_name')
+            ->orderBy('last_name')
+            ->paginate(10);
+        $pendingEmployees = $user && $user->isSuperAdmin()
+            ? Employee::with(['user', 'assignedTitle'])->whereNull('approved_at')->orderByDesc('id')->get()
+            : collect();
         $jobTitles = JobTitle::with('permissionGroups')->active()->orderBy('name')->get();
 
         $organogramEmployees = Employee::query()
+            ->whereNotNull('approved_at')
             ->select([
                 'id',
                 'first_name',
@@ -372,6 +400,7 @@ class AdminController extends Controller
 
         return view('admin.dashboard.staff.index', compact(
             'employees',
+            'pendingEmployees',
             'organogramEmployees',
             'isAdmin',
             'currentEmployee',
@@ -382,7 +411,7 @@ class AdminController extends Controller
     public function all_JSON_employees()
     {
         // Retrieve all employees using your desired logic
-        $employees = DB::table('employees')->get();
+        $employees = DB::table('employees')->whereNotNull('approved_at')->get();
 
         return $employees;
     }
@@ -442,7 +471,7 @@ class AdminController extends Controller
             $user = new User;
             $user->name = $validatedData['first_name'] . ' ' . $validatedData['last_name'];
             $user->email = $validatedData['email'];
-            $user->password = bcrypt('K@y1s31T'); // Set the temporary password
+            $user->password = '';
             $user->save();
             try {
                 $user->attachRole('staff');
@@ -469,19 +498,38 @@ class AdminController extends Controller
             $employee->proof_address_verifi_doc = $validatedData['proof_address_verifi_doc'] ?? false;
             $employee->bank_confi_verifi = ($validatedData['bank_confi_verifi'] ?? false) || (bool) $employee->bank_confi_verifi;
             $employee->date_of_birth = $validatedData['date_of_birth'];
+            $employee->approved_at = auth()->user()->isSuperAdmin() ? now() : null;
             $employee->save();
             StaffEmailHelper::assignWorkEmail($employee->fresh());
             app(StaffPermissionSyncService::class)->syncEmployee($employee->fresh(['user', 'assignedTitle']));
 
+            $message = auth()->user()->isSuperAdmin()
+                ? 'Staff member created. They sign in with their email and a blank password, then create a password.'
+                : $employee->full_name.' is saved. They will appear on the staff list after the superadmin approves them. They sign in with their email and a blank password, then create a password.';
+
             if ($request->ajax() || $request->wantsJson()) {
-                return response()->json(['success' => true, 'message' => 'Staff member created successfully.', 'employee' => $employee]);
+                return response()->json(['success' => true, 'message' => $message, 'employee' => $employee]);
             }
-            
-            return redirect()->route('admin.dashboard.staff')->with('success', 'Staff member created successfully!');
+
+            return redirect()->route('admin.dashboard.staff')->with('success', $message);
         } catch (ValidationException $e) {
             return back()->withErrors($e->errors())->withInput();
         }
     }
+    public function approve_employee($id)
+    {
+        abort_unless(auth()->user()?->isSuperAdmin(), 403);
+
+        $employee = Employee::findOrFail($id);
+        if (! $employee->approved_at) {
+            $employee->approved_at = now();
+            $employee->save();
+        }
+
+        return redirect()->route('admin.dashboard.staff')
+            ->with('success', $employee->full_name.' is now on the staff list.');
+    }
+
     public function delete_employee(Request $request, $id)
     {
         try {
@@ -625,6 +673,45 @@ class AdminController extends Controller
         }
     }
 
+    /**
+     * Save uploads and verification flags without rewriting the rest of the profile.
+     */
+    protected function updateStaffDocuments(Request $request, Employee $employee)
+    {
+        $rules = [
+            'id_verifi_doc' => 'nullable|boolean',
+            'proof_address_verifi_doc' => 'nullable|boolean',
+            'bank_confi_verifi' => 'nullable|boolean',
+        ];
+        foreach (array_keys(StaffFolderHelper::DOCUMENT_TYPES) as $field) {
+            $rules[$field] = StaffFolderHelper::DOCUMENT_RULE;
+        }
+
+        $validated = $request->validate($rules);
+
+        StaffFolderHelper::ensureDirectory($employee->first_name, $employee->last_name);
+        $this->storeStaffDocuments($request, $employee, $employee->first_name, $employee->last_name);
+
+        foreach (array_keys(StaffFolderHelper::DOCUMENT_TYPES) as $field) {
+            unset($validated[$field]);
+        }
+        foreach (StaffFolderHelper::DOCUMENT_TYPES as $meta) {
+            if ($employee->{$meta['column']}) {
+                $validated[$meta['column']] = $employee->{$meta['column']};
+            }
+        }
+
+        $validated['id_verifi_doc'] = $request->boolean('id_verifi_doc') || $request->hasFile('id_copy');
+        $validated['proof_address_verifi_doc'] = $request->boolean('proof_address_verifi_doc');
+        $validated['bank_confi_verifi'] = $request->boolean('bank_confi_verifi') || $request->hasFile('bank_confirmation');
+
+        $employee->update($validated);
+
+        return redirect()
+            ->route('dashboard.staff.view', ['id' => $employee->id, 'tab' => 'documents'])
+            ->with('success', 'Documents saved.');
+    }
+
     public function send_employee_activation(Request $request, $id)
     {
         $employee = Employee::with('user')->findOrFail($id);
@@ -697,7 +784,7 @@ class AdminController extends Controller
             $user = User::create([
                 'name' => $employee->full_name,
                 'email' => $employee->email,
-                'password' => Hash::make(Str::random(32)),
+                'password' => '',
             ]);
         }
 
@@ -722,6 +809,10 @@ class AdminController extends Controller
     {
         try {
             $employee = Employee::findOrFail($id);
+
+            if ($request->input('form_section') === 'documents') {
+                return $this->updateStaffDocuments($request, $employee);
+            }
 
             if ($request->filled('first_name')) {
                 $request->merge([
@@ -1409,15 +1500,28 @@ class AdminController extends Controller
             abort(403);
         }
 
+        $showAccessTab = $user->isSuperAdmin();
+        $showClausesTab = $user->hasStaffPermission('contracts.manage');
+
+        $activeTab = in_array(request('tab'), ['general', 'email', 'apis', 'account', 'access', 'clauses'], true)
+            ? request('tab')
+            : 'general';
+
+        if ($activeTab === 'access' && ! $showAccessTab) {
+            abort(403);
+        }
+        if ($activeTab === 'clauses' && ! $showClausesTab) {
+            abort(403);
+        }
+
+        $accessData = $activeTab === 'access' ? app(StaffAccessController::class)->viewData() : null;
+        $clauseData = $activeTab === 'clauses' ? app(ContractClauseController::class)->viewData(request()) : null;
+
         $pageTitle = 'Settings';
         $siteSettings = SiteSetting::current();
         $osApi = app(\App\Services\KayiseOsApiClientService::class);
         $osMachineUser = $osApi->ensureMachineUser();
         $osTokens = $osApi->tokens();
-
-        $activeTab = in_array(request('tab'), ['general', 'apis', 'account'], true)
-            ? request('tab')
-            : 'general';
 
         $kitConfigured = filled(config('kit_accounting.base_url'))
             && filled(config('kit_accounting.m2m_token'));
@@ -1553,6 +1657,39 @@ class AdminController extends Controller
             ],
         ];
 
+        $mailPassword = (string) config('mail.mailers.smtp.password');
+        $mailSetup = [
+            'mailer' => (string) config('mail.default'),
+            'host' => (string) config('mail.mailers.smtp.host'),
+            'port' => (string) config('mail.mailers.smtp.port'),
+            'encryption' => (string) config('mail.mailers.smtp.encryption'),
+            'username' => (string) config('mail.mailers.smtp.username'),
+            'from_address' => (string) config('mail.from.address'),
+            'from_name' => (string) config('mail.from.name'),
+            'imap_host' => (string) config('mail.imap.host'),
+            'imap_port' => (string) config('mail.imap.port'),
+            'imap_encryption' => (string) config('mail.imap.encryption'),
+            'imap_username' => (string) config('mail.imap.username'),
+            'password_set' => $mailPassword !== '',
+            'status' => ($mailPassword !== '' && filled(config('mail.mailers.smtp.host')) && filled(config('mail.mailers.smtp.username')))
+                ? ['state' => 'configured', 'label' => 'Configured', 'detail' => 'Password is stored in .env and is not shown here']
+                : ['state' => 'missing', 'label' => 'Not configured', 'detail' => 'Set MAIL_* in .env. Quote the password if it contains #.'],
+            'env_keys' => [
+                'MAIL_MAILER',
+                'MAIL_HOST',
+                'MAIL_PORT',
+                'MAIL_USERNAME',
+                'MAIL_PASSWORD',
+                'MAIL_ENCRYPTION',
+                'MAIL_FROM_ADDRESS',
+                'MAIL_FROM_NAME',
+                'IMAP_HOST',
+                'IMAP_PORT',
+                'IMAP_ENCRYPTION',
+                'IMAP_USERNAME',
+            ],
+        ];
+
         return view('admin.dashboard.settings.index', compact(
             'pageTitle',
             'user',
@@ -1565,7 +1702,12 @@ class AdminController extends Controller
             'incomingApis',
             'kitConfigured',
             'lmisConfigured',
-            'twilioConfigured'
+            'twilioConfigured',
+            'showAccessTab',
+            'showClausesTab',
+            'accessData',
+            'clauseData',
+            'mailSetup'
         ));
     }
 
@@ -1670,6 +1812,28 @@ class AdminController extends Controller
         $settings = SiteSetting::current();
         $section = $request->input('section', 'floating');
 
+        if ($section === 'company') {
+            $validated = $request->validate([
+                'name' => 'required|string|max:120',
+                'legal_name' => 'required|string|max:180',
+                'registration' => 'required|string|max:40',
+                'vat' => 'required|string|max:40',
+                'phone' => 'required|string|max:40',
+                'email' => 'required|email|max:180',
+                'website' => 'required|string|max:180',
+                'header_address' => 'required|string|max:500',
+                'footer_address' => 'required|string|max:300',
+                'directors' => 'required|string|max:500',
+                'signatory_name' => 'required|string|max:180',
+                'signatory_capacity' => 'required|string|max:180',
+            ]);
+
+            CompanyProfile::save($validated);
+
+            return redirect()->route('dashboard.settings', ['tab' => 'general'])
+                ->with('success', 'Company profile saved.');
+        }
+
         if ($section === 'lmis') {
             $validated = $request->validate([
                 'lmis_enabled' => 'nullable|boolean',
@@ -1751,6 +1915,47 @@ class AdminController extends Controller
             ->with('success', 'Kit Accounting connection succeeded'.$suffix.'.');
     }
 
+    public function testMailConnection(Request $request)
+    {
+        $user = auth()->user();
+        if (! $user || ! $user->hasStaffPermission('site-settings.manage')) {
+            abort(403);
+        }
+
+        $validated = $request->validate([
+            'to' => 'nullable|email|max:255',
+        ]);
+
+        $to = $validated['to'] ?? $user->email;
+        if (! is_string($to) || ! filter_var($to, FILTER_VALIDATE_EMAIL)) {
+            return redirect()->route('dashboard.settings', ['tab' => 'email'])
+                ->with('error', 'Enter an email address for the test message.');
+        }
+
+        $password = (string) config('mail.mailers.smtp.password');
+
+        try {
+            Mail::raw('Kayise IT settings mail test at '.now()->toDateTimeString(), function ($message) use ($to) {
+                $message->to($to)->subject('Kayise IT mail test');
+            });
+        } catch (\Throwable $e) {
+            $detail = $e->getMessage();
+            if ($password !== '') {
+                $detail = str_replace([$password, rawurlencode($password)], '[redacted]', $detail);
+            }
+
+            if (str_contains($detail, '535') && str_contains($detail, '5.7.139')) {
+                $detail = 'Microsoft 365 rejected the password for '.config('mail.mailers.smtp.username').'. Enable Authenticated SMTP on that mailbox. If the account uses multi-factor authentication, put an app password in MAIL_PASSWORD, inside double quotes, then restart php artisan serve.';
+            }
+
+            return redirect()->route('dashboard.settings', ['tab' => 'email'])
+                ->with('error', 'Mail test failed: '.$detail);
+        }
+
+        return redirect()->route('dashboard.settings', ['tab' => 'email'])
+            ->with('success', 'Test email sent to '.$to.'.');
+    }
+
     // ==================== PARTNERS CRUD ====================
 
     public function partners()
@@ -1794,18 +1999,13 @@ class AdminController extends Controller
         if ($request->hasFile('logo')) {
             $file = $request->file('logo');
 
-            $extension = $file->getClientOriginalExtension();
-            $safeName = \Illuminate\Support\Str::slug($validatedData['name'] ?: 'partner');
-            $filename = $safeName . '.' . $extension;
+            $logo = \App\Helpers\ImageOptimizer::optimizeToPublic($file, 'images/partners', [
+                'profile' => 'logo',
+                'filename' => \Illuminate\Support\Str::slug($validatedData['name'] ?: 'partner'),
+                'error_field' => 'logo',
+            ]);
 
-            $destination = public_path('images/partners');
-            if (!is_dir($destination)) {
-                mkdir($destination, 0755, true);
-            }
-
-            $file->move($destination, $filename);
-
-            $partnerData['logo_path'] = 'images/partners/' . $filename;
+            $partnerData['logo_path'] = 'images/partners/' . $logo->filename;
         }
 
         // Handle MOU document upload
@@ -1870,26 +2070,21 @@ class AdminController extends Controller
         if ($request->hasFile('logo')) {
             $file = $request->file('logo');
 
-            // Delete old logo if exists
-            if ($partner->logo_path) {
+            $logo = \App\Helpers\ImageOptimizer::optimizeToPublic($file, 'images/partners', [
+                'profile' => 'logo',
+                'filename' => \Illuminate\Support\Str::slug($validatedData['name'] ?: $partner->name ?: 'partner'),
+                'error_field' => 'logo',
+            ]);
+
+            // Delete the old logo once the new one is saved
+            if ($partner->logo_path && $partner->logo_path !== 'images/partners/' . $logo->filename) {
                 $oldPath = public_path($partner->logo_path);
                 if (is_file($oldPath)) {
                     @unlink($oldPath);
                 }
             }
 
-            $extension = $file->getClientOriginalExtension();
-            $safeName = \Illuminate\Support\Str::slug($validatedData['name'] ?: $partner->name ?: 'partner');
-            $filename = $safeName . '.' . $extension;
-
-            $destination = public_path('images/partners');
-            if (!is_dir($destination)) {
-                mkdir($destination, 0755, true);
-            }
-
-            $file->move($destination, $filename);
-
-            $partnerData['logo_path'] = 'images/partners/' . $filename;
+            $partnerData['logo_path'] = 'images/partners/' . $logo->filename;
         }
 
         // Handle MOU document upload

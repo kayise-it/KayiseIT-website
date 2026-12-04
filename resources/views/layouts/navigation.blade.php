@@ -15,11 +15,12 @@
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div class="flex h-16 items-stretch justify-between gap-4">
             <!-- Logo -->
+            @php $navLogo = \App\Support\BrandKit::onDarkLogo(); @endphp
             <a href="{{ $homeUrl }}" class="shrink-0 flex items-center self-center">
                 <img
-                    src="{{ asset('images/logo.svg') }}"
+                    src="{{ $navLogo['url'] }}"
                     alt="{{ config('app.name', 'KAYISE IT') }}"
-                    class="h-8 w-auto brightness-0 invert"
+                    class="h-8 w-auto {{ $navLogo['invert'] ? 'brightness-0 invert' : '' }}"
                     width="120"
                     height="32"
                 />

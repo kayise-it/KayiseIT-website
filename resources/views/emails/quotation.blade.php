@@ -1,186 +1,70 @@
 <!DOCTYPE html>
 <html>
-
 <head>
     <meta charset="UTF-8">
     <title>Quotation</title>
-    <style>
-        body {
-            font-family: sans-serif;
-            font-size: 12pt;
-            margin: 20px auto;
-            padding: 0;
-            max-width: 210mm;
-            /* A4 width */
-            background-color: white;
-        }
-
-        table {
-            width: 100%;
-            border-collapse: collapse;
-        }
-
-        th,
-        td {
-            padding: 5px;
-            border: 1px solid black;
-            text-align: left;
-        }
-
-        th {
-            background-color: #22C55E;
-        }
-
-        .text-right {
-            text-align: right;
-        }
-
-        h1 {
-            font-size: 24pt;
-            margin-top: 20px;
-            margin-bottom: 20px;
-        }
-
-        .logo {
-            display: block;
-            margin: 0 auto;
-            text-align: left;
-        }
-
-        .header {
-            overflow: hidden;
-            margin-bottom: 20px;
-        }
-
-        .address {
-            float: left;
-            width: 50%;
-        }
-
-        .invoice-details {
-            float: right;
-            text-align: right;
-            width: 50%;
-        }
-
-        .deposit {
-            text-align: center;
-            font-weight: bold;
-        }
-
-        .span {
-            font-weight: bold;
-        }
-
-        .footer {
-            bottom: 0;
-            left: 0;
-            background-color: #22C55E;
-            padding: 10px;
-            text-align: center;
-        }
-
-        .top {
-            text-align: center;
-            background-color: #eaeaea;
-            padding: 20px;
-        }
-    </style>
 </head>
-
-<body>
-    <div class="top">
-        <h1 style="font-size: 18pt; font-weight: bold;">Thank you for your Quotation Request,
-            {{ auth()->user()->name }}.
-        </h1>
-        <p>Please find below Your Quotation</p>
-        <p>For more services: <a href="https://kayiseit.com/services">visit our website</a></p>
-    </div>
-
-    <div class="header">
-        <div class="logo" style="float: left;">
-            <img src="{{ asset('images/logo.png') }}" alt="Logo" width="100">
-        </div>
-        <div style="float: right; text-align: right;">
-            <h2>Quotation Number: {{ $quotation->quotation_no }}</h2>
-        </div>
-    </div>
-
-    <div class="header">
-        <div class="address">
-            <h2>Kayise IT</h2>
-            <p><span class="span">Tel :</span>+27 69 390 7862</p>
-            <p><span class="span">Email :</span>info@kayiseit.com</p>
-            <p><span class="span">VAT :</span>4450296860</p>
-            <p><span class="span">Address :</span>Office 02, 2nd floor, 39B Brown street, Mbombela, 1201</p>
-        </div>
-    </div>
-    <div class="header">
-        <div class="invoice-details">
-            <p><span class="span">Invoice Date :</span>{{ $quotation->created_at }}</p>
-            <p><span class="span">Account Holder :</span>{{ auth()->user()->name }}</p>
-            <p><span class="span">Email :</span>{{ auth()->user()->email }}</p>
-        </div>
-    </div>
-
-    <table>
-        <thead>
-            <tr>
-                <th>Description</th>
-                <th>Unit Price</th>
-                <th>Quantity</th>
-                <th>Total Price</th>
-            </tr>
-        </thead>
-        <tbody>
-            @foreach($items as $item)
-            <tr>
-                <td>{{ $item->name }}</td>
-                <td>{{ $item->price }}</td>
-                <td>{{ $item->qty }}</td>
-                <td>{{ $item->sub_total }}</td>
-            </tr>
-            @endforeach
-            <tr>
-                <td colspan="3" class="text-right">Subtotal</td>
-                <td>{{ $total_price }}</td>
-            </tr>
-            <tr>
-                <td colspan="3" class="text-right">VAT (15%)</td>
-                <td>{{ $vat_total }}</td>
-            </tr>
-            <tr>
-                <td colspan="3" class="text-right"><span class="span">Total</span></td>
-                <td><span class="span">{{ $quotation->total_price }}</span></td>
-            </tr>
-        </tbody>
-    </table>
-
-    <div class="header">
-        <div class="deposit">
-            <p><span class="span">A 50% deposit is required in order to begin the project. Remaining 50% can be paid up
-                    in full after the project is done. This quotation is valid for 30 days from the date
-                    generated.</span></p>
-        </div>
-    </div>
-
-    <div class="header">
-        <div class="bank">
-            <h2>Banking Details</h2>
-            <p><span class="span">Bank Name :</span>First National Bank (FNB)</p>
-            <p><span class="span">Acc Number :</span>62764618959</p>
-            <p><span class="span">Acc Holder :</span>KAYISE IT (PTY)LTD</p>
-            <p><span class="span">Branch :</span>250655</p>
-            <p><span class="span">Reference :</span>{{ auth()->user()->name }} - {{ auth()->user()->email }} </p>
-        </div>
-    </div>
-
-    <div class="footer">
-        <p>Thank you for your Business!</p>
-        <p>KAYISE IT 39B Brown street, Mbombela, 1201, Phone: +27693907862</p>
-        <p>Generated Using KIT Accounting Solution.</p>
-    </div>
-
+<body style="margin:0;padding:0;background:#f4f6f5;font-family:{{ \App\Support\Letterhead::fontStack('email') }};">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f4f6f5;padding:24px 12px;border-collapse:collapse;">
+<tr><td align="center" style="border:0;padding:0;">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:640px;background:#ffffff;border-collapse:collapse;">
+    @include('emails.partials.letterhead_header', ['emailHeading' => 'Quotation '.$quotation->quotation_no])
+    <tr>
+        <td style="padding:8px 32px 24px 32px;border:0;font-size:14px;color:#1a1a1a;line-height:1.5;">
+            <p style="margin:0 0 8px 0;font-size:16px;font-weight:700;">Thank you for your quotation request{{ auth()->user() ? ', '.auth()->user()->name : '' }}.</p>
+            <p style="margin:0 0 4px 0;">Please find your quotation below. For more services, <a href="https://kayiseit.com/services">visit our website</a>.</p>
+            <p style="margin:12px 0;text-align:right;">
+                <strong>Date:</strong> {{ $quotation->created_at }}<br>
+                @if(auth()->user())
+                    <strong>Account holder:</strong> {{ auth()->user()->name }}<br>
+                    <strong>Email:</strong> {{ auth()->user()->email }}
+                @endif
+            </p>
+            <table style="width:100%;border-collapse:collapse;">
+                <thead>
+                    <tr>
+                        <th style="padding:6px;border:1px solid #cccccc;background:#f3f4f6;text-align:left;">Description</th>
+                        <th style="padding:6px;border:1px solid #cccccc;background:#f3f4f6;text-align:left;">Unit Price</th>
+                        <th style="padding:6px;border:1px solid #cccccc;background:#f3f4f6;text-align:left;">Quantity</th>
+                        <th style="padding:6px;border:1px solid #cccccc;background:#f3f4f6;text-align:left;">Total Price</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach($items as $item)
+                    <tr>
+                        <td style="padding:6px;border:1px solid #cccccc;">{{ $item->name }}</td>
+                        <td style="padding:6px;border:1px solid #cccccc;">{{ $item->price }}</td>
+                        <td style="padding:6px;border:1px solid #cccccc;">{{ $item->qty }}</td>
+                        <td style="padding:6px;border:1px solid #cccccc;">{{ $item->sub_total }}</td>
+                    </tr>
+                    @endforeach
+                    <tr>
+                        <td colspan="3" style="padding:6px;border:1px solid #cccccc;text-align:right;">Subtotal</td>
+                        <td style="padding:6px;border:1px solid #cccccc;">{{ $total_price }}</td>
+                    </tr>
+                    <tr>
+                        <td colspan="3" style="padding:6px;border:1px solid #cccccc;text-align:right;">VAT (15%)</td>
+                        <td style="padding:6px;border:1px solid #cccccc;">{{ $vat_total }}</td>
+                    </tr>
+                    <tr>
+                        <td colspan="3" style="padding:6px;border:1px solid #cccccc;text-align:right;"><strong>Total</strong></td>
+                        <td style="padding:6px;border:1px solid #cccccc;"><strong>{{ $quotation->total_price }}</strong></td>
+                    </tr>
+                </tbody>
+            </table>
+            <p style="margin:16px 0 8px 0;font-weight:700;text-align:center;">A 50% deposit is required in order to begin the project. The remaining 50% is payable when the project is done. This quotation is valid for 30 days from the date generated.</p>
+            <h2 style="font-size:16px;margin:16px 0 6px 0;">Banking Details</h2>
+            <p style="margin:0;"><strong>Bank Name:</strong> First National Bank (FNB)</p>
+            <p style="margin:0;"><strong>Acc Number:</strong> 62764618959</p>
+            <p style="margin:0;"><strong>Acc Holder:</strong> {{ config('company.legal_name') }}</p>
+            <p style="margin:0;"><strong>Branch:</strong> 250655</p>
+            <p style="margin:0;"><strong>Reference:</strong> {{ auth()->user() ? auth()->user()->name.' - '.auth()->user()->email : 'Name and surname or company name' }}</p>
+            <p style="margin:14px 0 0 0;">Thank you for your business.</p>
+        </td>
+    </tr>
+    @include('emails.partials.letterhead_footer', ['footerNote' => ''])
+</table>
+</td></tr>
+</table>
 </body>
-
 </html>

@@ -2,7 +2,7 @@
     $slides = $carouselSlides ?? collect();
     if ($slides->isEmpty()) {
         try {
-            $slides = \App\Models\Carousel::query()->latest()->get();
+            $slides = \App\Models\Carousel::query()->visibleOnSite()->latest()->get();
         } catch (\Throwable $e) {
             $slides = collect();
         }

@@ -12,10 +12,18 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Str;
 use Illuminate\Support\Facades\File; // Import the File facade
+use App\Http\Controllers\Concerns\RequiresStaffPermission;
 
 
 class GalleryController extends Controller
 {
+    use RequiresStaffPermission;
+
+    public function __construct()
+    {
+        $this->requireStaffPermission(['gallery.manage'], ['gallery']);
+    }
+
     /**
      * Display a listing of the resource.
      *
@@ -157,12 +165,7 @@ class GalleryController extends Controller
                 $optimizedPath = ImageOptimizer::optimize(
                     $image,
                     $galleryStoragePath,
-                    [
-                        'max_width' => 1920,
-                        'max_height' => 1080,
-                        'quality' => 85,
-                        'format' => 'auto' // Will use WebP if available, else original format
-                    ]
+                    ['profile' => 'default', 'error_field' => 'images']
                 );
                 
                 // Link the optimized image to the gallery group

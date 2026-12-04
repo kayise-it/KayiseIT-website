@@ -82,6 +82,18 @@ class User extends Authenticatable implements MustVerifyEmail
         return $this->hasRole('admin');
     }
 
+    /**
+     * The only superadmin. Contract management, staff-list approval,
+     * and access-control settings are limited to this account.
+     */
+    public const SUPERADMIN_EMAIL = 'thando@kayiseit.com';
+
+    public function isSuperAdmin(): bool
+    {
+        return $this->hasRole('admin')
+            && strcasecmp((string) $this->email, self::SUPERADMIN_EMAIL) === 0;
+    }
+
     public function isStaffMember(): bool
     {
         if ($this->hasRole('staff') || $this->hasRole('admin')) {
@@ -89,6 +101,26 @@ class User extends Authenticatable implements MustVerifyEmail
         }
 
         return $this->employee()->exists();
+    }
+
+    /**
+     * Staff created without a password must choose one before using the dashboard.
+     */
+    public function mustCreatePassword(): bool
+    {
+        return $this->password === null || $this->password === '';
+    }
+
+    /**
+     * Blank-password sign-in is only for staff accounts that have not chosen a password yet.
+     */
+    public function canSignInWithoutPassword(): bool
+    {
+        if (! $this->mustCreatePassword() || $this->isDashboardAdmin()) {
+            return false;
+        }
+
+        return $this->hasRole('staff') || $this->employee()->exists();
     }
 
     public function canAccessDashboard(): bool
@@ -101,15 +133,20 @@ class User extends Authenticatable implements MustVerifyEmail
     }
 
     /**
-     * Fine-grained staff permission check. Admins always pass.
+     * Fine-grained staff permission check. Dashboard admins pass,
+     * except contract permissions, which are superadmin only.
      */
     public function hasStaffPermission(string $permission): bool
     {
+        $permission = self::canonicalStaffPermission($permission);
+
+        if (in_array($permission, ['contracts.read', 'contracts.manage'], true)) {
+            return $this->isSuperAdmin();
+        }
+
         if ($this->isDashboardAdmin()) {
             return true;
         }
-
-        $permission = self::canonicalStaffPermission($permission);
 
         if (method_exists($this, 'isAbleTo')) {
             return (bool) $this->isAbleTo($permission);
@@ -132,6 +169,15 @@ class User extends Authenticatable implements MustVerifyEmail
         ]);
     }
 
+    public function canAccessSocial(): bool
+    {
+        return $this->hasAnyStaffPermission([
+            'social.read',
+            'social.create',
+            'social.connect',
+        ]);
+    }
+
     public static function canonicalStaffPermission(string $permission): string
     {
         return match ($permission) {
@@ -151,10 +197,6 @@ class User extends Authenticatable implements MustVerifyEmail
      */
     public function hasAnyStaffPermission(array $permissions): bool
     {
-        if ($this->isDashboardAdmin()) {
-            return true;
-        }
-
         foreach ($permissions as $permission) {
             if ($this->hasStaffPermission($permission)) {
                 return true;

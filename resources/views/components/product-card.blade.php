@@ -29,7 +29,7 @@
                 </svg>
             @endif
         </span>
-        <img class="ki-product-logo" src="{{ asset('images/logoicon.svg') }}" alt="">
+        <img class="ki-product-logo" src="{{ \App\Support\BrandKit::logoUrl('icon') ?? asset('images/logoicon.svg') }}" alt="">
     </span>
     <h3 class="ki-product-name">{{ $product->name }}</h3>
     <p class="ki-product-pitch">{{ $product->pitch() }}</p>

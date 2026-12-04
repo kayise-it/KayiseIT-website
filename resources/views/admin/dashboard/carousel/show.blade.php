@@ -17,11 +17,22 @@
             <div>
                 <h2 class="text-2xl font-bold text-gray-900 mb-1">{{ $carousel->title ?: 'Untitled slide' }}</h2>
                 <p class="text-sm text-gray-600">{{ $meta['label'] }} · {{ $meta['tagline'] }}</p>
+                <p class="mt-2 text-sm {{ $carousel->isExpired() ? 'text-red-700' : ($carousel->reviewDue() ? 'text-amber-800' : 'text-gray-700') }}">{{ $carousel->lifetimeLabel() }}</p>
             </div>
-            <a href="{{ route('admin.dashboard.carousel.edit', $carousel->id) }}"
-               class="inline-flex items-center px-4 py-2 rounded-md text-sm font-semibold text-white bg-kb-100 hover:bg-kb-600">
-                Edit slide
-            </a>
+            <div class="flex items-center gap-2">
+                @if($carousel->reviewDue())
+                    <form action="{{ route('admin.dashboard.carousel.confirm', $carousel->id) }}" method="POST">
+                        @csrf
+                        <button type="submit" class="inline-flex items-center px-4 py-2 rounded-md text-sm font-semibold text-amber-950 bg-amber-400 hover:bg-amber-300">
+                            Still good
+                        </button>
+                    </form>
+                @endif
+                <a href="{{ route('admin.dashboard.carousel.edit', $carousel->id) }}"
+                   class="inline-flex items-center px-4 py-2 rounded-md text-sm font-semibold text-white bg-kb-100 hover:bg-kb-600">
+                    Edit slide
+                </a>
+            </div>
         </div>
 
         <div class="rounded-xl overflow-hidden border border-gray-200 bg-slate-950 aspect-video relative mb-6">

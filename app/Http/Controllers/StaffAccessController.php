@@ -6,6 +6,7 @@ use App\Models\JobTitle;
 use App\Models\Permission;
 use App\Models\PermissionGroup;
 use App\Services\StaffPermissionSyncService;
+use App\Support\StaffPermissionCatalog;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
 
@@ -15,8 +16,8 @@ class StaffAccessController extends Controller
     {
         $this->middleware(function ($request, $next) {
             $user = auth()->user();
-            if (! $user || ! $user->isDashboardAdmin()) {
-                abort(403, 'Only admins can manage permission groups and titles.');
+            if (! $user || ! $user->isSuperAdmin()) {
+                return response()->view('errors.forbidden', [], 403);
             }
 
             return $next($request);
@@ -25,6 +26,25 @@ class StaffAccessController extends Controller
 
     public function index()
     {
+        $section = request('section', request('tab'));
+        if (! in_array($section, ['groups', 'titles'], true)) {
+            $section = 'groups';
+        }
+
+        return redirect()->route('dashboard.settings', array_filter([
+            'tab' => 'access',
+            'section' => $section,
+            'group' => request('group'),
+        ], fn ($value) => $value !== null && $value !== ''));
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    public function viewData(): array
+    {
+        StaffPermissionCatalog::ensure();
+
         $groups = PermissionGroup::query()
             ->withCount(['permissions', 'jobTitles'])
             ->orderBy('display_name')
@@ -37,20 +57,14 @@ class StaffAccessController extends Controller
             ->get();
 
         $permissions = Permission::query()
-            ->whereIn('name', $this->managedPermissionNames())
+            ->whereIn('name', StaffPermissionCatalog::names())
             ->orderBy('name')
             ->get()
             ->groupBy(fn (Permission $p) => Str::before($p->name, '.'));
 
-        $moduleLabels = [
-            'clients' => 'Clients',
-            'programs' => 'Programs',
-            'settings' => 'Settings',
-            'site-settings' => 'Site settings',
-            'profile' => 'Profile',
-        ];
+        $moduleLabels = StaffPermissionCatalog::moduleLabels();
 
-        return view('admin.dashboard.access.index', compact('groups', 'titles', 'permissions', 'moduleLabels'));
+        return compact('groups', 'titles', 'permissions', 'moduleLabels');
     }
 
     public function storeGroup(Request $request, StaffPermissionSyncService $sync)
@@ -81,7 +95,7 @@ class StaffAccessController extends Controller
         $sync->syncGroup($group->fresh());
 
         return redirect()
-            ->route('dashboard.access', ['tab' => 'groups', 'group' => $group->id])
+            ->route('dashboard.settings', ['tab' => 'access', 'section' => 'groups', 'group' => $group->id])
             ->with('success', 'Permission group created.');
     }
 
@@ -104,7 +118,7 @@ class StaffAccessController extends Controller
         $sync->syncGroup($group->fresh());
 
         return redirect()
-            ->route('dashboard.access', ['tab' => 'groups', 'group' => $group->id])
+            ->route('dashboard.settings', ['tab' => 'access', 'section' => 'groups', 'group' => $group->id])
             ->with('success', 'Permission group updated. Staff with titles in this group were re-synced.');
     }
 
@@ -121,7 +135,7 @@ class StaffAccessController extends Controller
         }
 
         return redirect()
-            ->route('dashboard.access', ['tab' => 'groups'])
+            ->route('dashboard.settings', ['tab' => 'access', 'section' => 'groups'])
             ->with('success', 'Permission group deleted.');
     }
 
@@ -146,7 +160,7 @@ class StaffAccessController extends Controller
         $sync->syncJobTitle($title->fresh());
 
         return redirect()
-            ->route('dashboard.access', ['tab' => 'titles'])
+            ->route('dashboard.settings', ['tab' => 'access', 'section' => 'titles'])
             ->with('success', 'Job title created.');
     }
 
@@ -170,7 +184,7 @@ class StaffAccessController extends Controller
         $sync->syncJobTitle($title->fresh());
 
         return redirect()
-            ->route('dashboard.access', ['tab' => 'titles'])
+            ->route('dashboard.settings', ['tab' => 'access', 'section' => 'titles'])
             ->with('success', 'Job title updated. Staff with this title were re-synced.');
     }
 
@@ -185,30 +199,8 @@ class StaffAccessController extends Controller
         }
 
         return redirect()
-            ->route('dashboard.access', ['tab' => 'titles'])
+            ->route('dashboard.settings', ['tab' => 'access', 'section' => 'titles'])
             ->with('success', 'Job title deleted.');
-    }
-
-    /**
-     * @return list<string>
-     */
-    private function managedPermissionNames(): array
-    {
-        return [
-            'clients.read',
-            'clients.create',
-            'clients.update',
-            'clients.delete',
-            'clients.upload',
-            'programs.create',
-            'programs.read',
-            'programs.update',
-            'programs.delete',
-            'programs.approve',
-            'settings.own',
-            'site-settings.manage',
-            'profile.own',
-        ];
     }
 
     private function uniqueTitleSlug(string $name, ?int $ignoreId = null): string

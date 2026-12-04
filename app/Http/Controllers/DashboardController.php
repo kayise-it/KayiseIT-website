@@ -203,7 +203,7 @@ class DashboardController extends Controller
         }
 
         try {
-            $carouselSlides = Carousel::query()->latest()->get();
+            $carouselSlides = Carousel::query()->visibleOnSite()->latest()->get();
         } catch (\Throwable $e) {
             Log::error('Home page: Failed to load carousel slides - '.$e->getMessage());
         }

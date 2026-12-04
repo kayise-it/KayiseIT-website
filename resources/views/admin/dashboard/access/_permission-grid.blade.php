@@ -10,7 +10,7 @@
                     <label class="inline-flex items-center gap-2 text-sm text-gray-800">
                         <input type="checkbox" name="permissions[]" value="{{ $perm->name }}"
                                @checked($selectedNames->contains($perm->name))>
-                        <span>{{ $perm->display_name ?: $perm->name }}</span>
+                        <span>{{ $perm->display_name ?: 'Permission' }}</span>
                     </label>
                 @endforeach
             </div>

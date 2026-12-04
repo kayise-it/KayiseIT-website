@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Helpers\ImageOptimizer;
 use Illuminate\Http\Request;
 use App\Models\Testimonial;
 
@@ -30,9 +31,12 @@ class TestimonialsController extends Controller
             'testimony' => 'required|string',
         ]);
 
-        $newImageName = time() . '_' . $request->name . '.' . $request->icon->extension();
-
-        $request->icon->move(public_path('images/testimonials'), $newImageName);
+        $icon = ImageOptimizer::optimizeToPublic($request->file('icon'), 'images/testimonials', [
+            'profile' => 'avatar',
+            'filename' => time() . '_' . $request->name,
+            'error_field' => 'icon',
+        ]);
+        $newImageName = $icon->filename;
 
 
         $testimony = new Testimonial;

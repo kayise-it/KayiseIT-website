@@ -79,8 +79,18 @@ class Handler extends ExceptionHandler
      */
     public function render($request, Throwable $e)
     {
-        if ($this->shouldShowBeRightBackPage($request, $e)) {
-            return response()->view('errors.be-right-back', [], 500);
+        if (! $this->viewerIsSuperAdmin($request)) {
+            if ($e instanceof HttpExceptionInterface && $e->getStatusCode() === 403) {
+                if ($request->expectsJson()) {
+                    return response()->json(['message' => 'Forbidden'], 403);
+                }
+
+                return response()->view('errors.forbidden', [], 403);
+            }
+
+            if ($this->shouldShowBeRightBackPage($request, $e)) {
+                return response()->view('errors.be-right-back', [], 500);
+            }
         }
 
         return parent::render($request, $e);
@@ -108,8 +118,7 @@ class Handler extends ExceptionHandler
         }
 
         try {
-            $user = $request->user();
-            if ($user && method_exists($user, 'hasRole') && $user->hasRole('admin')) {
+            if ($this->viewerIsSuperAdmin($request)) {
                 return false;
             }
         } catch (Throwable) {
@@ -117,5 +126,16 @@ class Handler extends ExceptionHandler
         }
 
         return true;
+    }
+
+    protected function viewerIsSuperAdmin(Request $request): bool
+    {
+        try {
+            $user = $request->user();
+
+            return $user && method_exists($user, 'isSuperAdmin') && $user->isSuperAdmin();
+        } catch (Throwable) {
+            return false;
+        }
     }
 }

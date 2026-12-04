@@ -23,6 +23,7 @@
                        class="px-4 py-2 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700">
                         Add photos / edit
                     </a>
+                    @include('admin.dashboard.social._post-link', ['type' => 'case_study', 'id' => $caseStudy->id, 'class' => 'px-4 py-2 border border-kb-100 text-kb-100 rounded-lg hover:bg-kb-50'])
                     <a href="{{ route('dashboard.case-studies.index') }}"
                        class="px-4 py-2 border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50">
                         Back
@@ -89,7 +90,12 @@
                     @if($caseStudy->galleryImages->count() > 0)
                         <div class="grid grid-cols-2 md:grid-cols-3 gap-3">
                             @foreach($caseStudy->galleryImages as $image)
-                                <img src="{{ $image->url() }}" alt="" class="w-full h-40 object-cover border border-gray-200">
+                                <div>
+                                    <img src="{{ $image->url() }}" alt="" class="w-full h-40 object-cover border border-gray-200">
+                                    <div class="mt-1">
+                                        @include('admin.dashboard.social._post-link', ['type' => 'case_study_image', 'id' => $image->id])
+                                    </div>
+                                </div>
                             @endforeach
                         </div>
                     @else

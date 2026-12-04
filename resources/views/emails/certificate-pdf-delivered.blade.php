@@ -25,23 +25,11 @@
             <td align="center" style="padding:24px 12px;">
                 <table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%" style="max-width:600px;background-color:#ffffff;border-radius:12px;overflow:hidden;box-shadow:0 4px 24px rgba(15,23,42,0.08);">
 
-                    {{-- Brand bar --}}
-                    <tr>
-                        <td style="height:4px;background-color:#16A34A;"></td>
-                    </tr>
-
-                    {{-- Header --}}
-                    <tr>
-                        <td style="padding:28px 32px 8px 32px;text-align:center;">
-                            <a href="{{ $appUrl }}" style="text-decoration:none;display:inline-block;" target="_blank" rel="noopener">
-                                <img src="{{ $appUrl }}/images/kayise_IT_logo_No_Background.png" alt="KAYISE IT" width="180" height="auto" style="display:block;margin:0 auto;max-width:180px;height:auto;border:0;outline:none;">
-                            </a>
-                        </td>
-                    </tr>
+                    @include('emails.partials.letterhead_header')
 
                     {{-- Body --}}
                     <tr>
-                        <td style="padding:8px 32px 32px 32px;font-family:'Segoe UI',Roboto,Helvetica,Arial,sans-serif;font-size:16px;line-height:1.65;color:#334155;">
+                        <td style="padding:8px 32px 32px 32px;font-family:{{ \App\Support\Letterhead::fontStack('email') }};font-size:16px;line-height:1.65;color:#334155;">
                             <p style="margin:0 0 16px 0;font-size:20px;font-weight:700;color:#0f172a;letter-spacing:-0.02em;">
                                 Congratulations, {{ $recipientName }}
                             </p>
@@ -63,24 +51,14 @@
                             </table>
 
                             <p style="margin:28px 0 0 0;font-size:15px;color:#64748b;">
-                                Questions? Email <a href="mailto:info@kayiseit.com" style="color:#059669;font-weight:600;text-decoration:none;">info@kayiseit.com</a>
+                                Questions? Email <a href="mailto:{{ config('company.email') }}" style="color:#059669;font-weight:600;text-decoration:none;">{{ config('company.email') }}</a>
                                 &nbsp;·&nbsp;
                                 <a href="{{ $appUrl }}" style="color:#059669;font-weight:600;text-decoration:none;">kayiseit.com</a>
                             </p>
                         </td>
                     </tr>
 
-                    {{-- Footer --}}
-                    <tr>
-                        <td style="padding:20px 32px;background-color:#0f172a;text-align:center;">
-                            <p style="margin:0;font-family:'Segoe UI',Roboto,Helvetica,Arial,sans-serif;font-size:12px;line-height:1.6;color:#94a3b8;">
-                                © {{ date('Y') }} KAYISE IT · ICT training &amp; digital solutions
-                            </p>
-                            <p style="margin:8px 0 0 0;font-size:11px;color:#64748b;">
-                                This message was sent because you requested your certificate on our website with this email address.
-                            </p>
-                        </td>
-                    </tr>
+                    @include('emails.partials.letterhead_footer', ['footerNote' => 'This message was sent because you requested your certificate on our website with this email address.'])
                 </table>
             </td>
         </tr>

@@ -118,20 +118,22 @@ class StaffFolderHelper
     {
         $directory = self::ensureDirectory($firstName, $lastName);
 
-        try {
-            return ImageOptimizer::optimize($file, $directory, [
-                'max_width' => 1200,
-                'max_height' => 1200,
-                'quality' => 85,
-                'filename' => 'profile',
-            ]);
-        } catch (\Throwable $e) {
-            $extension = strtolower($file->getClientOriginalExtension() ?: 'jpg');
-            $filename = 'profile.'.$extension;
-            $file->move(self::absolutePath($directory), $filename);
+        $path = ImageOptimizer::optimize($file, $directory, [
+            'profile' => 'avatar',
+            'filename' => 'profile',
+            'overwrite' => true,
+            'error_field' => 'profile_picture',
+        ]);
 
-            return $directory.'/'.$filename;
+        // A new photo may use a different format; remove older profile.* files.
+        $keep = basename($path);
+        foreach (File::glob(self::absolutePath($directory).'/profile.*') ?: [] as $old) {
+            if (basename($old) !== $keep) {
+                File::delete($old);
+            }
         }
+
+        return $path;
     }
 
     public static function storeDocument(UploadedFile $file, string $firstName, string $lastName, string $type): string

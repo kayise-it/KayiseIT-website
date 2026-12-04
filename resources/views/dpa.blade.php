@@ -125,8 +125,8 @@
                 <section>
                     <h2 class="text-xl font-bold text-slate-900 mb-3">9. Contact</h2>
                     <div class="text-slate-700 leading-relaxed space-y-1">
-                        <p><span class="font-semibold">Information Officer:</span> Thando Hlophe</p>
-                        <p><a href="mailto:info@kayiseit.co.za" class="text-blue-600 hover:underline">info@kayiseit.co.za</a> · <a href="tel:+27877022625" class="text-blue-600 hover:underline">+27 87 702 2625</a></p>
+                        <p><span class="font-semibold">Information Officer:</span> {{ implode(', ', (array) $company['directors']) }}</p>
+                        <p><a href="mailto:{{ $company['email'] }}" class="text-blue-600 hover:underline">{{ $company['email'] }}</a> · <a href="{{ \App\Support\CompanyProfile::phoneHref() }}" class="text-blue-600 hover:underline">{{ $company['phone'] }}</a></p>
                         <p class="mt-3">Related:
                             <a href="{{ route('privacy') }}" class="text-blue-600 hover:underline">Privacy</a> ·
                             <a href="{{ route('msa') }}" class="text-blue-600 hover:underline">MSA</a> ·

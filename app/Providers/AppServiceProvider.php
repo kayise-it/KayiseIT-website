@@ -3,6 +3,7 @@
 namespace App\Providers;
 
 use App\Models\SiteSetting;
+use App\Support\CompanyProfile;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\View;
 use Illuminate\Support\ServiceProvider;
@@ -27,6 +28,19 @@ class AppServiceProvider extends ServiceProvider
     public function boot()
     {
         Schema::defaultStringLength(191);
+
+        config([
+            'company.logo_url' => asset(config('company.logo_public')),
+            'company.watermark_url' => asset(config('company.watermark_public')),
+        ]);
+
+        CompanyProfile::apply();
+
+        View::composer('*', function ($view) {
+            if (! array_key_exists('company', $view->getData())) {
+                $view->with('company', config('company'));
+            }
+        });
 
         $this->ensureBladeCompiledPathIsWritable();
 

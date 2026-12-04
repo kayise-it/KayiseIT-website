@@ -179,18 +179,18 @@ class CertificationController extends Controller
             || (string) $request->input(PrepareCertificationAjaxJson::JSON_RESPONSE_BODY_FLAG, '') === '1';
 
         try {
-            Mail::to('info@kayiseit.com')->send(new CertificateSupportRequestMail($validated));
+            Mail::to(config('company.email'))->send(new CertificateSupportRequestMail($validated));
         } catch (Throwable $e) {
             \Log::error('Certificate support mail failed', ['exception' => $e->getMessage()]);
 
             if ($expectsJson) {
                 return response()->json([
                     'success' => false,
-                    'message' => 'We could not send your message right now. Please email info@kayiseit.com directly.',
+                    'message' => 'We could not send your message right now. Please email '.config('company.email').' directly.',
                 ], 500);
             }
 
-            return back()->withInput()->with('error', 'Could not send your message. Please email info@kayiseit.com.');
+            return back()->withInput()->with('error', 'Could not send your message. Please email '.config('company.email').'.');
         }
 
         if ($expectsJson) {

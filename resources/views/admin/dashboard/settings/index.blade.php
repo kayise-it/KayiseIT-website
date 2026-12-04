@@ -18,7 +18,7 @@
     <div class="p-6" id="settings-shell" data-initial-tab="{{ $activeTab }}">
         <div class="mb-6">
             <h1 class="text-3xl font-bold text-gray-900">Settings</h1>
-            <p class="mt-1 text-sm text-gray-600">Manage site preferences, API connections, and account shortcuts.</p>
+            <p class="mt-1 text-sm text-gray-600">Manage the company profile, site preferences, email, access, contract clauses, API connections, and account shortcuts.</p>
         </div>
 
         @if(session('success'))
@@ -39,28 +39,118 @@
             </div>
         @endif
 
+        @php
+            $settingsTabClass = 'settings-tab px-4 py-2.5 text-sm font-medium rounded-t-lg border-b-2 -mb-px transition';
+            $settingsTabOn = 'border-kg-500 text-kg-700 bg-white';
+            $settingsTabOff = 'border-transparent text-gray-500 hover:text-gray-800 hover:border-gray-300';
+            $settingsDeepTab = in_array($activeTab, ['access', 'clauses'], true);
+        @endphp
         <div class="flex flex-wrap gap-1 border-b border-gray-200 mb-6" role="tablist" aria-label="Settings sections">
-            <button type="button"
-                class="settings-tab px-4 py-2.5 text-sm font-medium rounded-t-lg border-b-2 -mb-px transition {{ $activeTab === 'general' ? 'border-kg-500 text-kg-700 bg-white' : 'border-transparent text-gray-500 hover:text-gray-800 hover:border-gray-300' }}"
-                data-tab="general" role="tab" aria-selected="{{ $activeTab === 'general' ? 'true' : 'false' }}">
-                General
-            </button>
-            <button type="button"
-                class="settings-tab px-4 py-2.5 text-sm font-medium rounded-t-lg border-b-2 -mb-px transition {{ $activeTab === 'apis' ? 'border-kg-500 text-kg-700 bg-white' : 'border-transparent text-gray-500 hover:text-gray-800 hover:border-gray-300' }}"
-                data-tab="apis" role="tab" aria-selected="{{ $activeTab === 'apis' ? 'true' : 'false' }}">
-                APIs
-            </button>
-            <button type="button"
-                class="settings-tab px-4 py-2.5 text-sm font-medium rounded-t-lg border-b-2 -mb-px transition {{ $activeTab === 'account' ? 'border-kg-500 text-kg-700 bg-white' : 'border-transparent text-gray-500 hover:text-gray-800 hover:border-gray-300' }}"
-                data-tab="account" role="tab" aria-selected="{{ $activeTab === 'account' ? 'true' : 'false' }}">
-                Account
-            </button>
+            @foreach(['general' => 'General', 'email' => 'Email', 'apis' => 'APIs', 'account' => 'Account'] as $settingsTab => $settingsLabel)
+                @if($settingsDeepTab)
+                    <a href="{{ route('dashboard.settings', ['tab' => $settingsTab]) }}"
+                        class="{{ $settingsTabClass }} {{ $settingsTabOff }}">
+                        {{ $settingsLabel }}
+                    </a>
+                @else
+                    <button type="button"
+                        class="{{ $settingsTabClass }} {{ $activeTab === $settingsTab ? $settingsTabOn : $settingsTabOff }}"
+                        data-tab="{{ $settingsTab }}" role="tab" aria-selected="{{ $activeTab === $settingsTab ? 'true' : 'false' }}">
+                        {{ $settingsLabel }}
+                    </button>
+                @endif
+            @endforeach
+            @if($showAccessTab ?? false)
+                <a href="{{ route('dashboard.settings', ['tab' => 'access']) }}"
+                    class="{{ $settingsTabClass }} {{ $activeTab === 'access' ? $settingsTabOn : $settingsTabOff }}"
+                    @if($activeTab === 'access') aria-current="page" @endif>
+                    Access
+                </a>
+            @endif
+            @if($showClausesTab ?? false)
+                <a href="{{ route('dashboard.settings', ['tab' => 'clauses']) }}"
+                    class="{{ $settingsTabClass }} {{ $activeTab === 'clauses' ? $settingsTabOn : $settingsTabOff }}"
+                    @if($activeTab === 'clauses') aria-current="page" @endif>
+                    Contract clauses
+                </a>
+            @endif
         </div>
 
+        @if($activeTab === 'access')
+            @include('admin.dashboard.access.index', $accessData)
+        @elseif($activeTab === 'clauses')
+            @include('admin.dashboard.hr.clauses', $clauseData)
+        @else
         <div class="grid grid-cols-1 xl:grid-cols-[minmax(0,1fr)_320px] gap-6 items-start">
             <div class="min-w-0 space-y-6">
                 {{-- General --}}
-                <section data-tab-panel="general" role="tabpanel" @if($activeTab !== 'general') hidden @endif>
+                <section data-tab-panel="general" role="tabpanel" @if($activeTab !== 'general') hidden @endif class="space-y-6">
+                    @php $company = \App\Support\CompanyProfile::form(); @endphp
+                    <div class="bg-white rounded-xl shadow-sm border border-gray-200 p-6">
+                        <h2 class="text-lg font-semibold text-gray-900">Company profile</h2>
+                        <p class="mt-1 text-sm text-gray-600">Legal name, registration, contact details, and the people who sign. Letterheads, invoices, quotations, and contracts use these values.</p>
+
+                        <form method="POST" action="{{ route('dashboard.settings.update') }}" class="mt-6 grid grid-cols-1 md:grid-cols-2 gap-4">
+                            @csrf
+                            <input type="hidden" name="section" value="company">
+
+                            <div>
+                                <label for="company_name" class="block text-sm font-medium text-gray-900">Trading name</label>
+                                <input id="company_name" name="name" value="{{ old('name', $company['name']) }}" required maxlength="120" class="ki-input mt-1">
+                            </div>
+                            <div>
+                                <label for="legal_name" class="block text-sm font-medium text-gray-900">Legal name</label>
+                                <input id="legal_name" name="legal_name" value="{{ old('legal_name', $company['legal_name']) }}" required maxlength="180" class="ki-input mt-1">
+                            </div>
+                            <div>
+                                <label for="registration" class="block text-sm font-medium text-gray-900">Registration</label>
+                                <input id="registration" name="registration" value="{{ old('registration', $company['registration']) }}" required maxlength="40" class="ki-input mt-1">
+                            </div>
+                            <div>
+                                <label for="vat" class="block text-sm font-medium text-gray-900">VAT</label>
+                                <input id="vat" name="vat" value="{{ old('vat', $company['vat']) }}" required maxlength="40" class="ki-input mt-1">
+                            </div>
+                            <div>
+                                <label for="company_phone" class="block text-sm font-medium text-gray-900">Phone</label>
+                                <input id="company_phone" name="phone" value="{{ old('phone', $company['phone']) }}" required maxlength="40" class="ki-input mt-1">
+                            </div>
+                            <div>
+                                <label for="company_email" class="block text-sm font-medium text-gray-900">Email</label>
+                                <input id="company_email" type="email" name="email" value="{{ old('email', $company['email']) }}" required maxlength="180" class="ki-input mt-1">
+                            </div>
+                            <div class="md:col-span-2">
+                                <label for="company_website" class="block text-sm font-medium text-gray-900">Website</label>
+                                <input id="company_website" name="website" value="{{ old('website', $company['website']) }}" required maxlength="180" class="ki-input mt-1">
+                            </div>
+                            <div>
+                                <label for="header_address" class="block text-sm font-medium text-gray-900">Letterhead address</label>
+                                <p class="text-xs text-gray-500 mt-0.5">One line per line on the letterhead.</p>
+                                <textarea id="header_address" name="header_address" required maxlength="500" rows="4" class="ki-textarea mt-1">{{ old('header_address', $company['header_address']) }}</textarea>
+                            </div>
+                            <div>
+                                <label for="footer_address" class="block text-sm font-medium text-gray-900">Footer address</label>
+                                <textarea id="footer_address" name="footer_address" required maxlength="300" rows="4" class="ki-textarea mt-1">{{ old('footer_address', $company['footer_address']) }}</textarea>
+                            </div>
+                            <div>
+                                <label for="directors" class="block text-sm font-medium text-gray-900">Directors</label>
+                                <p class="text-xs text-gray-500 mt-0.5">One director per line.</p>
+                                <textarea id="directors" name="directors" required maxlength="500" rows="3" class="ki-textarea mt-1">{{ old('directors', $company['directors']) }}</textarea>
+                            </div>
+                            <div>
+                                <label for="signatory_name" class="block text-sm font-medium text-gray-900">Authorised signatory</label>
+                                <input id="signatory_name" name="signatory_name" value="{{ old('signatory_name', $company['signatory_name']) }}" required maxlength="180" class="ki-input mt-1">
+                                <label for="signatory_capacity" class="block text-sm font-medium text-gray-900 mt-3">Capacity</label>
+                                <input id="signatory_capacity" name="signatory_capacity" value="{{ old('signatory_capacity', $company['signatory_capacity']) }}" required maxlength="180" class="ki-input mt-1">
+                            </div>
+                            <div class="md:col-span-2">
+                                <button type="submit"
+                                    class="inline-flex items-center px-4 py-2 bg-kb-100 border border-transparent rounded-md font-semibold text-xs text-white uppercase tracking-widest hover:bg-kb-600 focus:outline-none focus:ring-2 focus:ring-kb-500 focus:ring-offset-2 transition ease-in-out duration-150">
+                                    Save company profile
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+
                     <div class="bg-white rounded-xl shadow-sm border border-gray-200 p-6">
                         <h2 class="text-lg font-semibold text-gray-900">Public website — floating buttons</h2>
                         <p class="mt-1 text-sm text-gray-600">Control the green WhatsApp pill and the blue “Ask me” assistant on pages that use the main site layout (not the admin dashboard).</p>
@@ -114,6 +204,114 @@
                                     Save
                                 </button>
                             </div>
+                        </form>
+                    </div>
+                </section>
+
+                {{-- Email --}}
+                <section data-tab-panel="email" role="tabpanel" @if($activeTab !== 'email') hidden @endif>
+                    @php
+                        $mailTone = $statusTone[$mailSetup['status']['state']] ?? $statusTone['missing'];
+                    @endphp
+                    <div class="bg-white rounded-xl shadow-sm border border-gray-200 p-6" id="settings-email">
+                        <div class="flex flex-wrap items-center gap-2">
+                            <h2 class="text-lg font-semibold text-gray-900">Outbound email</h2>
+                            <span class="inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium ring-1 ring-inset {{ $mailTone }}">
+                                {{ $mailSetup['status']['label'] }}
+                            </span>
+                        </div>
+                        <p class="mt-1 text-sm text-gray-600">Activation emails and other site mail leave through this SMTP account. The password stays in <code class="text-xs bg-gray-100 px-1 py-0.5 rounded">.env</code> and is never shown here.</p>
+                        @if(!empty($mailSetup['status']['detail']))
+                            <p class="mt-1 text-xs text-gray-500">{{ $mailSetup['status']['detail'] }}</p>
+                        @endif
+
+                        <dl class="mt-5 grid sm:grid-cols-2 gap-3 text-sm">
+                            <div>
+                                <dt class="font-medium text-gray-500">Mailer</dt>
+                                <dd class="text-gray-900 font-mono text-xs mt-0.5">{{ $mailSetup['mailer'] ?: '—' }}</dd>
+                            </div>
+                            <div>
+                                <dt class="font-medium text-gray-500">Host</dt>
+                                <dd class="text-gray-900 font-mono text-xs mt-0.5 break-all">{{ $mailSetup['host'] ?: '—' }}</dd>
+                            </div>
+                            <div>
+                                <dt class="font-medium text-gray-500">Port</dt>
+                                <dd class="text-gray-900 font-mono text-xs mt-0.5">{{ $mailSetup['port'] ?: '—' }}</dd>
+                            </div>
+                            <div>
+                                <dt class="font-medium text-gray-500">Encryption</dt>
+                                <dd class="text-gray-900 font-mono text-xs mt-0.5">{{ $mailSetup['encryption'] ?: '—' }}</dd>
+                            </div>
+                            <div>
+                                <dt class="font-medium text-gray-500">Username</dt>
+                                <dd class="text-gray-900 font-mono text-xs mt-0.5 break-all">{{ $mailSetup['username'] ?: '—' }}</dd>
+                            </div>
+                            <div>
+                                <dt class="font-medium text-gray-500">Password</dt>
+                                <dd class="text-gray-900 mt-0.5">{{ $mailSetup['password_set'] ? 'Set' : 'Not set' }}</dd>
+                            </div>
+                            <div>
+                                <dt class="font-medium text-gray-500">From</dt>
+                                <dd class="text-gray-900 font-mono text-xs mt-0.5 break-all">{{ $mailSetup['from_address'] ?: '—' }}</dd>
+                            </div>
+                            <div>
+                                <dt class="font-medium text-gray-500">From name</dt>
+                                <dd class="text-gray-900 mt-0.5">{{ $mailSetup['from_name'] ?: '—' }}</dd>
+                            </div>
+                            <div>
+                                <dt class="font-medium text-gray-500">IMAP host</dt>
+                                <dd class="text-gray-900 font-mono text-xs mt-0.5 break-all">{{ $mailSetup['imap_host'] ?: '—' }}</dd>
+                            </div>
+                            <div>
+                                <dt class="font-medium text-gray-500">IMAP port</dt>
+                                <dd class="text-gray-900 font-mono text-xs mt-0.5">{{ $mailSetup['imap_port'] ?: '—' }}</dd>
+                            </div>
+                            <div>
+                                <dt class="font-medium text-gray-500">IMAP encryption</dt>
+                                <dd class="text-gray-900 font-mono text-xs mt-0.5">{{ $mailSetup['imap_encryption'] ?: '—' }}</dd>
+                            </div>
+                            <div>
+                                <dt class="font-medium text-gray-500">IMAP username</dt>
+                                <dd class="text-gray-900 font-mono text-xs mt-0.5 break-all">{{ $mailSetup['imap_username'] ?: '—' }}</dd>
+                            </div>
+                        </dl>
+
+                        <div class="mt-5 rounded-lg border border-dashed border-gray-200 bg-gray-50 p-4">
+                            <p class="text-sm font-medium text-gray-900">How secrets are stored</p>
+                            <p class="mt-1 text-xs text-gray-600"><code class="bg-white px-1 rounded border">.env</code> holds the real value. It does not use <code class="bg-white px-1 rounded border">@{{IMAP_credentials}}</code>. That brace syntax is for page templates and would print the secret into the browser. To reuse another variable, write <code class="bg-white px-1 rounded border">${MAIL_USERNAME}</code>. If the password contains <code class="bg-white px-1 rounded border">#</code>, spaces, or quotes, wrap it in double quotes.</p>
+                            <pre class="mt-3 overflow-x-auto rounded bg-white border border-gray-200 p-3 text-xs font-mono text-gray-700">MAIL_MAILER=smtp
+MAIL_HOST=smtp.office365.com
+MAIL_PORT=587
+MAIL_ENCRYPTION=tls
+MAIL_USERNAME=info@kayiseit.com
+MAIL_PASSWORD="mailbox-or-app-password"
+MAIL_FROM_ADDRESS="${MAIL_USERNAME}"
+MAIL_FROM_NAME="${APP_NAME}"
+IMAP_HOST=outlook.office365.com
+IMAP_PORT=993
+IMAP_ENCRYPTION=ssl
+IMAP_USERNAME="${MAIL_USERNAME}"</pre>
+                            <ul class="mt-3 space-y-1 text-xs font-mono text-gray-700">
+                                @foreach($mailSetup['env_keys'] as $key)
+                                    <li>{{ $key }}</li>
+                                @endforeach
+                            </ul>
+                            <p class="mt-3 text-xs text-gray-600">Microsoft 365 outgoing mail is <code class="bg-white px-1 rounded border">smtp.office365.com</code> port <code class="bg-white px-1 rounded border">587</code> with STARTTLS. <code class="bg-white px-1 rounded border">smtp-mail.outlook.com</code> is for personal Outlook.com accounts. Incoming IMAP (<code class="bg-white px-1 rounded border">outlook.office365.com:993</code>) is for reading a mailbox; this site only sends. Microsoft’s listed sign-in method is OAuth2. A mailbox password works here only when Authenticated SMTP is enabled for <code class="bg-white px-1 rounded border">info@kayiseit.com</code>.</p>
+                            <p class="mt-2 text-xs text-gray-500">Restart <code class="bg-white px-1 rounded border">php artisan serve</code> after editing <code class="bg-white px-1 rounded border">.env</code>.</p>
+                        </div>
+
+                        <form method="POST" action="{{ route('dashboard.settings.mail.test') }}" class="mt-5 flex flex-col sm:flex-row sm:items-end gap-3">
+                            @csrf
+                            <div class="flex-1">
+                                <label for="mail_test_to" class="block text-sm font-medium text-gray-900">Send a test to</label>
+                                <input type="email" name="to" id="mail_test_to" required
+                                       value="{{ old('to', $user->email) }}"
+                                       class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-kb-500 focus:ring-kb-500 text-sm">
+                            </div>
+                            <button type="submit"
+                                class="inline-flex items-center px-4 py-2 bg-white border border-gray-300 rounded-md font-semibold text-xs text-gray-700 uppercase tracking-widest hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-kb-500 focus:ring-offset-2 transition">
+                                Send test email
+                            </button>
                         </form>
                     </div>
                 </section>
@@ -503,6 +701,9 @@
                     <h2 class="text-sm font-semibold text-gray-900 uppercase tracking-wide">Quick links</h2>
                     <ul class="mt-3 space-y-2 text-sm">
                         <li>
+                            <button type="button" class="text-kb-100 hover:underline" data-tab-jump="email" data-scroll-to="settings-email">Email setup</button>
+                        </li>
+                        <li>
                             <button type="button" class="text-kb-100 hover:underline" data-tab-jump="apis" data-scroll-to="api-kit">Kit Accounting</button>
                         </li>
                         <li>
@@ -518,6 +719,7 @@
                 </div>
             </aside>
         </div>
+        @endif
     </div>
 
     <script>

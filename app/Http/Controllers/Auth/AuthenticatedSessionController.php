@@ -43,6 +43,10 @@ class AuthenticatedSessionController extends Controller
 
         $user = Auth::user();
 
+        if ($user->mustCreatePassword()) {
+            return redirect()->route('password.setup');
+        }
+
         // Redirect students to student portal dashboard
         if ($user->hasRole('student')) {
             return redirect()->route('student.portal');
@@ -61,6 +65,10 @@ class AuthenticatedSessionController extends Controller
 
         $request->session()->regenerate();
 
+        if (Auth::user()->mustCreatePassword()) {
+            return redirect()->route('password.setup');
+        }
+
         return view('drone_application/drone_reg');
     }
     
@@ -69,6 +77,10 @@ class AuthenticatedSessionController extends Controller
         $request->authenticate();
 
         $request->session()->regenerate();
+
+        if (Auth::user()->mustCreatePassword()) {
+            return redirect()->route('password.setup');
+        }
 
         $programId = session('apply_program_id') ?: request('program');
 

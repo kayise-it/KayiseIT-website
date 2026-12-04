@@ -26,7 +26,7 @@
 
     <title>{{ $documentTitle }}</title>
     <meta name="description" content="{{ $resolvedPageTitle }} — Kayise IT admin dashboard.">
-    <link rel="icon" type="image/png" sizes="684x365" href="{{ asset('images/kayise_IT_logo_No_Background.png') }}">
+    <link rel="icon" type="{{ \App\Support\BrandKit::favicon()['type'] }}" href="{{ \App\Support\BrandKit::favicon()['href'] }}">
     <style>[x-cloak] { display: none !important; }</style>
 
     <!-- Tailwind CSS - Loaded first for admin panels -->
@@ -81,6 +81,7 @@
     <!-- SweetAlert2 -->
     <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
     @stack('styles')
+    @include('brand.fonts')
 </head>
 
 <body class="antialiased bg-gray-50">

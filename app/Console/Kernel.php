@@ -34,7 +34,10 @@ class Kernel extends ConsoleKernel
     protected function schedule(Schedule $schedule)
     {
         $schedule->command('lmis:sync-outbox')->everyMinute();
+        $schedule->command('social:dispatch-due')->everyMinute();
+        $schedule->command('social:refresh-tokens')->hourly();
         $schedule->command('announcements:archive-expired')->daily();
+        $schedule->command('contracts:process-deadlines')->everyFifteenMinutes()->withoutOverlapping();
     }
 
     /**

@@ -15,6 +15,7 @@ class Employee extends Model
 
     protected $fillable = [
         'user_id',
+        'approved_at',
         'manager_id',
         'sort_order',
         'first_name',
@@ -43,7 +44,33 @@ class Employee extends Model
         'proof_address_verifi_doc' => 'boolean',
         'bank_confi_verifi' => 'boolean',
         'sort_order' => 'integer',
+        'approved_at' => 'datetime',
     ];
+
+    protected static function booted(): void
+    {
+        // Records created outside the admin form stay listed.
+        // The admin form sets approved_at to null when someone other than
+        // the superadmin adds the person, so they stay off the list until approved.
+        static::creating(function (self $employee) {
+            if (! array_key_exists('approved_at', $employee->getAttributes())) {
+                $employee->approved_at = now();
+            }
+        });
+
+        // Every new staff member gets a draft contract, ready on the Contract tab.
+        static::created(function (self $employee) {
+            if (! config('contracts.auto_draft_on_create', true)) {
+                return;
+            }
+            try {
+                app(\App\Services\Hr\ContractWorkflow::class)
+                    ->createDefaultDraft($employee, auth()->user(), 'new employee added');
+            } catch (\Throwable $e) {
+                \Log::warning('Could not generate draft contract for employee '.$employee->id.': '.$e->getMessage());
+            }
+        });
+    }
 
     public function user(): BelongsTo
     {
@@ -63,6 +90,30 @@ class Employee extends Model
     public function reports(): HasMany
     {
         return $this->hasMany(self::class, 'manager_id')->orderBy('sort_order')->orderBy('first_name');
+    }
+
+    public function contracts(): HasMany
+    {
+        return $this->hasMany(EmployeeContract::class)->orderByDesc('id');
+    }
+
+    public function leaves(): HasMany
+    {
+        return $this->hasMany(EmployeeLeave::class)->orderByDesc('start_date');
+    }
+
+    /**
+     * Start of continuous service: the earliest accepted contract's effective date,
+     * otherwise the date the staff record was created.
+     */
+    public function serviceStartDate(): \Carbon\Carbon
+    {
+        $accepted = $this->contracts()
+            ->where('status', EmployeeContract::STATUS_ACCEPTED)
+            ->orderBy('effective_date')
+            ->value('effective_date');
+
+        return \Carbon\Carbon::parse($accepted ?: $this->created_at ?: now())->startOfDay();
     }
 
     public function getInitialsAttribute(): string

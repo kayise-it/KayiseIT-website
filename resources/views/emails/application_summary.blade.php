@@ -73,7 +73,7 @@
             <h2 class="my-4">Banking Details:</h2>
             <p><span class="span">Bank Name :</span>First National Bank (FNB)</p>
             <p><span class="span">Acc Number :</span>62764618959</p>
-            <p><span class="span">Acc Holder :</span>KAYISE IT (PTY)LTD</p>
+            <p><span class="span">Acc Holder :</span>{{ config('company.legal_name') }}</p>
             <p><span class="span">Branch :</span>250655</p>
             <p><span class="span">Reference :</span>{{ auth()->user()->name }}</p>
 

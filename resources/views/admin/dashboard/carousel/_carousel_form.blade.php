@@ -5,6 +5,15 @@
     $blogs = $blogs ?? collect();
     $selectedTemplate = old('template', $slides->template ?? \App\Support\SlideTemplates::CLASSIC);
     $selectedLink = old('link_type', $slides->link_type ?? 'services');
+    $selectedLifetime = old('lifetime', $isEdit
+        ? ($slides->ends_at ? 'timed' : 'evergreen')
+        : ($selectedTemplate === \App\Support\SlideTemplates::CAMPAIGN ? 'timed' : 'evergreen'));
+    $endsAtValue = old('ends_at', $slides->ends_at
+        ? $slides->ends_at->format('Y-m-d')
+        : now()->addDays(\App\Models\Carousel::TIMED_DEFAULT_DAYS)->format('Y-m-d'));
+    $reviewAtValue = old('review_at', $slides->review_at
+        ? $slides->review_at->format('Y-m-d')
+        : now()->addDays(\App\Models\Carousel::REVIEW_AFTER_DAYS)->format('Y-m-d'));
     $formAction = $isEdit
         ? route('admin.dashboard.carousel.update', $slides->id)
         : route('admin.dashboard.carousel.store');
@@ -20,6 +29,9 @@
         'support' => old('btmtxt', $slides->btmtxt ?? ''),
         'ctaLabel' => old('cta_label', $slides->cta_label ?? ''),
         'previewSrc' => $previewSrc,
+        'lifetime' => $selectedLifetime,
+        'endsAt' => $endsAtValue,
+        'reviewAt' => $reviewAtValue,
     ];
 @endphp
 
@@ -62,6 +74,16 @@
             support: @json($formDefaults['support']),
             ctaLabel: @json($formDefaults['ctaLabel']),
             previewSrc: @json($formDefaults['previewSrc']),
+            lifetime: @json($formDefaults['lifetime']),
+            endsAt: @json($formDefaults['endsAt']),
+            reviewAt: @json($formDefaults['reviewAt']),
+            lifetimeTouched: @json($isEdit || old('lifetime') !== null),
+            chooseTemplate(key) {
+                this.template = key;
+                if (key === 'campaign' && this.linkType === 'services') this.linkType = 'blog';
+                if (this.lifetimeTouched) return;
+                this.lifetime = key === 'campaign' ? 'timed' : 'evergreen';
+            },
             onFile(event) {
                 const file = event.target.files && event.target.files[0];
                 if (!file) return;
@@ -107,7 +129,7 @@
                     type="button"
                     role="radio"
                     :aria-checked="template === '{{ $key }}'"
-                    @click="template = '{{ $key }}'; if ('{{ $key }}' === 'campaign' && linkType === 'services') linkType = 'blog'"
+                    @click="chooseTemplate('{{ $key }}')"
                     class="slide-template-card text-left rounded-xl border-2 bg-white p-3 focus:outline-none focus:ring-2 focus:ring-kb-100 focus:ring-offset-2"
                     :class="template === '{{ $key }}' ? 'border-kb-100 shadow-md' : 'border-gray-200 hover:border-gray-300'"
                 >
@@ -277,6 +299,66 @@
                         >
                         <p class="mt-1 text-xs text-gray-500">Leave blank to use a sensible default for the destination you chose.</p>
                     </div>
+                </div>
+            </section>
+
+            <section class="rounded-xl border border-gray-200 bg-white p-6">
+                <h3 class="text-base font-semibold text-gray-900 mb-1">How long should this stay up?</h3>
+                <p class="text-sm text-gray-500 mb-5">If it would be untrue or unwelcome a year from now — a symposium, an intake, a dated campaign — give it an end date. It leaves the homepage that day and stays in this list. A services slide can stay; we will ask you to check it.</p>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 mb-4">
+                    <label class="cursor-pointer">
+                        <input type="radio" name="lifetime" value="evergreen" class="sr-only" x-model="lifetime" @change="lifetimeTouched = true">
+                        <span
+                            class="block rounded-lg border px-3 py-3 text-sm"
+                            :class="lifetime === 'evergreen' ? 'border-kb-100 bg-kb-50 text-kb-700' : 'border-gray-200 bg-white text-gray-600 hover:border-gray-300'"
+                        >
+                            <span class="block font-semibold">Long-lasting</span>
+                            <span class="block mt-0.5 text-xs font-normal opacity-80">Stays on the homepage. We ask you to check it.</span>
+                        </span>
+                    </label>
+                    <label class="cursor-pointer">
+                        <input type="radio" name="lifetime" value="timed" class="sr-only" x-model="lifetime" @change="lifetimeTouched = true">
+                        <span
+                            class="block rounded-lg border px-3 py-3 text-sm"
+                            :class="lifetime === 'timed' ? 'border-kb-100 bg-kb-50 text-kb-700' : 'border-gray-200 bg-white text-gray-600 hover:border-gray-300'"
+                        >
+                            <span class="block font-semibold">Until a date</span>
+                            <span class="block mt-0.5 text-xs font-normal opacity-80">Drops off the homepage after that day.</span>
+                        </span>
+                    </label>
+                </div>
+
+                <div x-show="lifetime === 'timed'" x-cloak>
+                    <label for="ends_at" class="block text-sm font-medium text-gray-700">Last day on the homepage</label>
+                    <input
+                        type="date"
+                        name="ends_at"
+                        id="ends_at"
+                        x-model="endsAt"
+                        value="{{ $endsAtValue }}"
+                        class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-kb-100 focus:ring-kb-100 sm:text-sm @error('ends_at') border-red-500 @enderror"
+                    >
+                    <p class="mt-1 text-xs text-gray-500">Starts at {{ \App\Models\Carousel::TIMED_DEFAULT_DAYS }} days from today. Change it if the event should come down sooner or stay up longer.</p>
+                    @error('ends_at')
+                        <p class="mt-1 text-sm text-red-600">{{ $message }}</p>
+                    @enderror
+                </div>
+
+                <div x-show="lifetime === 'evergreen'" x-cloak>
+                    <label for="review_at" class="block text-sm font-medium text-gray-700">Ask me to check it on</label>
+                    <input
+                        type="date"
+                        name="review_at"
+                        id="review_at"
+                        x-model="reviewAt"
+                        value="{{ $reviewAtValue }}"
+                        class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-kb-100 focus:ring-kb-100 sm:text-sm @error('review_at') border-red-500 @enderror"
+                    >
+                    <p class="mt-1 text-xs text-gray-500">It stays up either way. The dashboard flags it on this date so a person can confirm it is still true.</p>
+                    @error('review_at')
+                        <p class="mt-1 text-sm text-red-600">{{ $message }}</p>
+                    @enderror
                 </div>
             </section>
         </div>

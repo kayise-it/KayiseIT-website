@@ -320,8 +320,14 @@
         <input type="file" name="image" id="image"
                accept="image/jpeg,image/png,image/jpg,image/gif,image/webp,image/heic,image/heif"
                class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-green-500">
+        <p class="mt-1 text-xs text-gray-500">Resized in your browser first, then again on save as a safety net (max 1600px wide). HEIC files convert on the server only.</p>
         <div id="cover-preview" class="mt-3 hidden">
-            <img alt="Cover preview" class="w-full max-w-lg h-56 object-cover border border-gray-200">
+            <div class="relative inline-block">
+                <img alt="Cover preview" class="w-full max-w-lg h-56 object-cover border border-gray-200">
+                <button type="button" id="cover-remove" class="absolute top-2 right-2 px-2 py-1 bg-white/90 border border-gray-300 rounded text-xs text-red-700 shadow-sm">× Remove</button>
+            </div>
+            <p id="cover-name" class="mt-1 text-xs text-gray-500 break-all"></p>
+            <p id="cover-status" class="mt-1 text-xs text-gray-600"></p>
         </div>
         @error('image')
             <p class="mt-1 text-sm text-red-600">{{ $message }}</p>
@@ -345,6 +351,10 @@
             <input type="file" name="gallery_images[]" id="gallery_images" multiple
                    accept="image/jpeg,image/png,image/jpg,image/gif,image/webp,image/heic,image/heif"
                    class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-green-500">
+            <div class="mt-2 flex items-center gap-3 text-xs text-gray-500">
+                <span id="gallery-count"></span>
+                <button type="button" id="gallery-clear" class="hidden px-2 py-1 border border-gray-300 rounded text-red-700 bg-white">Remove all selected</button>
+            </div>
             <div id="gallery-preview" class="mt-3 grid grid-cols-2 md:grid-cols-4 gap-3"></div>
             @error('gallery_images.*')
                 <p class="mt-1 text-sm text-red-600">{{ $message }}</p>
@@ -468,30 +478,264 @@
         container.appendChild(newItem);
         resultItemCount++;
     }
-    const coverInput = document.getElementById('image');
-    if (coverInput) {
-        coverInput.addEventListener('change', function () {
-            const preview = document.getElementById('cover-preview');
-            const img = preview.querySelector('img');
-            if (this.files && this.files[0]) {
-                img.src = URL.createObjectURL(this.files[0]);
-                preview.classList.remove('hidden');
+    // --- Client-side resize (first pass) + server safety net (second pass) ---
+    // Mirrors config/image_downsizer.php: max 1600px wide, quality 82.
+    // HEIC cannot be decoded in-browser and animated GIF would be flattened by
+    // <canvas>, so both skip the client pass and keep the original for the server.
+    // On ANY client error the broken resized temp is discarded and the ORIGINAL
+    // is kept — the server re-validates and re-encodes regardless.
+    const CLIENT_MAX_WIDTH = 1600;
+    const CLIENT_QUALITY = 0.82;
+
+    function clientSupportsWebp() {
+        try {
+            return document.createElement('canvas').toDataURL('image/webp').indexOf('data:image/webp') === 0;
+        } catch (e) { return false; }
+    }
+    const CLIENT_OUTPUT_TYPE = clientSupportsWebp() ? 'image/webp' : 'image/jpeg';
+    const CLIENT_OUTPUT_EXT = CLIENT_OUTPUT_TYPE === 'image/webp' ? 'webp' : 'jpg';
+
+    function isHeicFile(file) {
+        return /\.(heic|heif)$/i.test(file.name) || file.type === 'image/heic' || file.type === 'image/heif';
+    }
+    function isGifFile(file) {
+        return /\.gif$/i.test(file.name) || file.type === 'image/gif';
+    }
+    function fmtBytes(n) {
+        if (n < 1024 * 1024) return Math.round(n / 1024) + ' KB';
+        return (n / 1048576).toFixed(2) + ' MB';
+    }
+    function canvasToBlob(canvas, type, quality) {
+        return new Promise(function (resolve) { canvas.toBlob(resolve, type, quality); });
+    }
+    function decodeBitmap(file) {
+        // Preferred: createImageBitmap (EXIF-aware where supported).
+        if (window.createImageBitmap) {
+            return createImageBitmap(file, { imageOrientation: 'from-image' }).catch(function () {
+                return createImageBitmap(file);
+            });
+        }
+        return new Promise(function (resolve, reject) {
+            const url = URL.createObjectURL(file);
+            const img = new Image();
+            img.onload = function () { URL.revokeObjectURL(url); resolve(img); };
+            img.onerror = function () { URL.revokeObjectURL(url); reject(new Error('decode failed')); };
+            img.src = url;
+        });
+    }
+    async function clientResizeFile(file) {
+        // Returns { file, note }. file is the resized file, or the original fallback.
+        if (isHeicFile(file)) return { file: file, note: 'HEIC — server will convert' };
+        if (isGifFile(file)) return { file: file, note: 'GIF kept — server handles' };
+        try {
+            const bitmap = await decodeBitmap(file);
+            const srcW = bitmap.width, srcH = bitmap.height;
+            if (!srcW || !srcH) throw new Error('unreadable dimensions');
+            const scale = srcW > CLIENT_MAX_WIDTH ? CLIENT_MAX_WIDTH / srcW : 1;
+            const canvas = document.createElement('canvas');
+            canvas.width = Math.max(1, Math.round(srcW * scale));
+            canvas.height = Math.max(1, Math.round(srcH * scale));
+            const ctx = canvas.getContext('2d');
+            if (!ctx) throw new Error('no canvas context');
+            if (CLIENT_OUTPUT_TYPE === 'image/jpeg') { ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, canvas.width, canvas.height); }
+            ctx.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+            if (bitmap.close) bitmap.close();
+            const blob = await canvasToBlob(canvas, CLIENT_OUTPUT_TYPE, CLIENT_QUALITY);
+            if (!blob) throw new Error('encode failed');
+            const base = file.name.replace(/\.[^.]+$/, '') || 'image';
+            const resized = new File([blob], base + '.' + CLIENT_OUTPUT_EXT, { type: CLIENT_OUTPUT_TYPE, lastModified: Date.now() });
+            return { file: resized, note: fmtBytes(file.size) + ' → ' + fmtBytes(resized.size) };
+        } catch (e) {
+            // Delete the broken attempt; keep the original for the server.
+            return { file: file, note: 'Resize failed — original kept' };
+        }
+    }
+
+    // Block submit while any client resize is still running.
+    const uploadForm = (document.getElementById('gallery_images') || document.getElementById('image') || {}).form || null;
+    let pendingResizes = 0;
+    let submitAfterReady = false;
+    function trackResize(promise) {
+        pendingResizes++;
+        promise.finally(function () {
+            pendingResizes--;
+            if (pendingResizes === 0 && submitAfterReady && uploadForm) {
+                submitAfterReady = false;
+                uploadForm.submit();
             }
         });
     }
-    const galleryInput = document.getElementById('gallery_images');
-    if (galleryInput) {
-        galleryInput.addEventListener('change', function () {
-            const holder = document.getElementById('gallery-preview');
-            holder.innerHTML = '';
-            Array.from(this.files || []).forEach(function (file) {
-                const img = document.createElement('img');
-                img.src = URL.createObjectURL(file);
-                img.alt = file.name;
-                img.className = 'w-full h-32 object-cover border border-gray-200';
-                holder.appendChild(img);
-            });
+    if (uploadForm) {
+        uploadForm.addEventListener('submit', function (e) {
+            if (pendingResizes > 0) {
+                e.preventDefault();
+                submitAfterReady = true;
+                const n = document.getElementById('gallery-count');
+                if (n) n.textContent = 'Resizing in your browser… finishing ' + pendingResizes + ' image(s), then uploading (one moment).';
+                const cs = document.getElementById('cover-status');
+                if (cs) cs.textContent = 'Resizing in your browser… one moment.';
+            }
         });
+    }
+
+    const coverInput = document.getElementById('image');
+    if (coverInput) {
+        const coverPreview = document.getElementById('cover-preview');
+        const coverImg = coverPreview ? coverPreview.querySelector('img') : null;
+        const coverName = document.getElementById('cover-name');
+        const coverStatus = document.getElementById('cover-status');
+        const coverRemove = document.getElementById('cover-remove');
+        coverInput.addEventListener('change', function () {
+            if (this.files && this.files[0] && coverPreview && coverImg) {
+                const raw = this.files[0];
+                coverImg.src = URL.createObjectURL(raw);
+                if (coverName) coverName.textContent = raw.name;
+                if (coverStatus) coverStatus.textContent = 'Resizing in your browser…';
+                coverPreview.classList.remove('hidden');
+                trackResize(clientResizeFile(raw).then(function (result) {
+                    // Swap the input to the resized file; server re-encodes anyway.
+                    const dt = new DataTransfer();
+                    dt.items.add(result.file);
+                    coverInput.files = dt.files;
+                    if (coverImg) coverImg.src = URL.createObjectURL(result.file);
+                    if (coverName) coverName.textContent = result.file.name;
+                    if (coverStatus) coverStatus.textContent = result.note + ' • server will resize again on save';
+                }));
+            } else if (coverPreview) {
+                coverPreview.classList.add('hidden');
+            }
+        });
+        if (coverRemove) {
+            coverRemove.addEventListener('click', function () {
+                coverInput.value = '';
+                if (coverPreview) coverPreview.classList.add('hidden');
+                if (coverImg) coverImg.removeAttribute('src');
+                if (coverStatus) coverStatus.textContent = '';
+            });
+        }
+    }
+    const galleryInput = document.getElementById('gallery_images');
+    const galleryHolder = document.getElementById('gallery-preview');
+    const galleryCount = document.getElementById('gallery-count');
+    const galleryClear = document.getElementById('gallery-clear');
+    if (galleryInput && galleryHolder) {
+        const galleryItems = []; // { raw, ready, note, statusEl }
+        const galleryTransfer = new DataTransfer();
+
+        function syncGalleryInput() {
+            const next = new DataTransfer();
+            galleryItems.forEach(function (item) { next.items.add(item.ready || item.raw); });
+            galleryTransfer.items.clear();
+            Array.from(next.files).forEach(function (f) { galleryTransfer.items.add(f); });
+            galleryInput.files = next.files;
+        }
+
+        function renderGallery() {
+            galleryHolder.innerHTML = '';
+            galleryItems.forEach(function (item, idx) {
+                const current = item.ready || item.raw;
+                const card = document.createElement('div');
+                card.className = 'relative';
+                if (isHeicFile(current)) {
+                    const placeholder = document.createElement('div');
+                    placeholder.className = 'w-full h-32 border border-gray-200 bg-gray-50 flex flex-col items-center justify-center text-center px-2';
+                    const label = document.createElement('span');
+                    label.className = 'text-xs font-medium text-gray-600 break-all';
+                    label.textContent = current.name;
+                    const sub = document.createElement('span');
+                    sub.className = 'text-[11px] text-gray-400 mt-1';
+                    sub.textContent = 'HEIC — will convert on save';
+                    placeholder.appendChild(label);
+                    placeholder.appendChild(sub);
+                    card.appendChild(placeholder);
+                } else {
+                    const img = document.createElement('img');
+                    img.src = URL.createObjectURL(current);
+                    img.alt = current.name;
+                    img.title = current.name;
+                    img.className = 'w-full h-32 object-cover border border-gray-200';
+                    img.onerror = function () {
+                        const placeholder = document.createElement('div');
+                        placeholder.className = 'w-full h-32 border border-gray-200 bg-gray-50 flex items-center justify-center text-center px-2';
+                        const label = document.createElement('span');
+                        label.className = 'text-xs text-gray-600 break-all';
+                        label.textContent = current.name;
+                        placeholder.appendChild(label);
+                        card.replaceChild(placeholder, img);
+                    };
+                    card.appendChild(img);
+                }
+                const status = document.createElement('p');
+                status.className = 'mt-1 text-[11px] text-gray-500 break-all';
+                status.textContent = item.note || ('Resizing ' + fmtBytes(item.raw.size) + ' in browser…');
+                item.statusEl = status;
+                card.appendChild(status);
+                const removeBtn = document.createElement('button');
+                removeBtn.type = 'button';
+                removeBtn.className = 'mt-1 px-2 py-1 border border-gray-300 rounded text-xs text-red-700 bg-white w-full';
+                removeBtn.textContent = '× Remove';
+                removeBtn.setAttribute('aria-label', 'Remove ' + current.name);
+                removeBtn.addEventListener('click', function () {
+                    galleryItems.splice(idx, 1);
+                    syncGalleryInput();
+                    renderGallery();
+                });
+                card.appendChild(removeBtn);
+                galleryHolder.appendChild(card);
+            });
+            if (galleryCount) {
+                const busy = galleryItems.some(function (i) { return !i.ready && !i.done && !isHeicFile(i.raw) && !isGifFile(i.raw); });
+                if (galleryItems.length) {
+                    galleryCount.textContent = busy
+                        ? ('Resizing ' + galleryItems.length + ' in your browser… (then server resizes again on save)')
+                        : (galleryItems.length + ' selected — click Remove on any photo to unselect it before saving. Picking more adds to this list.');
+                } else {
+                    galleryCount.textContent = '';
+                }
+            }
+            if (galleryClear) {
+                galleryClear.classList.toggle('hidden', galleryItems.length === 0);
+            }
+        }
+
+        galleryInput.addEventListener('change', function () {
+            const seen = new Set(galleryItems.map(function (i) { return i.raw.name + '|' + i.raw.size + '|' + i.raw.lastModified; }));
+            Array.from(this.files || []).forEach(function (file) {
+                const key = file.name + '|' + file.size + '|' + file.lastModified;
+                if (!seen.has(key)) {
+                    galleryItems.push({ raw: file, ready: null, note: '', done: false });
+                    seen.add(key);
+                }
+            });
+            syncGalleryInput();
+            renderGallery();
+            // Sequential queue so 30 large photos don't spike browser memory.
+            (async function () {
+                for (const item of galleryItems) {
+                    if (item.done || item.ready) continue;
+                    item.note = 'Resizing ' + fmtBytes(item.raw.size) + ' in browser…';
+                    if (item.statusEl) item.statusEl.textContent = item.note;
+                    const job = clientResizeFile(item.raw).then(function (result) {
+                        item.ready = result.file;
+                        item.note = result.note;
+                        item.done = true;
+                        syncGalleryInput();
+                        renderGallery();
+                    });
+                    trackResize(job);
+                    await job;
+                }
+            })();
+        });
+
+        if (galleryClear) {
+            galleryClear.addEventListener('click', function () {
+                galleryItems.length = 0;
+                syncGalleryInput();
+                galleryInput.value = '';
+                renderGallery();
+            });
+        }
     }
 </script>
 <style>[x-cloak]{display:none!important}</style>

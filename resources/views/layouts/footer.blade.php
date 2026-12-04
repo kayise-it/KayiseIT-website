@@ -8,21 +8,21 @@
         <div class="container mx-auto px-4 max-w-6xl py-6">
             <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 sm:gap-8">
                 <div class="flex flex-wrap items-center justify-center sm:justify-start gap-6 sm:gap-10">
-                    <a href="mailto:info@kayiseit.com" class="flex items-center gap-3 text-slate-300 hover:text-white transition-colors text-sm">
+                    <a href="mailto:{{ $company['email'] }}" class="flex items-center gap-3 text-slate-300 hover:text-white transition-colors text-sm">
                         <span class="flex-shrink-0 w-9 h-9 rounded border border-slate-600 flex items-center justify-center">
                             <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24">
                                 <path stroke-linecap="round" stroke-linejoin="round" d="M21.75 6.75v10.5a2.25 2.25 0 01-2.25 2.25h-15a2.25 2.25 0 01-2.25-2.25V6.75m19.5 0A2.25 2.25 0 0019.5 4.5h-15a2.25 2.25 0 00-2.25 2.25m19.5 0v.243a2.25 2.25 0 01-1.07 1.916l-7.5 4.615a2.25 2.25 0 01-2.36 0L3.32 8.91a2.25 2.25 0 01-1.07-1.916V6.75"/>
                             </svg>
                         </span>
-                        <span>info@kayiseit.com</span>
+                        <span>{{ $company['email'] }}</span>
                     </a>
-                    <a href="tel:+27693907862" class="flex items-center gap-3 text-slate-300 hover:text-white transition-colors text-sm">
+                    <a href="{{ \App\Support\CompanyProfile::phoneHref() }}" class="flex items-center gap-3 text-slate-300 hover:text-white transition-colors text-sm">
                         <span class="flex-shrink-0 w-9 h-9 rounded border border-slate-600 flex items-center justify-center">
                             <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24">
                                 <path stroke-linecap="round" stroke-linejoin="round" d="M2.25 6.75c0 8.284 6.716 15 15 15h2.25a2.25 2.25 0 002.25-2.25v-1.372c0-.516-.351-.966-.852-1.091l-4.423-1.106c-.44-.11-.902.055-1.173.417l-.97 1.293c-.282.376-.769.542-1.21.38a11.285 11.285 0 01-6.244-6.244c-.162-.441.004-.928.38-1.21l1.293-.97c.363-.271.527-.734.417-1.173L18.3 2.922a1.064 1.064 0 00-1.091-.852H4.5A2.25 2.25 0 002.25 4.5v2.25z"/>
                             </svg>
                         </span>
-                        <span>+27 69 390 7862</span>
+                        <span>{{ $company['phone'] }}</span>
                     </a>
                     <a href="https://maps.app.goo.gl/PANTYMHfVkWBoKSp7" target="_blank" rel="noopener" class="flex items-center gap-3 text-slate-300 hover:text-white transition-colors text-sm max-w-xs">
                         <span class="flex-shrink-0 w-9 h-9 rounded border border-slate-600 flex items-center justify-center">
@@ -31,7 +31,7 @@
                                 <path stroke-linecap="round" stroke-linejoin="round" d="M19.5 10.5c0 7.142-7.5 11.25-7.5 11.25S4.5 17.642 4.5 10.5a7.5 7.5 0 1115 0z"/>
                             </svg>
                         </span>
-                        <span>Office 2, 2nd Floor, 39b Brown St, Nelbro Building, Nelspruit, 1201</span>
+                        <span>{{ $company['address'] }}</span>
                     </a>
                 </div>
             </div>
@@ -43,7 +43,8 @@
         <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8 lg:gap-10">
             {{-- Company --}}
             <div class="lg:col-span-1">
-                <img src="{{ asset('images/logo.svg') }}" alt="KAYISE IT" class="h-10 w-auto mb-4 brightness-0 invert">
+                @php $footerLogo = \App\Support\BrandKit::onDarkLogo(); @endphp
+                <img src="{{ $footerLogo['url'] }}" alt="{{ $company['name'] }}" class="h-10 w-auto mb-4 {{ $footerLogo['invert'] ? 'brightness-0 invert' : '' }}">
                 <p class="text-slate-400 text-sm leading-relaxed max-w-xs">
                     Specialized IT solutions for digital transformation. Enterprise technology services to accelerate your business.
                 </p>
@@ -93,7 +94,7 @@
         <div class="border-t border-slate-700/80 pt-6 mt-8">
             <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
                 <p class="text-slate-500 text-sm">
-                    &copy; {{ date('Y') }} KAYISE IT. All rights reserved.
+                    &copy; {{ date('Y') }} {{ $company['name'] }}. All rights reserved.
                 </p>
                 <div class="flex flex-wrap items-center gap-x-3 gap-y-2 text-sm">
                     <a href="{{ route('privacy') }}" class="text-slate-500 hover:text-slate-300 transition-colors">Privacy</a>

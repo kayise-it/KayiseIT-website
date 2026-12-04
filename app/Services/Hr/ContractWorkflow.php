@@ -1,0 +1,291 @@
+<?php
+
+namespace App\Services\Hr;
+
+use App\Mail\HrNotificationMail;
+use App\Models\EmployeeContract;
+use App\Models\HrAuditLog;
+use App\Models\User;
+use App\Services\Documents\OfficialPdf;
+use Illuminate\Support\Str;
+
+class ContractWorkflow
+{
+    public function __construct(
+        protected ContractBuilder $builder,
+        protected HrMailer $mailer,
+        protected ContractSignature $signatures,
+    ) {}
+
+    public function audit(EmployeeContract $c, string $event, string $description, $actor = null, array $meta = []): void
+    {
+        HrAuditLog::record($c, (int) $c->employee_id, $event, $description, $actor, $meta);
+    }
+
+    /**
+     * Company approval: freezes the text, fingerprints it, opens the 72-hour window
+     * and emails the review link to the staff member.
+     */
+    public function approveAndSend(EmployeeContract $c, User $approver): array
+    {
+        if (! in_array($c->status, [EmployeeContract::STATUS_DRAFT], true)) {
+            throw new \RuntimeException('Only a draft can be approved and sent.');
+        }
+        if ($missing = $c->missingForApproval()) {
+            throw new \RuntimeException('Add the '.implode(' and ', $missing).' to '.$c->reference.' before approving it.');
+        }
+
+        $token = Str::random(64);
+        $hours = (int) config('contracts.response_window_hours', 72);
+
+        $c->forceFill([
+            'approved_by' => $approver->id,
+            'approved_by_name' => $approver->name ?? $approver->email,
+            'approved_at' => now(),
+        ]);
+        $c->body_html = $this->builder->render($c);
+        $c->content_hash = hash('sha256', $c->body_html);
+        $c->forceFill([
+            'status' => EmployeeContract::STATUS_SENT,
+            'token_hash' => hash('sha256', $token),
+            'sent_at' => now(),
+            'expires_at' => now()->addHours($hours),
+            'reminded_at' => null,
+        ])->save();
+
+        $this->audit($c, 'approved', 'Contract approved and issued by '.$c->approved_by_name.'.', $approver, ['content_hash' => $c->content_hash]);
+
+        $result = $this->mailer->toEmployee($c->employee, new HrNotificationMail(
+            'Your '.config('company.name').' employment contract – please respond within '.$hours.' hours',
+            'contract_offer',
+            ['contract' => $c, 'employee' => $c->employee, 'url' => route('contracts.review', $token), 'hours' => $hours],
+        ));
+        $c->forceFill(['sent_to' => $result['to']])->save();
+        $this->auditMail($c, 'offer', $result, $approver);
+
+        return $result + ['url' => route('contracts.review', $token)];
+    }
+
+    /**
+     * Draft contract for a newly added employee, using the job title's schedule
+     * and standard terms. Salary is left blank so it must be set before approval.
+     */
+    public function createDefaultDraft(\App\Models\Employee $employee, ?User $by = null, string $source = 'new employee'): EmployeeContract
+    {
+        $employee->loadMissing('assignedTitle', 'manager');
+        $titleName = $employee->assignedTitle?->name ?: ($employee->job_title ?: 'Staff member');
+        $isIntern = str_contains(strtolower($titleName), 'intern');
+        $start = now()->addMonthNoOverflow()->startOfMonth();
+        $manager = $employee->manager;
+
+        $contract = $employee->contracts()->create([
+            'job_title_id' => $employee->job_title_id,
+            'job_title_name' => $titleName,
+            'reference' => EmployeeContract::nextReference(),
+            'contract_type' => $isIntern ? 'internship' : 'fixed_term',
+            'effective_date' => $start,
+            'end_date' => $start->copy()->addMonths(12)->subDay(),
+            'probation_months' => $isIntern ? 1 : 3,
+            'monthly_salary' => null,
+            'hours_per_week' => 40,
+            'work_hours' => 'Monday to Friday, 08:00 to 17:00, with an unpaid meal interval of one hour',
+            'work_location' => "the Company's offices in ".config('contracts.company.city'),
+            'reports_to' => $manager ? 'the '.($manager->job_title ?: 'line manager').' ('.$manager->full_name.')' : 'the CEO',
+            'annual_leave_days' => 15,
+            'status' => EmployeeContract::STATUS_DRAFT,
+            'created_by' => $by?->id,
+        ]);
+        $this->audit($contract, 'created', 'Draft '.$contract->reference.' generated automatically ('.$source.').', $by ?? 'system');
+
+        return $contract;
+    }
+
+    public function findByToken(string $token): ?EmployeeContract
+    {
+        return EmployeeContract::with('employee')->where('token_hash', hash('sha256', $token))->first();
+    }
+
+    public function markViewed(EmployeeContract $c): void
+    {
+        if ($c->status !== EmployeeContract::STATUS_SENT) {
+            return;
+        }
+        $first = ! $c->viewed_at;
+        if ($first) {
+            $c->forceFill(['viewed_at' => now()])->save();
+        }
+        $this->audit($c, 'viewed', $first ? 'Employee opened the contract for the first time.' : 'Employee opened the contract again.', 'employee');
+    }
+
+    public function accept(EmployeeContract $c, string $signedName, string $ip, ?string $userAgent, string $signToken): array
+    {
+        $this->assertOpen($c);
+        $path = $this->signatures->take($c, $signToken);
+
+        $c->forceFill([
+            'status' => EmployeeContract::STATUS_ACCEPTED,
+            'responded_at' => now(),
+            'signed_name' => $signedName,
+            'signed_ip' => $ip,
+            'signed_user_agent' => mb_substr((string) $userAgent, 0, 500),
+            'signature_path' => $path,
+        ]);
+        // Only the employee signature block changes; content_hash stays the
+        // fingerprint of the text the employee was shown and accepted.
+        $c->body_html = $this->builder->withEmployeeSignature($c->body_html ?: $this->builder->render($c), $c);
+        $c->token_hash = null;
+        $c->save();
+
+        $this->audit($c, 'accepted', 'Employee digitally accepted the contract as "'.$signedName.'" with a handwritten signature.', 'employee', [
+            'issued_hash' => $c->content_hash,
+            'signed_copy_hash' => hash('sha256', $c->body_html),
+            'signature' => true,
+        ]);
+
+        // Previous accepted contracts for this employee are superseded.
+        EmployeeContract::where('employee_id', $c->employee_id)
+            ->where('id', '!=', $c->id)
+            ->whereIn('status', [EmployeeContract::STATUS_SENT, EmployeeContract::STATUS_DRAFT])
+            ->get()
+            ->each(function (EmployeeContract $other) use ($c) {
+                $this->signatures->discardPending($other);
+                $other->forceFill(['status' => EmployeeContract::STATUS_CANCELLED, 'token_hash' => null])->save();
+                $this->audit($other, 'cancelled', 'Cancelled automatically: '.$c->reference.' was accepted.');
+            });
+
+        $result = $this->mailer->toEmployee($c->employee, new HrNotificationMail(
+            'Confirmation: you accepted employment contract '.$c->reference,
+            'contract_accepted',
+            ['contract' => $c, 'employee' => $c->employee],
+            $this->pdf($c),
+            $c->reference.'.pdf',
+        ));
+        $this->auditMail($c, 'acceptance confirmation', $result);
+
+        return $result;
+    }
+
+    public function decline(EmployeeContract $c, ?string $reason): array
+    {
+        $this->assertOpen($c);
+
+        $this->signatures->discardPending($c);
+        $c->forceFill([
+            'status' => EmployeeContract::STATUS_DECLINED,
+            'responded_at' => now(),
+            'decline_reason' => $reason,
+            'token_hash' => null,
+        ])->save();
+        $this->audit($c, 'declined', 'Employee declined the contract.'.($reason ? ' Reason: '.$reason : ''), 'employee');
+
+        $result = $this->mailer->toEmployee($c->employee, new HrNotificationMail(
+            'Confirmation: you declined employment contract '.$c->reference,
+            'contract_declined',
+            ['contract' => $c, 'employee' => $c->employee],
+        ));
+        $this->auditMail($c, 'decline confirmation', $result);
+
+        return $result;
+    }
+
+    public function cancel(EmployeeContract $c, User $user): void
+    {
+        if (! in_array($c->status, [EmployeeContract::STATUS_DRAFT, EmployeeContract::STATUS_SENT], true)) {
+            throw new \RuntimeException('Only a draft or an unanswered contract can be cancelled.');
+        }
+        $this->signatures->discardPending($c);
+        $c->forceFill(['status' => EmployeeContract::STATUS_CANCELLED, 'token_hash' => null])->save();
+        $this->audit($c, 'cancelled', 'Contract cancelled by '.($user->name ?? $user->email).'.', $user);
+    }
+
+    /**
+     * Runs from the scheduler: reminders inside the last window, then lapse.
+     *
+     * @return array{reminded: int, lapsed: int}
+     */
+    public function processDeadlines(): array
+    {
+        $reminded = 0;
+        $lapsed = 0;
+        $reminderHours = (int) config('contracts.reminder_hours_before_expiry', 24);
+
+        EmployeeContract::with('employee')
+            ->where('status', EmployeeContract::STATUS_SENT)
+            ->where('expires_at', '<=', now())
+            ->get()
+            ->each(function (EmployeeContract $c) use (&$lapsed) {
+                $this->lapse($c);
+                $lapsed++;
+            });
+
+        EmployeeContract::with('employee')
+            ->where('status', EmployeeContract::STATUS_SENT)
+            ->whereNull('reminded_at')
+            ->where('expires_at', '>', now())
+            ->where('expires_at', '<=', now()->addHours($reminderHours))
+            ->get()
+            ->each(function (EmployeeContract $c) use (&$reminded) {
+                $this->remind($c);
+                $reminded++;
+            });
+
+        return compact('reminded', 'lapsed');
+    }
+
+    public function remind(EmployeeContract $c): void
+    {
+        // A fresh token is needed because only its hash is stored.
+        $token = Str::random(64);
+        $c->forceFill(['token_hash' => hash('sha256', $token), 'reminded_at' => now()])->save();
+
+        $result = $this->mailer->toEmployee($c->employee, new HrNotificationMail(
+            'Reminder: your '.config('company.name').' contract offer closes '.$c->expires_at->timezone(config('app.timezone'))->format('j M \a\t H:i'),
+            'contract_reminder',
+            ['contract' => $c, 'employee' => $c->employee, 'url' => route('contracts.review', $token)],
+        ));
+        $this->audit($c, 'reminder', 'Reminder sent; the offer closes '.$c->expires_at->timezone(config('app.timezone'))->format('j M Y H:i').'.');
+        $this->auditMail($c, 'reminder', $result);
+    }
+
+    public function lapse(EmployeeContract $c): void
+    {
+        $hours = (int) config('contracts.response_window_hours', 72);
+        $this->signatures->discardPending($c);
+        $c->forceFill(['status' => EmployeeContract::STATUS_NOT_INTERESTED, 'token_hash' => null])->save();
+        $this->audit($c, 'lapsed', 'No response within '.$hours.' hours; employee recorded as not interested.');
+
+        $result = $this->mailer->toEmployee($c->employee, new HrNotificationMail(
+            'Your '.config('company.name').' contract offer '.$c->reference.' has lapsed',
+            'contract_lapsed',
+            ['contract' => $c, 'employee' => $c->employee, 'hours' => $hours],
+        ));
+        $this->auditMail($c, 'lapse notice', $result);
+    }
+
+    public function pdf(EmployeeContract $c): string
+    {
+        $html = $c->body_html ?: $this->builder->render($c);
+
+        return OfficialPdf::make('admin.dashboard.hr.contract_pdf', ['contract' => $c, 'html' => $html])->output();
+    }
+
+    protected function assertOpen(EmployeeContract $c): void
+    {
+        if ($c->status !== EmployeeContract::STATUS_SENT) {
+            throw new \RuntimeException('This contract is no longer open for a response.');
+        }
+        if ($c->expires_at && $c->expires_at->isPast()) {
+            $this->lapse($c);
+            throw new \RuntimeException('The response period for this contract has ended.');
+        }
+    }
+
+    protected function auditMail(EmployeeContract $c, string $what, array $result, $actor = null): void
+    {
+        if ($result['ok']) {
+            $this->audit($c, 'email_sent', ucfirst($what).' email sent to '.$result['to'].($result['cc'] ? ' (copy to '.$result['cc'].')' : '').'.', $actor ?? 'system');
+        } else {
+            $this->audit($c, 'email_failed', ucfirst($what).' email failed'.($result['to'] ? ' to '.$result['to'] : '').': '.$result['error'], $actor ?? 'system');
+        }
+    }
+}

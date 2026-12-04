@@ -52,7 +52,7 @@
         <h1>Be right back</h1>
         <p>We’re updating something on our side. Please try again in a few minutes.</p>
         <p class="hint">
-            Need help? Email <a href="mailto:info@kayiseit.com">info@kayiseit.com</a>
+            Need help? Email <a href="mailto:{{ config('company.email') }}">{{ config('company.email') }}</a>
             or <a href="{{ url('/') }}">return to the home page</a>.
         </p>
     </main>

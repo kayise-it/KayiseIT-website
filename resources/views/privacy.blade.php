@@ -171,12 +171,12 @@
                 <section>
                     <h2 class="text-xl font-bold text-slate-900 mb-3">10. Information Officer and contact details</h2>
                     <div class="text-slate-700 leading-relaxed space-y-1">
-                        <p><span class="font-semibold">Information Officer:</span> Thando Hlophe</p>
-                        <p><span class="font-semibold">Company:</span> KAYISE IT (Pty) Ltd (Reg. No. 2015/184122/07)</p>
-                        <p><span class="font-semibold">VAT:</span> 4450296860</p>
-                        <p><span class="font-semibold">Address:</span> Suite 2, Nelbro Building, 39B Brown Street, Mbombela, 1201, South Africa</p>
-                        <p><span class="font-semibold">Email:</span> <a href="mailto:info@kayiseit.co.za" class="text-blue-600 hover:underline">info@kayiseit.co.za</a></p>
-                        <p><span class="font-semibold">Telephone:</span> <a href="tel:+27693907862" class="text-blue-600 hover:underline">+27 69 390 7862</a></p>
+                        <p><span class="font-semibold">Information Officer:</span> {{ implode(', ', (array) $company['directors']) }}</p>
+                        <p><span class="font-semibold">Company:</span> {{ $company['legal_name'] }} (Reg. No. {{ $company['registration'] }})</p>
+                        <p><span class="font-semibold">VAT:</span> {{ $company['vat'] }}</p>
+                        <p><span class="font-semibold">Address:</span> {{ $company['address'] }}</p>
+                        <p><span class="font-semibold">Email:</span> <a href="mailto:{{ $company['email'] }}" class="text-blue-600 hover:underline">{{ $company['email'] }}</a></p>
+                        <p><span class="font-semibold">Telephone:</span> <a href="{{ \App\Support\CompanyProfile::phoneHref() }}" class="text-blue-600 hover:underline">{{ $company['phone'] }}</a></p>
                     </div>
                 </section>
 

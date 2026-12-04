@@ -5,10 +5,18 @@ namespace App\Http\Controllers;
 use App\Models\PostCategories;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
+use App\Http\Controllers\Concerns\RequiresStaffPermission;
 
 
 class PostCategoriesController extends Controller
 {
+    use RequiresStaffPermission;
+
+    public function __construct()
+    {
+        $this->requireStaffPermission(['blogs.manage']);
+    }
+
     /**
      * Display a listing of the resource.
      *

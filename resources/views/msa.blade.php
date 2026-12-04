@@ -67,7 +67,7 @@
                     <h2 class="text-xl font-bold text-slate-900 mb-3">4. Support and SLA</h2>
                     <p class="text-slate-700 leading-relaxed mb-3">
                         Support hours: <span class="font-semibold">Monday–Friday 08:00–17:00 SAST</span>, excluding SA public holidays.
-                        Channel: <a href="mailto:info@kayiseit.co.za" class="text-blue-600 hover:underline">info@kayiseit.co.za</a>
+                        Channel: <a href="mailto:{{ $company['email'] }}" class="text-blue-600 hover:underline">{{ $company['email'] }}</a>
                         or as named on the Order.
                     </p>
                     <div class="overflow-x-auto mb-4">
@@ -153,9 +153,9 @@
                     <p class="text-slate-700 leading-relaxed">
                         Laws of the <span class="font-semibold">Republic of South Africa</span>. Courts of South Africa
                         have exclusive jurisdiction, without prejudice to interim relief elsewhere.
-                        Domicilium: Suite 2, Nelbro Building, 39B Brown Street, Mbombela, 1201.
-                        Contact: <a href="mailto:info@kayiseit.co.za" class="text-blue-600 hover:underline">info@kayiseit.co.za</a>
-                        · <a href="tel:+27877022625" class="text-blue-600 hover:underline">+27 87 702 2625</a>.
+                        Domicilium: {{ $company['address'] }}.
+                        Contact: <a href="mailto:{{ $company['email'] }}" class="text-blue-600 hover:underline">{{ $company['email'] }}</a>
+                        · <a href="{{ \App\Support\CompanyProfile::phoneHref() }}" class="text-blue-600 hover:underline">{{ $company['phone'] }}</a>.
                     </p>
                 </section>
 

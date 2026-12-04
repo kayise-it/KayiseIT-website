@@ -38,8 +38,8 @@ class PageHeader extends Component
         $carouselSlides = null,
         bool $showLogo = false,
         bool $showCta = false,
-        string $ctaText = 'Contact us: info@kayiseit.com',
-        string $ctaHref = 'mailto:info@kayiseit.com',
+        string $ctaText = '',
+        string $ctaHref = '',
         string $height = 'h-96',
     ) {
         $this->heroId = $heroId;
@@ -52,8 +52,8 @@ class PageHeader extends Component
             : collect($carouselSlides ?? []);
         $this->showLogo = $showLogo;
         $this->showCta = $showCta;
-        $this->ctaText = $ctaText;
-        $this->ctaHref = $ctaHref;
+        $this->ctaText = $ctaText !== '' ? $ctaText : 'Contact us: '.config('company.email');
+        $this->ctaHref = $ctaHref !== '' ? $ctaHref : 'mailto:'.config('company.email');
         $this->height = $height;
     }
 

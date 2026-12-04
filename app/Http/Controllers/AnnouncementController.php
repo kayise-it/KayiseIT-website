@@ -9,9 +9,17 @@ use Illuminate\Http\Request;
 use Illuminate\Validation\ValidationException;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\File;
+use App\Http\Controllers\Concerns\RequiresStaffPermission;
 
 class AnnouncementController extends Controller
 {
+    use RequiresStaffPermission;
+
+    public function __construct()
+    {
+        $this->requireStaffPermission(['announcements.manage'], ['publicIndex']);
+    }
+
     /**
      * Display a listing of the resource (Admin).
      *

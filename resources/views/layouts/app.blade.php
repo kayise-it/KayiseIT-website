@@ -21,7 +21,7 @@
     <title>{{ $metaTitle ?? config('app.name', 'Kayise IT') }}</title>
     <meta name="description" content="{{ $metaDescription ?? 'Welcome to KAYISE IT, a leading IT company specializing in software and web development, as well as providing 4IR skills training.' }}">
     <meta name="keywords" content="{{ $metaKeywords ?? 'ICT, Technology, Computers and Information Technology, Software, IT Support, IT Company' }}">
-    <link rel="icon" type="image/png" sizes="684x365" href="{{ asset('images/kayise_IT_logo_No_Background.png') }}">
+    <link rel="icon" type="{{ \App\Support\BrandKit::favicon()['type'] }}" href="{{ \App\Support\BrandKit::favicon()['href'] }}">
     
     <!-- Sitemap -->
     <link rel="sitemap" type="application/xml" href="{{ url('/sitemap.xml') }}">
@@ -86,6 +86,7 @@
     <!-- Scripts -->
     <!-- Optional vendor scripts removed to keep Tailwind-only front-end -->
         <script src="https://www.google.com/recaptcha/api.js?render={{ config('services.recaptcha.site_key') }}"></script>
+    @include('brand.fonts')
 </head>
 
 <body class="antialiased">
@@ -164,12 +165,12 @@
 
                 <section id="kayise-chatbot-panel" class="kayise-chatbot-panel" hidden style="display: none;">
                     <header class="kayise-chatbot-header">
-                        <h3>KAYISE IT Assistant</h3>
+                        <h3>{{ $company['name'] }} Assistant</h3>
                         <button id="kayise-chatbot-close" type="button" aria-label="Close chatbot">&times;</button>
                     </header>
 
                     <div id="kayise-chatbot-messages" class="kayise-chatbot-messages">
-                        <div class="kayise-chatbot-message bot">Welcome to KAYISE IT. Ask about our services, drone training, school ICT training, partnerships, or contact details.</div>
+                        <div class="kayise-chatbot-message bot">Welcome to {{ $company['name'] }}. Ask about our services, drone training, school ICT training, partnerships, or contact details.</div>
                     </div>
 
                     <div class="kayise-chatbot-quick-replies" aria-label="Quick questions">

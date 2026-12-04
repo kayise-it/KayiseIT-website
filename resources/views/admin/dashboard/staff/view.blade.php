@@ -27,6 +27,61 @@
             </a>
         </div>
 
+        @php
+            $tab = $tab ?? 'details';
+            $tabLink = fn ($t) => route('dashboard.staff.view', ['id' => $employee->id, 'tab' => $t]);
+            $tabClass = fn ($t) => $tab === $t
+                ? 'border-kb-100 text-kb-100'
+                : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300';
+            $missingDocuments = collect(\App\Helpers\StaffFolderHelper::DOCUMENT_TYPES)
+                ->filter(fn ($meta) => blank($employee->{$meta['column']}))
+                ->pluck('label');
+        @endphp
+
+        <div class="mb-4 flex items-center gap-3">
+            @if($employee->photo_url)
+                <img src="{{ $employee->photo_url }}" alt="" class="h-12 w-12 rounded-full object-cover border">
+            @else
+                <div class="h-12 w-12 rounded-full bg-kb-50 flex items-center justify-center text-kb-100 font-bold">{{ $employee->initials }}</div>
+            @endif
+            <div>
+                <h1 class="text-xl font-bold text-gray-900">{{ $employee->full_name }}</h1>
+                <p class="text-sm text-gray-500">{{ $employee->job_title ?: 'No title' }}</p>
+            </div>
+        </div>
+
+        <nav class="mb-6 border-b border-gray-200 flex gap-6 overflow-x-auto" aria-label="Staff sections">
+            <a href="{{ $tabLink('details') }}" class="whitespace-nowrap py-3 px-1 border-b-2 text-sm font-medium {{ $tabClass('details') }}">Details</a>
+            <a href="{{ $tabLink('documents') }}" class="inline-flex items-center whitespace-nowrap py-3 px-1 border-b-2 text-sm font-medium {{ $tabClass('documents') }}">
+                Documents
+                @if($missingDocuments->isNotEmpty())
+                    <i class="fas fa-exclamation-triangle ml-1.5 text-amber-500" title="Missing: {{ $missingDocuments->implode(', ') }}" aria-hidden="true"></i>
+                    <span class="sr-only">Missing: {{ $missingDocuments->implode(', ') }}</span>
+                @endif
+            </a>
+            @if($canContracts ?? false)
+            <a href="{{ $tabLink('contract') }}" class="whitespace-nowrap py-3 px-1 border-b-2 text-sm font-medium {{ $tabClass('contract') }}">
+                Contract
+                @php $openContract = $contracts->firstWhere('status', 'sent'); @endphp
+                @if($openContract)<span class="ml-1 inline-block h-2 w-2 rounded-full bg-amber-500" title="Awaiting acceptance"></span>@endif
+            </a>
+            @endif
+            @if($canLeave ?? false)
+            <a href="{{ $tabLink('leave') }}" class="whitespace-nowrap py-3 px-1 border-b-2 text-sm font-medium {{ $tabClass('leave') }}">
+                Leave
+                @php $pendingLeave = $leaves->where('status', 'pending')->count(); @endphp
+                @if($pendingLeave)<span class="ml-1 px-1.5 rounded-full bg-amber-100 text-amber-800 text-xs">{{ $pendingLeave }}</span>@endif
+            </a>
+            @endif
+        </nav>
+
+        @if($tab === 'contract' && ($canContracts ?? false))
+            @include('admin.dashboard.staff._contract_tab')
+        @elseif($tab === 'leave' && ($canLeave ?? false))
+            @include('admin.dashboard.staff._leave_tab')
+        @elseif($tab === 'documents')
+            @include('admin.dashboard.staff._documents_tab')
+        @else
         <!-- Staff Details Card -->
         <div class="bg-white rounded-lg shadow overflow-hidden">
             <div class="px-6 py-4 border-b border-gray-200 bg-kb-100">
@@ -110,8 +165,8 @@
                             @if($titleOptions->isEmpty())
                                 <p class="mt-1 text-sm text-amber-700">
                                     No titles yet.
-                                    @if(auth()->user()?->isDashboardAdmin())
-                                        <a href="{{ route('dashboard.access', ['tab' => 'titles']) }}" class="underline font-medium">Create job titles</a>
+                                    @if(auth()->user()?->isSuperAdmin())
+                                        <a href="{{ route('dashboard.settings', ['tab' => 'access', 'section' => 'titles']) }}" class="underline font-medium">Create job titles</a>
                                         first, then refresh this page.
                                     @endif
                                 </p>
@@ -215,33 +270,6 @@
                             @enderror
                         </div>
 
-                        @include('admin.dashboard.staff._documents', ['employee' => $employee])
-
-                        <div class="md:col-span-2">
-                            <label class="block text-sm font-medium text-gray-700 mb-3">Verification Status</label>
-                            <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
-                                <div class="flex items-center">
-                                    <input id="id_verifi_doc" name="id_verifi_doc" type="checkbox" value="1"
-                                           class="h-4 w-4 text-kb-100 focus:ring-kb-100 border-gray-300 rounded"
-                                           {{ old('id_verifi_doc', $employee->id_verifi_doc) ? 'checked' : '' }}>
-                                    <label for="id_verifi_doc" class="ml-2 block text-sm text-gray-900">ID Verification Document</label>
-                                </div>
-
-                                <div class="flex items-center">
-                                    <input id="proof_address_verifi_doc" name="proof_address_verifi_doc" type="checkbox" value="1"
-                                           class="h-4 w-4 text-kb-100 focus:ring-kb-100 border-gray-300 rounded"
-                                           {{ old('proof_address_verifi_doc', $employee->proof_address_verifi_doc) ? 'checked' : '' }}>
-                                    <label for="proof_address_verifi_doc" class="ml-2 block text-sm text-gray-900">Proof of Address</label>
-                                </div>
-
-                                <div class="flex items-center">
-                                    <input id="bank_confi_verifi" name="bank_confi_verifi" type="checkbox" value="1"
-                                           class="h-4 w-4 text-kb-100 focus:ring-kb-100 border-gray-300 rounded"
-                                           {{ old('bank_confi_verifi', $employee->bank_confi_verifi) ? 'checked' : '' }}>
-                                    <label for="bank_confi_verifi" class="ml-2 block text-sm text-gray-900">Bank Confirmation</label>
-                                </div>
-                            </div>
-                        </div>
                     </div>
 
                     <div class="mt-6 flex flex-wrap items-center justify-end gap-3 pt-6 border-t border-gray-200">
@@ -295,6 +323,7 @@
                 @endif
             </div>
         </div>
+        @endif
     </div>
 
     <script>

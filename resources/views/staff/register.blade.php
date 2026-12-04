@@ -6,6 +6,7 @@
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <title>Staff Registration – KAYISE IT</title>
     @vite(['resources/css/app.css', 'resources/js/app.js'])
+    @include('brand.fonts')
 </head>
 <body class="font-sans text-gray-900 antialiased bg-gray-100">
     <div class="min-h-screen py-10 px-4">

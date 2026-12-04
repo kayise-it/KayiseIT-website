@@ -15,12 +15,9 @@ use App\Models\Service;
 use App\Models\Options;
 use App\Models\Items;
 use App\Models\Invoice;
-use Barryvdh\DomPDF\Facade\Pdf;
-use Dompdf\Dompdf;
-use Dompdf\Options as DompdfOptions;
+use App\Services\Documents\OfficialPdf;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Response;
-use PhpOption\Option;
 
 class QuotationController extends Controller
 {
@@ -238,9 +235,8 @@ class QuotationController extends Controller
             ->select('items.*', 'options.price')
             ->get();
 
-        $pdf = Pdf::loadView('pdf.quotation', compact('client', 'quotation', 'items', 'extraoptions'));
+        $pdf = OfficialPdf::make('pdf.quotation', compact('client', 'quotation', 'items', 'extraoptions'));
 
-        // Display the PDF in the browser
         return $pdf->stream('quotation_' . $quotation->quotation_no . '.pdf');
         // return $pdf->download('quotation_' . $quotation->quotation_no . '.pdf');
     }
@@ -258,10 +254,8 @@ class QuotationController extends Controller
             ->select('items.*', 'options.price')
             ->get();
 
-        $pdf = Pdf::loadView('pdf.quotation', compact('client', 'quotation', 'items', 'extraoptions'));
+        $pdf = OfficialPdf::make('pdf.quotation', compact('client', 'quotation', 'items', 'extraoptions'));
 
-        // Display the PDF in the browser
-        //return $pdf->stream('quotation_' . $quotation->quotation_no . '.pdf');
         return $pdf->download('quotation_' . $quotation->quotation_no . '.pdf');
     }
 
@@ -305,13 +299,7 @@ class QuotationController extends Controller
         $invoice = Invoice::find($id);
         $items = Items::where('QI_id', $invoice->invoice_no)->get();
 
-        $html = view('pdf.invoice', compact('invoice', 'items'))->render();
-
-        $pdf = new Dompdf();
-        $pdf->loadHtml($html);
-        $pdf->setPaper('A4', 'portrait');
-        $pdf->render();
-        $pdfContent = $pdf->output();
+        $pdfContent = OfficialPdf::make('pdf.invoice', compact('invoice', 'items'))->output();
 
         $headers = [
             'Content-Type' => 'application/pdf',

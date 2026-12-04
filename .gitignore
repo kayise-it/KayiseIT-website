@@ -38,6 +38,7 @@ __MACOSX/
 /storage/debugbar/
 /storage/*.key
 /storage/certificates/
+/storage/fonts/
 /public/certificates/
 /public/certificates/output/
 /public/certificates/temp/

@@ -337,6 +337,10 @@ class ChatbotResponseService
             return $this->contactResponse();
         }
 
+        if ($intent === 'location') {
+            return $this->locationResponse();
+        }
+
         return $fallbackResponse;
     }
 
@@ -345,7 +349,19 @@ class ChatbotResponseService
         $display = \App\Models\SiteSetting::displayedWhatsappNumber();
         $whatsapp = $display ? 'WhatsApp '.$display : 'WhatsApp on our Contact page';
 
-        return 'You can reach us at +27 69 390 7862 for voice calls, or '.$whatsapp.'. Our office address is Suite 2, 2nd Floor, Nelbro Building, 39B Brown Street, Mbombela. You can also open the Contact page and use the map for directions.';
+        $name = (string) config('company.name');
+        $phone = (string) config('company.phone');
+        $address = (string) config('company.address');
+
+        return 'You can reach '.$name.' at '.$phone.' for voice calls, or '.$whatsapp.'. Our office address is '.$address.'. You can also open the Contact page and use the map for directions.';
+    }
+
+    protected function locationResponse(): string
+    {
+        $name = (string) config('company.name');
+        $address = (string) config('company.address');
+
+        return $name.' is located at '.$address.'. You can also open the Contact page and use the map for directions.';
     }
 
     protected function getTrainingSkillsResponse(): string

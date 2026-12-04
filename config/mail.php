@@ -100,6 +100,23 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Incoming IMAP
+    |--------------------------------------------------------------------------
+    |
+    | Microsoft 365 reads mail on outlook.office365.com port 993. Sending
+    | stays on the SMTP mailer above (smtp.office365.com port 587).
+    |
+    */
+
+    'imap' => [
+        'host' => env('IMAP_HOST', 'outlook.office365.com'),
+        'port' => env('IMAP_PORT', 993),
+        'encryption' => env('IMAP_ENCRYPTION', 'ssl'),
+        'username' => env('IMAP_USERNAME', env('MAIL_USERNAME')),
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
     | Markdown Mail Settings
     |--------------------------------------------------------------------------
     |

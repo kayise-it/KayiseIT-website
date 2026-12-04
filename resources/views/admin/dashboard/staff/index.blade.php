@@ -119,6 +119,29 @@
         </div>
 
         <div id="staffPanelList" class="ki-panel !p-0 overflow-hidden" role="tabpanel">
+            @if(($pendingEmployees ?? collect())->isNotEmpty())
+            <div class="px-6 py-4 border-b border-amber-200 bg-amber-50">
+                <h2 class="text-lg font-semibold text-gray-900">Waiting for your approval</h2>
+                <p class="mt-1 text-sm text-gray-600">These people were added by an admin. They stay off the staff list and the organogram until you approve them.</p>
+                <ul class="mt-3 divide-y divide-amber-200">
+                    @foreach($pendingEmployees as $pending)
+                    <li class="py-3 flex flex-wrap items-center justify-between gap-3">
+                        <div>
+                            <p class="text-sm font-medium text-gray-900">{{ $pending->full_name }}</p>
+                            <p class="text-xs text-gray-600">{{ $pending->job_title ?: 'No title' }} · {{ $pending->email }}</p>
+                        </div>
+                        <div class="flex items-center gap-3">
+                            <a href="{{ route('dashboard.staff.view', $pending->id) }}" class="text-sm text-kb-100 hover:text-kb-200">View</a>
+                            <form method="POST" action="{{ route('dashboard.staff.approve', $pending->id) }}">
+                                @csrf
+                                <button class="px-3 py-1.5 text-sm rounded-md text-white bg-kb-100 hover:bg-kb-200">Approve</button>
+                            </form>
+                        </div>
+                    </li>
+                    @endforeach
+                </ul>
+            </div>
+            @endif
             <div class="px-6 py-4 border-b border-gray-200">
                 <h2 class="text-lg font-semibold text-gray-900">All Staff Members</h2>
             </div>

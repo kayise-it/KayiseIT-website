@@ -3,29 +3,36 @@
 
 namespace App\Helpers;
 
+use App\MediaDownsizer\ImageDownsizeException;
+use App\MediaDownsizer\ImageDownsizer;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Str;
 
 class UploadHelper
 {
+    /**
+     * Reduce an uploaded picture and save it under public/{$path}.
+     * Only the reduced file is stored. Returns "{$path}{filename}".
+     *
+     * @throws \Exception When the image is not valid or cannot be processed
+     */
     public static function uploadProfilePicture(UploadedFile $file, $path, $name)
     {
         if (!$file->isValid()) {
             throw new \Exception('The profile picture is not valid.');
         }
 
-        // Use Str::slug to replace spaces with underscores and remove illegal characters
-        $extension = $file->getClientOriginalExtension();
-        $profilePictureName = Str::slug($name) . '.' . $extension;
+        $path = rtrim((string) $path, '/') . '/';
 
-        // Create the directory if it doesn't exist
-        if (!file_exists(public_path($path))) {
-            mkdir(public_path($path), 0755, true);
+        try {
+            $result = app(ImageDownsizer::class)->processUpload($file, public_path($path), [
+                'profile' => 'default',
+                'filename' => Str::slug((string) $name) ?: 'image',
+            ]);
+        } catch (ImageDownsizeException $e) {
+            throw new \Exception($e->getMessage(), 0, $e);
         }
 
-        // Move the uploaded file to the destination path
-        $file->storeAs($path, $profilePictureName);
-
-        return $path . $profilePictureName;
+        return $path . $result->filename;
     }
 }

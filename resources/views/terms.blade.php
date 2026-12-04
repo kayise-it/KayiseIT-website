@@ -190,16 +190,16 @@
                     <h2 class="text-xl font-bold text-slate-900 mb-3">14. Governing law and company details</h2>
                     <p class="text-slate-700 leading-relaxed mb-3">
                         These Terms are governed by the laws of the <span class="font-semibold">Republic of South Africa</span>.
-                        Kayise chooses as its <em>domicilium citandi et executandi</em>:
-                        Suite 2, Nelbro Building, 39B Brown Street, Mbombela, 1201, South Africa.
+                        {{ $company['name'] }} chooses as its <em>domicilium citandi et executandi</em>:
+                        {{ $company['address'] }}.
                     </p>
                     <div class="text-slate-700 leading-relaxed space-y-1">
-                        <p><span class="font-semibold">Company:</span> KAYISE IT (Pty) Ltd</p>
-                        <p><span class="font-semibold">Registration:</span> 2015/184122/07</p>
-                        <p><span class="font-semibold">VAT:</span> 4450296860</p>
-                        <p><span class="font-semibold">Director:</span> Thando Hlophe (and any other directors on the CIPC register)</p>
-                        <p><span class="font-semibold">Email:</span> <a href="mailto:info@kayiseit.co.za" class="text-blue-600 hover:underline">info@kayiseit.co.za</a></p>
-                        <p><span class="font-semibold">Telephone:</span> <a href="tel:+27877022625" class="text-blue-600 hover:underline">+27 87 702 2625</a></p>
+                        <p><span class="font-semibold">Company:</span> {{ $company['legal_name'] }}</p>
+                        <p><span class="font-semibold">Registration:</span> {{ $company['registration'] }}</p>
+                        <p><span class="font-semibold">VAT:</span> {{ $company['vat'] }}</p>
+                        <p><span class="font-semibold">Director:</span> {{ implode(', ', (array) $company['directors']) }}</p>
+                        <p><span class="font-semibold">Email:</span> <a href="mailto:{{ $company['email'] }}" class="text-blue-600 hover:underline">{{ $company['email'] }}</a></p>
+                        <p><span class="font-semibold">Telephone:</span> <a href="{{ \App\Support\CompanyProfile::phoneHref() }}" class="text-blue-600 hover:underline">{{ $company['phone'] }}</a></p>
                     </div>
                 </section>
 

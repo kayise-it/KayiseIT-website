@@ -27,7 +27,17 @@ class OidcController extends Controller
         $request->session()->put('oidc_state', $state);
         $request->session()->put('oidc_nonce', $nonce);
 
-        return redirect()->away($this->oidc->authorizationUrl($state, $nonce));
+        try {
+            $url = $this->oidc->authorizationUrl($state, $nonce);
+        } catch (\Throwable $e) {
+            report($e);
+
+            return redirect()->route('login')->withErrors([
+                'email' => 'SSO is unavailable right now. Sign in with email, or try again shortly.',
+            ]);
+        }
+
+        return redirect()->away($url);
     }
 
     public function callback(Request $request)

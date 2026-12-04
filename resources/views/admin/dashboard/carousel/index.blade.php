@@ -21,7 +21,7 @@
             <div class="flex justify-between items-center">
                 <div>
                     <h1 class="text-3xl font-bold text-gray-900">Homepage slides</h1>
-                    <p class="mt-1 text-sm text-gray-600">Classic overlay slides, editorial captions, or campaign visuals that link to a blog or page</p>
+                    <p class="mt-1 text-sm text-gray-600">Timed slides leave the homepage on their end date. Long-lasting slides stay, and this list asks you to check them.</p>
                 </div>
                 <a href="{{ route('admin.dashboard.carousel.create') }}" 
                    class="inline-flex items-center px-4 py-2 bg-kb-100 border border-transparent rounded-md font-semibold text-xs text-white uppercase tracking-widest hover:bg-kb-600 focus:bg-kb-700 active:bg-kb-700 focus:outline-none focus:ring-2 focus:ring-kb-500 focus:ring-offset-2 transition ease-in-out duration-150">
@@ -32,6 +32,17 @@
                 </a>
             </div>
         </div>
+
+        @if(($reviewDueCount ?? 0) > 0 || ($expiredCount ?? 0) > 0)
+            <div class="mb-6 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-950 space-y-1">
+                @if(($reviewDueCount ?? 0) > 0)
+                    <p><strong>{{ $reviewDueCount }}</strong> {{ $reviewDueCount === 1 ? 'slide is' : 'slides are' }} still on the homepage and due for a check. Confirm it is still true, or give it an end date.</p>
+                @endif
+                @if(($expiredCount ?? 0) > 0)
+                    <p><strong>{{ $expiredCount }}</strong> {{ $expiredCount === 1 ? 'slide is' : 'slides are' }} already off the homepage because the end date has passed. {{ $expiredCount === 1 ? 'It stays' : 'They stay' }} here until you delete {{ $expiredCount === 1 ? 'it' : 'them' }}.</p>
+                @endif
+            </div>
+        @endif
 
         <!-- Carousel Content with Grid Layout -->
         @if(!$carousels->isEmpty())

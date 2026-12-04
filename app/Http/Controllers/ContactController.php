@@ -47,45 +47,77 @@ class ContactController extends Controller
 
     public function contact(Request $request)
     {
-        
-            $validatedData = $request->validate([
-                'name' => 'required',
-                'email' => 'required|email',
-                'subject' => 'required',
-                'message' => 'required',
-                'g-recaptcha-response' => [
-                    'required',
-                    function (string $attribute, mixed $value, $fail) {
-                        $g_response = Http::asForm()->post('https://www.google.com/recaptcha/api/siteverify', [
-                            'secret' => config('services.recaptcha.secret_key'),
-                            'response' => $value,
-                            'remoteip' => \request()->ip()
-                        ]);
-                        if (!$g_response->json('success')) {
-                            $fail("The {$attribute} is invalid.");
-                        }
-                    },
-                ],
-            ]);
+        $validatedData = $request->validate([
+            'name' => 'required|string|max:255',
+            'email' => 'required|email|max:255',
+            'subject' => 'required|string|max:255',
+            'message' => 'required|string|max:4000',
+            'services' => 'nullable|array|max:12',
+            'services.*' => 'string|max:32',
+            'g-recaptcha-response' => [
+                'required',
+                function (string $attribute, mixed $value, $fail) use ($request) {
+                    $g_response = Http::asForm()->post('https://www.google.com/recaptcha/api/siteverify', [
+                        'secret' => config('services.recaptcha.secret_key'),
+                        'response' => $value,
+                        'remoteip' => $request->ip(),
+                    ]);
+                    if (! $g_response->json('success')) {
+                        $fail('The form could not be verified. Please try again.');
+                    }
+                },
+            ],
+        ], [
+            'g-recaptcha-response.required' => 'The form could not be verified. Please try again.',
+        ]);
 
-            $message = new Message;
-            $message->name = $request->name;
-            $message->email = $request->email;
-            $message->subject = $request->subject;
-            $message->message = $request->message;
-            $message->save();
+        $wanted = array_values(array_unique(array_map(
+            'strval',
+            $validatedData['services'] ?? []
+        )));
+        $found = $wanted === []
+            ? collect()
+            : Service::query()->whereIn('service_id', $wanted)->pluck('name', 'service_id');
+        $serviceNames = [];
+        foreach ($wanted as $serviceId) {
+            if (isset($found[$serviceId])) {
+                $serviceNames[] = $found[$serviceId];
+            }
+        }
 
-            app(ClientLeadService::class)->captureInquiry([
-                'name' => $request->name,
-                'email' => $request->email,
-                'subject' => $request->subject,
-                'message' => $request->message,
-            ]);
+        $storedMessage = $validatedData['message'];
+        if ($serviceNames !== []) {
+            $storedMessage = 'Services: '.implode(', ', $serviceNames)."\n\n".$storedMessage;
+        }
 
-            // Send the email
-            Mail::to('info@kayiseit.com')->send(new ContactFormMail($validatedData));
+        $message = new Message;
+        $message->name = $validatedData['name'];
+        $message->email = $validatedData['email'];
+        $message->subject = $validatedData['subject'];
+        $message->message = $storedMessage;
+        $message->save();
 
-            return redirect()->back()->with('success', 'Your message has been sent.');
+        app(ClientLeadService::class)->captureInquiry([
+            'name' => $validatedData['name'],
+            'email' => $validatedData['email'],
+            'subject' => $validatedData['subject'],
+            'message' => $storedMessage,
+        ]);
+
+        Mail::to(config('company.email'))->send(new ContactFormMail([
+            'name' => $validatedData['name'],
+            'email' => $validatedData['email'],
+            'subject' => $validatedData['subject'],
+            'message' => $storedMessage,
+        ]));
+
+        $notice = 'Your message has been sent. We will reply during office hours.';
+
+        if ($request->expectsJson()) {
+            return response()->json(['message' => $notice]);
+        }
+
+        return redirect()->back()->with('success', $notice);
     }
 
     public function subscribe(Request $request)
@@ -105,7 +137,7 @@ class ContactController extends Controller
             $subscription->save();
 
             // Send the email
-            Mail::to('info@kayiseit.com')->send(new SubscribeMail($subscription));
+            Mail::to(config('company.email'))->send(new SubscribeMail($subscription));
         } else {
 
             // Validate the email field
@@ -120,7 +152,7 @@ class ContactController extends Controller
             $subscription->save();
 
             // Send the email
-            Mail::to('info@kayiseit.co.za')->send(new SubscribeMail($subscription));
+            Mail::to(config('company.email'))->send(new SubscribeMail($subscription));
         }
 
         // Redirect back with success message

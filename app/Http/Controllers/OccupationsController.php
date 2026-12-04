@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Helpers\ImageOptimizer;
 use App\Models\Occupations;
 use App\Models\Specializations;
 use App\Models\CareerSteps;
@@ -30,12 +31,19 @@ class OccupationsController extends Controller
             'occupation_name' => 'required|string|max:255',
         ]);
 
-        $newImageName = $request->occupation_name . '.' . $request->image->extension();
-        $newBannerName = $request->occupation_name . '.' . $request->occupation_banner->extension();
+        $logo = ImageOptimizer::optimizeToPublic($request->file('image'), 'images/occupations_logo', [
+            'profile' => 'logo',
+            'filename' => $request->occupation_name,
+            'error_field' => 'image',
+        ]);
+        $banner = ImageOptimizer::optimizeToPublic($request->file('occupation_banner'), 'images/banner', [
+            'profile' => 'hero',
+            'filename' => $request->occupation_name,
+            'error_field' => 'occupation_banner',
+        ]);
 
-
-        $request->image->move(public_path('images/occupations_logo'), $newImageName);
-        $request->occupation_banner->move(public_path('images/banner'), $newBannerName);
+        $newImageName = $logo->filename;
+        $newBannerName = $banner->filename;
 
 
         // Code to safe to database

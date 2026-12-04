@@ -17,9 +17,23 @@
         || (method_exists($authUser, 'isStaffMember') && $authUser->isStaffMember() && $authUser->employee)
     );
     $canSiteSettings = $authUser && method_exists($authUser, 'hasStaffPermission') && $authUser->hasStaffPermission('site-settings.manage');
+    $canSocial = $authUser && method_exists($authUser, 'canAccessSocial') && $authUser->canAccessSocial();
+    $allows = function (string $permission) use ($authUser): bool {
+        return $authUser
+            && method_exists($authUser, 'hasStaffPermission')
+            && $authUser->hasStaffPermission($permission);
+    };
+    $canGallery = $allows('gallery.manage');
+    $canCarousel = $allows('carousel.manage');
+    $canAnnouncements = $allows('announcements.manage');
+    $canBlogs = $allows('blogs.manage');
+    $canCaseStudies = $allows('case-studies.manage');
+    $canDownsizer = $allows('content.downsizer');
+    $canBrand = $allows('brand.read');
+    $canContent = $canSocial || $canGallery || $canCarousel || $canAnnouncements || $canBlogs || $canCaseStudies || $canDownsizer;
 
-    $isPeople = request()->routeIs('dashboard.clients*', 'dashboard.leads*', 'admin.dashboard.staff', 'dashboard.staff*', 'dashboard.people*', 'dashboard.partners*', 'dashboard.interns-learners*', 'dashboard.access*');
-    $isContent = request()->routeIs('dashboard.gallery', 'gallery*', 'admin.dashboard.carousel*', 'admin.dashboard.announcements*', 'dashboard.blogs*', 'dashboard.case-studies*');
+    $isPeople = request()->routeIs('dashboard.clients*', 'dashboard.leads*', 'admin.dashboard.staff', 'dashboard.staff*', 'dashboard.people*', 'dashboard.partners*', 'dashboard.interns-learners*');
+    $isContent = request()->routeIs('dashboard.gallery', 'gallery*', 'admin.dashboard.carousel*', 'admin.dashboard.announcements*', 'dashboard.blogs*', 'dashboard.case-studies*', 'dashboard.social*', 'dashboard.downsizer*');
     $isTraining = request()->routeIs('dashboard.services*', 'dashboard.programs*', 'dashboard.academy*', 'dashboard.careermapping*');
     $isBusiness = request()->routeIs('dashboard.invoices*', 'dashboard.quotations*', 'dashboard.products*');
 @endphp
@@ -73,10 +87,6 @@
                 Staff
             </a>
             @if($isAdmin)
-            <a href="{{ route('dashboard.access') }}"
-               class="{{ $navItem }} {{ request()->routeIs('dashboard.access*') ? $navActive : $navIdle }}">
-                Access &amp; titles
-            </a>
             <a href="{{ route('dashboard.people') }}"
                class="{{ $navItem }} {{ request()->routeIs('dashboard.people*') ? $navActive : $navIdle }}">
                 People
@@ -94,8 +104,7 @@
         </div>
     </div>
 
-    @if($isAdmin || $canPrograms)
-    @if($isAdmin)
+    @if($canContent)
     <div x-data="{ open: {{ $isContent ? 'true' : 'false' }} }">
         <button type="button"
                 class="{{ $navItem }} {{ $isContent ? $navParentActive : $navIdle }}"
@@ -110,30 +119,53 @@
             </svg>
         </button>
         <div x-show="open" x-cloak class="mt-1 ml-4 pl-3 border-l border-gray-200 flex flex-col gap-1">
+            @if($canGallery)
             <a href="{{ route('dashboard.gallery') }}"
                class="{{ $navItem }} {{ request()->routeIs('dashboard.gallery') || request()->routeIs('gallery') ? $navActive : $navIdle }}">
                 Gallery
             </a>
+            @endif
+            @if($canSocial)
+            <a href="{{ route('dashboard.social') }}"
+               class="{{ $navItem }} {{ request()->routeIs('dashboard.social*') ? $navActive : $navIdle }}">
+                Social
+            </a>
+            @endif
+            @if($canCarousel)
             <a href="{{ route('admin.dashboard.carousel') }}"
                class="{{ $navItem }} {{ request()->routeIs('admin.dashboard.carousel*') ? $navActive : $navIdle }}">
                 Carousel
             </a>
+            @endif
+            @if($canAnnouncements)
             <a href="{{ route('admin.dashboard.announcements.index') }}"
                class="{{ $navItem }} {{ request()->routeIs('admin.dashboard.announcements*') ? $navActive : $navIdle }}">
                 Announcements
             </a>
+            @endif
+            @if($canBlogs)
             <a href="{{ route('dashboard.blogs') }}"
                class="{{ $navItem }} {{ request()->routeIs('dashboard.blogs*') ? $navActive : $navIdle }}">
                 Blogs
             </a>
+            @endif
+            @if($canCaseStudies)
             <a href="{{ route('dashboard.case-studies.index') }}"
                class="{{ $navItem }} {{ request()->routeIs('dashboard.case-studies*') ? $navActive : $navIdle }}">
                 Case Studies
             </a>
+            @endif
+            @if($canDownsizer)
+            <a href="{{ route('dashboard.downsizer') }}"
+               class="{{ $navItem }} {{ request()->routeIs('dashboard.downsizer*') ? $navActive : $navIdle }}">
+                Image Downsizer
+            </a>
+            @endif
         </div>
     </div>
     @endif
 
+    @if($isAdmin || $canPrograms)
     <div x-data="{ open: {{ $isTraining ? 'true' : 'false' }} }">
         <button type="button"
                 class="{{ $navItem }} {{ $isTraining ? $navParentActive : $navIdle }}"
@@ -205,6 +237,17 @@
         </div>
     </div>
     @endif
+    @endif
+
+    @if($canBrand)
+    <a href="{{ route('dashboard.brand') }}"
+       class="{{ $navItem }} {{ request()->routeIs('dashboard.brand') ? $navActive : $navIdle }}">
+        <svg class="{{ $icon }} {{ request()->routeIs('dashboard.brand') ? $iconActive : $iconIdle }}" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.746 0 3.332.477 4.5 1.253v13C19.832 18.477 18.246 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"></path>
+        </svg>
+        Brand bible
+    </a>
+    @endif
 
     @if($canSiteSettings)
     <a href="{{ route('dashboard.settings') }}"
@@ -215,6 +258,5 @@
         </svg>
         Settings
     </a>
-    @endif
     @endif
 </div>

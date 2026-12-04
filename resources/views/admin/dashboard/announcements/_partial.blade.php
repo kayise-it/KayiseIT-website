@@ -45,6 +45,7 @@
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/>
                 </svg>
             </a>
+            @include('admin.dashboard.social._post-link', ['type' => 'announcement', 'id' => $announcement->id, 'class' => 'bg-kb-100 hover:bg-kb-600 text-white p-2 rounded-full shadow-lg text-xs font-semibold'])
             <a href="{{ route('admin.dashboard.announcements.edit', $announcement->id) }}" 
                class="bg-green-500 hover:bg-green-600 text-white p-2 rounded-full shadow-lg transition-colors duration-200"
                title="Edit">

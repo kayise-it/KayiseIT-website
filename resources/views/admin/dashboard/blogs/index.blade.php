@@ -86,6 +86,7 @@
                             <a href="{{ route('dashboard.blogs.viewblog_edit', $blog->id) }}" class="inline-flex items-center px-3 py-2 rounded-md text-sm font-semibold text-white bg-kb-100 hover:bg-kb-600">
                                 Edit
                             </a>
+                            @include('admin.dashboard.social._post-link', ['type' => 'blog', 'id' => $blog->id, 'class' => 'inline-flex items-center px-3 py-2 rounded-md text-sm font-semibold border border-kb-100 text-kb-100 hover:bg-kb-50'])
                             <form action="{{ route('dashboard.destroyblog', $blog->id) }}" method="get" onsubmit="return confirm('Delete this post? The homepage carousel slide will also be removed.');">
                                 @csrf
                                 <button type="submit" class="inline-flex items-center px-3 py-2 rounded-md text-sm font-semibold text-white bg-red-600 hover:bg-red-500">

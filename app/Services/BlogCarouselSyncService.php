@@ -39,6 +39,10 @@ class BlogCarouselSyncService
             $slide->user_id = $userId;
         }
 
+        if ($slide->ends_at === null && $slide->review_at === null) {
+            $slide->review_at = now()->addDays(Carousel::REVIEW_AFTER_DAYS)->startOfDay();
+        }
+
         $this->syncImage($blog, $slide);
 
         if (! filled($slide->image)) {

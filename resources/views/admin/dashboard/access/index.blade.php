@@ -1,14 +1,10 @@
-@extends('admin.dashboard.layout')
-
-@section('page-title', 'Access & Titles')
-
-@section('content')
 @php
     $moduleLabels = $moduleLabels ?? [];
-    $tab = request('tab', 'groups');
+    $tab = request('section', 'groups');
     if (! in_array($tab, ['groups', 'titles'], true)) {
         $tab = 'groups';
     }
+    $accessLink = fn (array $params = []) => route('dashboard.settings', array_merge(['tab' => 'access'], $params));
 
     $groupParam = request('group');
     $groupIds = $groups->pluck('id')->map(fn ($id) => (string) $id)->all();
@@ -34,19 +30,12 @@
         </div>
     </div>
 
-    @if(session('success'))
-        <div class="ki-panel bg-green-50 border border-green-200 text-green-800 text-sm" role="status">{{ session('success') }}</div>
-    @endif
-    @if($errors->any())
-        <div class="ki-panel bg-red-50 border border-red-200 text-red-800 text-sm" role="alert">{{ $errors->first() }}</div>
-    @endif
-
     <div class="ki-toolbar" role="tablist" aria-label="Access sections">
-        <a href="{{ route('dashboard.access', ['tab' => 'groups']) }}"
+        <a href="{{ $accessLink(['section' => 'groups']) }}"
            class="px-4 py-2 text-sm font-medium rounded-md {{ $tab === 'groups' ? 'bg-kb-100 text-white' : 'bg-white border border-gray-300 text-gray-700' }}">
             Permission groups
         </a>
-        <a href="{{ route('dashboard.access', ['tab' => 'titles']) }}"
+        <a href="{{ $accessLink(['section' => 'titles']) }}"
            class="px-4 py-2 text-sm font-medium rounded-md {{ $tab === 'titles' ? 'bg-kb-100 text-white' : 'bg-white border border-gray-300 text-gray-700' }}">
             Job titles
         </a>
@@ -55,14 +44,14 @@
     @if($tab === 'groups')
         <div class="ki-stack">
             <div class="flex flex-wrap items-center gap-2 p-1 rounded-lg bg-slate-100" role="tablist" aria-label="Permission groups">
-                <a href="{{ route('dashboard.access', ['tab' => 'groups', 'group' => 'new']) }}"
+                <a href="{{ $accessLink(['section' => 'groups', 'group' => 'new']) }}"
                    role="tab"
                    aria-selected="{{ $groupTab === 'new' ? 'true' : 'false' }}"
                    class="inline-flex items-center px-4 py-2 text-sm font-semibold rounded-lg {{ $groupTab === 'new' ? 'bg-white text-kb-100 border border-gray-200 shadow-sm' : 'text-slate-500 hover:text-slate-900' }}">
                     New group
                 </a>
                 @foreach($groups as $group)
-                    <a href="{{ route('dashboard.access', ['tab' => 'groups', 'group' => $group->id]) }}"
+                    <a href="{{ $accessLink(['section' => 'groups', 'group' => $group->id]) }}"
                        role="tab"
                        aria-selected="{{ $groupTab === (string) $group->id ? 'true' : 'false' }}"
                        class="inline-flex items-center px-4 py-2 text-sm font-semibold rounded-lg {{ $groupTab === (string) $group->id ? 'bg-white text-kb-100 border border-gray-200 shadow-sm' : 'text-slate-500 hover:text-slate-900' }}">
@@ -238,4 +227,3 @@
         </div>
     @endif
 </div>
-@endsection

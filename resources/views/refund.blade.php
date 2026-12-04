@@ -29,7 +29,7 @@
                 <section>
                     <h2 class="text-xl font-bold text-slate-900 mb-3">1. How to request a refund</h2>
                     <p class="text-slate-700 leading-relaxed">
-                        Email <a href="mailto:info@kayiseit.co.za" class="text-blue-600 hover:underline">info@kayiseit.co.za</a>
+                        Email <a href="mailto:{{ $company['email'] }}" class="text-blue-600 hover:underline">{{ $company['email'] }}</a>
                         with: order/invoice number, payment method, product purchased, and reason. We aim to respond within
                         <span class="font-semibold">3 business days</span> (SAST). Approved card refunds are returned via
                         DPO PayGate / the original card where possible. EFT refunds are paid to the originating South African bank account.
@@ -92,8 +92,8 @@
                 <section>
                     <h2 class="text-xl font-bold text-slate-900 mb-3">8. Contact</h2>
                     <div class="text-slate-700 leading-relaxed space-y-1">
-                        <p>KAYISE IT (Pty) Ltd · Suite 2, Nelbro Building, 39B Brown Street, Mbombela, 1201</p>
-                        <p><a href="mailto:info@kayiseit.co.za" class="text-blue-600 hover:underline">info@kayiseit.co.za</a> · <a href="tel:+27877022625" class="text-blue-600 hover:underline">+27 87 702 2625</a></p>
+                        <p>{{ $company['legal_name'] }} · {{ $company['address'] }}</p>
+                        <p><a href="mailto:{{ $company['email'] }}" class="text-blue-600 hover:underline">{{ $company['email'] }}</a> · <a href="{{ \App\Support\CompanyProfile::phoneHref() }}" class="text-blue-600 hover:underline">{{ $company['phone'] }}</a></p>
                     </div>
                 </section>
 
