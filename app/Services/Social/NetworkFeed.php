@@ -84,6 +84,134 @@ class NetworkFeed
         return ['items' => $items, 'notes' => $notes];
     }
 
+    /**
+     * One card when the same caption went out on more than one account.
+     * Captions match after light cleanup and must land within 36 hours.
+     *
+     * @param list<array<string, mixed>> $items
+     * @return list<array{body: string, published_at: string, images: list<string>, from_here: bool, members: list<array{platform: string, external_id: string, url: string, published_at: string}>}>
+     */
+    public static function group(array $items): array
+    {
+        $platformOrder = ['facebook' => 0, 'instagram' => 1, 'x' => 2, 'linkedin' => 3];
+        usort($items, function (array $a, array $b): int {
+            return strcmp((string) ($b['published_at'] ?? ''), (string) ($a['published_at'] ?? ''));
+        });
+
+        $groups = [];
+        foreach ($items as $item) {
+            $platform = (string) ($item['platform'] ?? '');
+            $fingerprint = self::fingerprint((string) ($item['body'] ?? ''));
+            $stamp = strtotime((string) ($item['published_at'] ?? '')) ?: 0;
+            $index = null;
+            if ($fingerprint !== '' && $stamp !== 0) {
+                foreach ($groups as $i => $group) {
+                    if ($group['fingerprint'] !== $fingerprint || isset($group['seen'][$platform])) {
+                        continue;
+                    }
+                    if (abs($stamp - $group['anchor']) > 36 * 3600) {
+                        continue;
+                    }
+                    $index = $i;
+                    break;
+                }
+            }
+
+            $member = [
+                'platform' => $platform,
+                'external_id' => (string) ($item['external_id'] ?? ''),
+                'url' => (string) ($item['url'] ?? ''),
+                'published_at' => (string) ($item['published_at'] ?? ''),
+            ];
+            if ($index === null) {
+                $groups[] = [
+                    'fingerprint' => $fingerprint,
+                    'anchor' => $stamp,
+                    'seen' => [$platform => true],
+                    'body' => self::displayBody((string) ($item['body'] ?? '')),
+                    'published_at' => (string) ($item['published_at'] ?? ''),
+                    'images' => self::imagesOf($item),
+                    'from_here' => (bool) ($item['from_here'] ?? false),
+                    'members' => [$member],
+                ];
+                continue;
+            }
+
+            $groups[$index]['seen'][$platform] = true;
+            $groups[$index]['from_here'] = $groups[$index]['from_here'] || (bool) ($item['from_here'] ?? false);
+            $groups[$index]['body'] = self::preferBody($groups[$index]['body'], self::displayBody((string) ($item['body'] ?? '')));
+            foreach (self::imagesOf($item) as $image) {
+                if (! in_array($image, $groups[$index]['images'], true) && count($groups[$index]['images']) < 4) {
+                    $groups[$index]['images'][] = $image;
+                }
+            }
+            $groups[$index]['members'][] = $member;
+        }
+
+        $out = [];
+        foreach ($groups as $group) {
+            usort($group['members'], function (array $a, array $b) use ($platformOrder): int {
+                return ($platformOrder[$a['platform']] ?? 9) <=> ($platformOrder[$b['platform']] ?? 9);
+            });
+            unset($group['fingerprint'], $group['anchor'], $group['seen']);
+            $out[] = $group;
+        }
+
+        return $out;
+    }
+
+    private static function fingerprint(string $body): string
+    {
+        $text = str_replace('\\', '', $body);
+        $text = mb_strtolower($text);
+        $text = preg_replace('~https?://\S+~', ' ', $text) ?? $text;
+        $text = preg_replace('/#\S+/u', ' ', $text) ?? $text;
+        $text = preg_replace('/[^\p{L}\p{N}\s]+/u', ' ', $text) ?? $text;
+        $text = trim(preg_replace('/\s+/u', ' ', $text) ?? $text);
+        if (mb_strlen($text) < 20) {
+            return '';
+        }
+
+        return mb_substr($text, 0, 120);
+    }
+
+    private static function displayBody(string $body): string
+    {
+        return str_replace(['\\(', '\\)'], ['(', ')'], $body);
+    }
+
+    private static function preferBody(string $current, string $next): string
+    {
+        $score = function (string $body): array {
+            return [mb_strlen(trim(str_replace('\\', '', $body))), -substr_count($body, '\\')];
+        };
+
+        return $score($next) > $score($current) ? $next : $current;
+    }
+
+    /** @param array<string, mixed> $item @return list<string> */
+    private static function imagesOf(array $item): array
+    {
+        $images = [];
+        foreach ($item['images'] ?? [] as $image) {
+            if (is_string($image) && $image !== '') {
+                $images[] = $image;
+            }
+        }
+
+        return $images;
+    }
+
+    /** @param array<string, SocialAccount> $accounts */
+    public static function forget(array $accounts): void
+    {
+        foreach ($accounts as $platform => $account) {
+            if ($account instanceof SocialAccount) {
+                Cache::forget(self::cacheKey((string) $platform, $account));
+            }
+        }
+    }
+
     private static function cacheKey(string $platform, SocialAccount $account): string
     {
         return 'social.network-feed.v1.'.$platform.'.'.$account->platform_user_id;

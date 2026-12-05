@@ -419,6 +419,9 @@ Route::post('viewsubservice/createQuote', [QuotationController::class, 'createQu
 Route::post('/ozow/initiate', 'App\Http\Controllers\OzowPaymentController@initiatePayment')->name('ozow.initiate');
 
 
+// Facebook returns here on localhost even when the dashboard login is on 127.0.0.1.
+Route::get('/dashboard/social/callback', [SocialPostController::class, 'callback'])->name('dashboard.social.callback');
+
 //=================================================Admin ==================================================
 Route::group(['middleware' => ['auth']], function () {
     Route::GET('/dashboard', [AdminController::class, 'index'])->name('dashboard');
@@ -759,11 +762,11 @@ Route::group(['middleware' => ['auth']], function () {
     Route::get('/dashboard/social', [SocialPostController::class, 'index'])->name('dashboard.social');
     Route::post('/dashboard/social', [SocialPostController::class, 'store'])->name('dashboard.social.store');
     Route::post('/dashboard/social/posts/delete', [SocialPostController::class, 'destroyPosts'])->name('dashboard.social.posts.delete');
+    Route::post('/dashboard/social/networks/delete', [SocialPostController::class, 'destroyNetwork'])->name('dashboard.social.networks.delete');
     Route::post('/dashboard/social/content/delete', [SocialPostController::class, 'destroyContent'])->name('dashboard.social.content.delete');
     Route::put('/dashboard/social/{post}', [SocialPostController::class, 'update'])->name('dashboard.social.update');
     Route::post('/dashboard/social/{post}/retry', [SocialPostController::class, 'retry'])->name('dashboard.social.retry');
     Route::get('/dashboard/social/connect/{platform}', [SocialPostController::class, 'connect'])->name('dashboard.social.connect');
-    Route::get('/dashboard/social/callback', [SocialPostController::class, 'callback'])->name('dashboard.social.callback');
 
     //Gallery
     Route::GET('/dashboard/gallery', [GalleryController::class, 'index'])->name('dashboard.gallery');

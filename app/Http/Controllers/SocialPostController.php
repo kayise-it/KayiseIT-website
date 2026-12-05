@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\SocialPost;
 use App\Models\SocialPostTarget;
+use App\Models\User;
 use App\Services\Social\ContentSource;
 use App\Services\Social\Dispatcher;
 use App\Services\Social\MediaFiles;
@@ -59,6 +60,7 @@ class SocialPostController extends Controller
             $networkItems = $network['items'];
             $networkNotes = $network['notes'];
         }
+        $networkGroups = NetworkFeed::group($networkItems);
         $networkCounts = [];
         foreach ($networkItems as $item) {
             $platform = (string) ($item['platform'] ?? '');
@@ -83,6 +85,7 @@ class SocialPostController extends Controller
             'tab' => $tab,
             'readablePlatforms' => $readablePlatforms,
             'networkItems' => $networkItems,
+            'networkGroups' => $networkGroups,
             'networkNotes' => $networkNotes,
             'networkCounts' => $networkCounts,
             'attached' => $attached,
@@ -235,6 +238,78 @@ class SocialPostController extends Controller
         return back()->with('error', $prefix.'Could not remove every live post. '.implode(' ', $failures));
     }
 
+    public function destroyNetwork(Request $request)
+    {
+        abort_unless(auth()->user()?->hasStaffPermission('social.create'), 403);
+
+        $members = [];
+        foreach ((array) $request->input('members', []) as $row) {
+            if (! is_array($row)) {
+                continue;
+            }
+            $platform = (string) ($row['platform'] ?? '');
+            $id = trim((string) ($row['external_id'] ?? ''));
+            if (! in_array($platform, ['facebook', 'instagram', 'x', 'linkedin'], true) || ! $this->acceptableLiveId($platform, $id)) {
+                continue;
+            }
+            $members[$platform] = ['platform' => $platform, 'external_id' => $id];
+        }
+        $members = array_values($members);
+        if ($members === []) {
+            return back()->with('error', 'Nothing to delete.');
+        }
+
+        $accounts = TokenStore::all();
+        $allowed = [];
+        foreach (NetworkFeed::collect($accounts, [], false)['items'] as $item) {
+            $allowed[(string) ($item['platform'] ?? '').'|'.(string) ($item['external_id'] ?? '')] = true;
+        }
+        $saved = SocialPostTarget::query()
+            ->where('status', 'sent')
+            ->whereNotNull('platform_post_id')
+            ->get(['platform', 'platform_post_id']);
+        foreach ($saved as $target) {
+            $allowed[$target->platform.'|'.$target->platform_post_id] = true;
+        }
+        foreach ($members as $member) {
+            if (! isset($allowed[$member['platform'].'|'.$member['external_id']])) {
+                return back()->with('error', 'That post is not on a connected account.');
+            }
+        }
+
+        $result = Dispatcher::deleteLive($members);
+        NetworkFeed::forget($accounts);
+        $names = implode(' and ', array_map(
+            fn (array $member) => Platforms::LABELS[$member['platform']] ?? $member['platform'],
+            $members
+        ));
+
+        if (! $result['cleared']) {
+            return redirect()
+                ->route('dashboard.social', ['tab' => 'networks', 'refresh' => 1])
+                ->with('error', 'Left the copy in this dashboard. Not every account removed the post. '.implode(' ', $result['failures']));
+        }
+
+        $message = 'Deleted the post on '.$names.'.';
+        if ($result['local'] > 0) {
+            $message .= ' Removed it here too.';
+        }
+
+        return redirect()
+            ->route('dashboard.social', ['tab' => 'networks', 'refresh' => 1])
+            ->with('success', $message);
+    }
+
+    private function acceptableLiveId(string $platform, string $id): bool
+    {
+        return match ($platform) {
+            'facebook' => preg_match('/^\d+_\d+$/', $id) === 1,
+            'instagram', 'x' => preg_match('/^\d{5,25}$/', $id) === 1,
+            'linkedin' => preg_match('/^urn:li:(?:share|ugcPost):\d+$/', $id) === 1,
+            default => false,
+        };
+    }
+
     public function destroyContent(Request $request)
     {
         abort_unless(auth()->user()?->hasStaffPermission('social.create'), 403);
@@ -269,13 +344,19 @@ class SocialPostController extends Controller
 
     public function callback(Request $request)
     {
-        abort_unless(auth()->user()?->hasStaffPermission('social.connect'), 403);
-
         $state = (string) $request->query('state', '');
-        $expected = (string) session()->pull('social_oauth_state', '');
-        if ($expected === '' || ! hash_equals($expected, $state)) {
+        $pending = OAuthService::pullState($state);
+        if ($pending === null) {
             return redirect()->route('dashboard.social')->with('error', 'OAuth state mismatch. Connect again.');
         }
+
+        $user = User::query()->find($pending['user_id']);
+        if (! $user || ! $user->hasStaffPermission('social.connect')) {
+            abort(403);
+        }
+        auth()->login($user);
+        session(['social_oauth_verifier' => $pending['verifier']]);
+
         if ($request->filled('error')) {
             return redirect()->route('dashboard.social')->with('error', 'Authorization was denied: '.($request->query('error_description') ?: $request->query('error')));
         }

@@ -35,7 +35,7 @@
                 <div class="flex flex-wrap items-center justify-between gap-2">
                     <span><strong>{{ $platforms[$key] }}</strong> expired {{ $account->token_expires_at->format('j M Y') }}. Posting there will fail until you reconnect — one click, approve at the platform, done.</span>
                     @if($canConnect)
-                        <a href="{{ route('dashboard.social.connect', $key) }}" class="inline-flex items-center px-3 py-1.5 rounded-md text-xs font-semibold bg-amber-600 text-white">Reconnect {{ $platforms[$key] }}</a>
+                        <a href="{{ \App\Services\Social\SocialConfig::connectUrl($key) }}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center px-3 py-1.5 rounded-md text-xs font-semibold bg-amber-600 text-white">Reconnect {{ $platforms[$key] }}</a>
                     @endif
                 </div>
             @endforeach
@@ -43,7 +43,7 @@
                 <div class="flex flex-wrap items-center justify-between gap-2">
                     <span><strong>{{ $platforms[$key] }}</strong> expires {{ $account->token_expires_at->format('j M Y') }} and can't renew itself. Reconnect now (one click) so posting keeps working.</span>
                     @if($canConnect)
-                        <a href="{{ route('dashboard.social.connect', $key) }}" class="inline-flex items-center px-3 py-1.5 rounded-md text-xs font-semibold bg-amber-600 text-white">Reconnect {{ $platforms[$key] }}</a>
+                        <a href="{{ \App\Services\Social\SocialConfig::connectUrl($key) }}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center px-3 py-1.5 rounded-md text-xs font-semibold bg-amber-600 text-white">Reconnect {{ $platforms[$key] }}</a>
                     @endif
                 </div>
             @endforeach
@@ -159,9 +159,29 @@
     @endif
 
     <section class="bg-white border border-gray-200 rounded-xl p-5 {{ $canCreate ? '' : 'lg:col-span-3' }}">
-        <h2 class="text-lg font-semibold text-gray-900 mb-1">Connected accounts</h2>
+        <div class="mb-1 flex items-center gap-2">
+            <h2 class="text-lg font-semibold text-gray-900">Connected accounts</h2>
+            @if(in_array(request()->getHost(), ['127.0.0.1', 'localhost', '::1'], true))
+                @php
+                    $localCallback = \App\Services\Social\SocialConfig::redirectUri();
+                    $liveCallback = rtrim((string) config('company.website_url'), '/').'/dashboard/social/callback';
+                @endphp
+                <span class="relative" x-data="{ open: false }" @mouseenter="open = true" @mouseleave="open = false" @focusin="open = true" @focusout="open = false">
+                    <button type="button" class="inline-flex h-5 w-5 items-center justify-center rounded-full text-gray-400 hover:text-gray-700" aria-label="Local callback details" @click="open = !open">
+                        <i class="fas fa-info-circle text-sm" aria-hidden="true"></i>
+                    </button>
+                    <div x-show="open" x-cloak role="tooltip" class="absolute right-0 top-full z-20 mt-1 w-max max-w-[36rem] rounded-md bg-gray-900 px-3 py-2 text-xs leading-5 text-white shadow-lg">
+                        <p>Use <span class="font-mono">http://localhost:8001</span> while this is local.</p>
+                        <p class="mt-2 whitespace-nowrap font-mono">{{ $liveCallback }}</p>
+                        <p>is saved for the live site.</p>
+                        <p class="mt-2">LinkedIn also has</p>
+                        <p class="whitespace-nowrap font-mono">{{ $localCallback }}</p>
+                        <p>saved.</p>
+                    </div>
+                </span>
+            @endif
+        </div>
         <p class="text-xs text-gray-500 mb-4">Reconnecting is one click — approve at the platform and you're back. Tokens refresh automatically; nothing to run in a terminal.</p>
-        <p class="text-xs text-amber-700 mb-4">If Connect lands on an error page instead of returning here, add <span class="font-mono">http://127.0.0.1:8002/dashboard/social/callback</span> to that app's redirect URLs (Meta: Valid OAuth Redirect URIs · LinkedIn: Authorized redirect URLs) — one time only.</p>
         <div class="grid gap-3 {{ $canCreate ? 'sm:grid-cols-2 lg:grid-cols-1' : 'md:grid-cols-2 xl:grid-cols-3' }}">
             @foreach($platforms as $key => $label)
                 @php
@@ -174,7 +194,7 @@
                             <span class="inline-block h-2.5 w-2.5 rounded-full {{ $expired ? 'bg-amber-500' : ($account ? 'bg-green-500' : 'bg-gray-300') }}"></span>
                             {{ $label }}
                         </div>
-                        <div class="text-xs text-gray-500 truncate">
+                        <div class="text-xs text-gray-500 break-words">
                             @if($expired)
                                 Expired {{ $account->token_expires_at->format('j M Y') }} — reconnect
                             @elseif($account)
@@ -187,7 +207,7 @@
                         </div>
                     </div>
                     @if($canConnect)
-                        <a href="{{ route('dashboard.social.connect', $key) }}" class="shrink-0 inline-flex items-center px-3 py-1.5 rounded-md text-xs font-semibold {{ $account ? 'bg-white border border-gray-300 text-gray-700' : 'bg-kb-100 text-white' }}">
+                        <a href="{{ \App\Services\Social\SocialConfig::connectUrl($key) }}" target="_blank" rel="noopener noreferrer" class="shrink-0 inline-flex items-center px-3 py-1.5 rounded-md text-xs font-semibold {{ $account ? 'bg-white border border-gray-300 text-gray-700' : 'bg-kb-100 text-white' }}">
                             {{ $account ? 'Reconnect' : 'Connect' }}
                         </a>
                     @endif

@@ -30,7 +30,7 @@
             @if($tab === 'scheduled')
                 These are waiting for their time. Each card is the same size. Select any to cancel them.
             @elseif($tab === 'networks')
-                Latest posts on the connected accounts, including posts that were published on the apps themselves.
+                Latest posts on the connected accounts, including posts that were published on the apps themselves. The same post on more than one account is one card.
             @else
                 Posts sent from this dashboard. Each card is the same size. Select any to delete them here and where they are live.
             @endif
@@ -62,7 +62,7 @@
             <div class="mt-4 flex flex-wrap gap-2">
                 <button type="button" class="min-w-[7.5rem] flex-1 rounded-lg border px-3 py-2 text-xs font-semibold" @click="network = 'all'" :class="network === 'all' ? 'border-kb-100 bg-kb-100 text-white' : 'border-gray-200 bg-white text-gray-700'">All</button>
                 @foreach($readablePlatforms as $key)
-                    <button type="button" class="min-w-[7.5rem] flex-1 rounded-lg border px-3 py-2 text-xs font-semibold" @click='network = @js($key)' :class='network === @js($key) ? "border-kb-100 bg-kb-100 text-white" : "border-gray-200 bg-white text-gray-700"'>
+                    <button type="button" class="min-w-[7.5rem] flex-1 rounded-lg border px-3 py-2 text-xs font-semibold" @click="network = '{{ $key }}'" :class="network === '{{ $key }}' ? 'border-kb-100 bg-kb-100 text-white' : 'border-gray-200 bg-white text-gray-700'">
                         {{ $platforms[$key] ?? $key }}
                         <span class="ml-1 tabular-nums">{{ $networkCounts[$key] ?? 0 }}</span>
                     </button>
@@ -78,33 +78,65 @@
             <div class="mt-4 flex min-h-[16rem] items-center justify-center rounded-xl border border-dashed border-gray-300 px-6 text-center text-sm text-gray-500">No posts came back from the connected accounts.</div>
         @else
             <div class="mt-4 grid grid-cols-1 items-stretch gap-4 sm:grid-cols-2 xl:grid-cols-3">
-                @foreach($networkItems as $item)
+                @foreach($networkGroups as $group)
                     @php
                         $when = '';
-                        if (($item['published_at'] ?? '') !== '') {
+                        if (($group['published_at'] ?? '') !== '') {
                             try {
-                                $when = \Illuminate\Support\Carbon::parse($item['published_at'])->timezone(config('app.timezone'))->format('D j M Y, H:i');
+                                $when = \Illuminate\Support\Carbon::parse($group['published_at'])->timezone(config('app.timezone'))->format('D j M Y, H:i');
                             } catch (\Throwable $e) {
                                 $when = '';
                             }
                         }
-                        $label = $platforms[$item['platform']] ?? $item['platform'];
+                        $members = $group['members'];
+                        $keys = array_column($members, 'platform');
+                        $keyList = implode(',', array_map(fn ($platform) => "'".preg_replace('/[^a-z_]/', '', (string) $platform)."'", $keys));
+                        $only = count($members) === 1 ? $members[0] : null;
                     @endphp
-                    <article class="flex h-full flex-col overflow-hidden rounded-xl border border-gray-200 bg-white" :class='(network === "all" || network === @js($item["platform"])) ? "" : "hidden"'>
-                        @include('admin.dashboard.social._media-well', ['images' => $item['images'], 'videoUrl' => null])
+                    <article class="flex h-full flex-col overflow-hidden rounded-xl border border-gray-200 bg-white" :class="(network === 'all' || [{{ $keyList }}].includes(network)) ? '' : 'hidden'">
+                        @include('admin.dashboard.social._media-well', ['images' => $group['images'], 'videoUrl' => null])
                         <div class="flex flex-1 flex-col p-4">
                             <div class="flex items-center justify-between gap-2 text-xs text-gray-500">
                                 <span class="truncate">{{ $when !== '' ? $when : 'On the account' }}</span>
-                                <span class="shrink-0 font-medium text-gray-700">{{ $label }}</span>
-                            </div>
-                            <p class="mt-2 min-h-[5rem] line-clamp-4 text-sm leading-5 text-gray-800">{{ $item['body'] !== '' ? $item['body'] : 'No caption' }}</p>
-                            <div class="mt-auto flex items-center justify-between gap-2 pt-3">
-                                <span class="inline-flex h-7 items-center rounded-full px-2.5 text-xs font-medium {{ $item['from_here'] ? 'bg-kb-50 text-kb-700' : 'bg-slate-100 text-slate-700' }}">
-                                    {{ $item['from_here'] ? 'From this dashboard' : 'On the account' }}
-                                </span>
-                                @if($item['url'] !== '')
-                                    <a href="{{ $item['url'] }}" target="_blank" rel="noopener" class="inline-flex h-7 items-center rounded-md px-2.5 text-xs font-semibold text-kb-700 hover:underline">Open</a>
+                                @if($only)
+                                    <span class="shrink-0 font-medium text-gray-700">{{ $platforms[$only['platform']] ?? $only['platform'] }}</span>
                                 @endif
+                            </div>
+                            <p class="mt-2 min-h-[5rem] line-clamp-4 text-sm leading-5 text-gray-800">{{ $group['body'] !== '' ? $group['body'] : 'No caption' }}</p>
+                            @if(! $only)
+                                <div class="mt-3 flex flex-wrap gap-1.5">
+                                    @foreach($members as $member)
+                                        @php $label = $platforms[$member['platform']] ?? $member['platform']; @endphp
+                                        @if($member['url'] !== '')
+                                            <a href="{{ $member['url'] }}" target="_blank" rel="noopener" class="inline-flex h-7 items-center rounded-full bg-slate-100 px-2.5 text-xs font-medium text-slate-700 hover:bg-slate-200">{{ $label }}</a>
+                                        @else
+                                            <span class="inline-flex h-7 items-center rounded-full bg-slate-100 px-2.5 text-xs font-medium text-slate-700">{{ $label }}</span>
+                                        @endif
+                                    @endforeach
+                                </div>
+                            @endif
+                            <div class="mt-auto flex items-center justify-between gap-2 pt-3">
+                                <span class="inline-flex h-7 items-center rounded-full px-2.5 text-xs font-medium {{ $group['from_here'] ? 'bg-kb-50 text-kb-700' : 'bg-slate-100 text-slate-700' }}">
+                                    {{ $group['from_here'] ? 'From this dashboard' : 'On the account' }}
+                                </span>
+                                <span class="flex items-center gap-2">
+                                    @if($only && $only['url'] !== '')
+                                        <a href="{{ $only['url'] }}" target="_blank" rel="noopener" class="inline-flex h-7 items-center rounded-md px-2.5 text-xs font-semibold text-kb-700 hover:underline">Open</a>
+                                    @endif
+                                    @if($canCreate)
+                                        @php
+                                            $where = implode(' and ', array_map(fn ($member) => $platforms[$member['platform']] ?? $member['platform'], $members));
+                                        @endphp
+                                        <form method="post" action="{{ route('dashboard.social.networks.delete') }}" onsubmit="return confirm('Delete this post on {{ $where }}? Each account is removed first. This dashboard deletes its copy only after every account succeeds.');">
+                                            @csrf
+                                            @foreach($members as $index => $member)
+                                                <input type="hidden" name="members[{{ $index }}][platform]" value="{{ $member['platform'] }}">
+                                                <input type="hidden" name="members[{{ $index }}][external_id]" value="{{ $member['external_id'] }}">
+                                            @endforeach
+                                            <button type="submit" class="inline-flex h-7 items-center rounded-md px-2.5 text-xs font-semibold text-red-700 hover:underline">Delete</button>
+                                        </form>
+                                    @endif
+                                </span>
                             </div>
                         </div>
                     </article>

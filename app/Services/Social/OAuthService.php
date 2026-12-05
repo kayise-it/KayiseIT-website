@@ -3,6 +3,7 @@
 namespace App\Services\Social;
 
 use GuzzleHttp\Client;
+use Illuminate\Support\Facades\Cache;
 use RuntimeException;
 
 class OAuthService
@@ -20,13 +21,49 @@ class OAuthService
         $state = $platform.'.'.bin2hex(random_bytes(16));
         session(['social_oauth_state' => $state]);
 
-        return match ($platform) {
+        $url = match ($platform) {
             'facebook', 'instagram' => self::metaDialog($state, self::META_SCOPES),
             'facebook_personal' => self::metaDialog($state, self::META_PERSONAL_SCOPES),
             'x' => self::xDialog($state),
             'linkedin' => self::linkedInDialog($state, 'linkedin', self::LINKEDIN_SCOPES),
             default => throw new RuntimeException("Unknown platform: $platform"),
         };
+
+        Cache::put(self::stateKey($state), [
+            'user_id' => (int) auth()->id(),
+            'verifier' => (string) session('social_oauth_verifier', ''),
+        ], now()->addMinutes(15));
+
+        return $url;
+    }
+
+    /**
+     * Facebook sends the browser to localhost while the dashboard login
+     * may be on 127.0.0.1. The state lives in cache so the callback can
+     * finish without that other host's session cookie.
+     *
+     * @return array{user_id: int, verifier: string}|null
+     */
+    public static function pullState(string $state): ?array
+    {
+        if (preg_match('/^[a-z_]+\\.[a-f0-9]{32}$/', $state) !== 1) {
+            return null;
+        }
+
+        $pending = Cache::pull(self::stateKey($state));
+        if (! is_array($pending) || ! isset($pending['user_id'])) {
+            return null;
+        }
+
+        return [
+            'user_id' => (int) $pending['user_id'],
+            'verifier' => (string) ($pending['verifier'] ?? ''),
+        ];
+    }
+
+    private static function stateKey(string $state): string
+    {
+        return 'social_oauth:'.$state;
     }
 
     public static function handleCallback(string $platform, string $code): string
@@ -119,18 +156,8 @@ class OAuthService
         $version = SocialConfig::get('meta.graph_version');
         $client = new Client(['base_uri' => 'https://graph.facebook.com/']);
         $meta = self::exchangeMetaUserToken($code);
-        $response = $client->get("$version/me/accounts", [
-            'query' => [
-                'fields' => 'id,name,access_token,instagram_business_account{id,username}',
-                'access_token' => $meta['user_token'],
-            ],
-        ]);
-        $pages = json_decode((string) $response->getBody(), true)['data'] ?? [];
-        if ($pages === []) {
-            throw new RuntimeException('No Facebook Page found on this account. Create a Page first.');
-        }
-
-        $page = $pages[0];
+        $pages = self::metaPages($client, $version, $meta['user_token']);
+        $page = self::kayiseFacebookPage($pages);
         TokenStore::save('facebook', $page['name'], $page['access_token'], null, null, $page['id'], $page['id']);
         $summary = 'Facebook Page "'.$page['name'].'"';
 
@@ -151,6 +178,66 @@ class OAuthService
         }
 
         return $summary.' connected.';
+    }
+
+    /** @return list<array<string, mixed>> */
+    private static function metaPages(Client $client, string $version, string $userToken): array
+    {
+        $pages = [];
+        $next = null;
+        do {
+            $response = $next === null
+                ? $client->get("$version/me/accounts", [
+                    'query' => [
+                        'fields' => 'id,name,username,access_token,instagram_business_account{id,username}',
+                        'access_token' => $userToken,
+                        'limit' => 100,
+                    ],
+                ])
+                : $client->get($next);
+            $body = json_decode((string) $response->getBody(), true);
+            foreach ($body['data'] ?? [] as $page) {
+                if (! empty($page['id']) && ! empty($page['access_token'])) {
+                    $pages[] = $page;
+                }
+            }
+            $next = $body['paging']['next'] ?? null;
+        } while (is_string($next) && $next !== '');
+
+        return $pages;
+    }
+
+    /** @param list<array<string, mixed>> $pages */
+    private static function kayiseFacebookPage(array $pages): array
+    {
+        if ($pages === []) {
+            throw new RuntimeException('No Facebook Page found on this account. Create a Page first.');
+        }
+
+        $matches = array_values(array_filter(
+            $pages,
+            fn (array $page): bool => self::isKayiseIdentity((string) ($page['name'] ?? ''), (string) ($page['username'] ?? ''))
+        ));
+        foreach ($matches as $page) {
+            if (strcasecmp((string) ($page['username'] ?? ''), 'kayiseit') === 0) {
+                return $page;
+            }
+        }
+        if ($matches !== []) {
+            return $matches[0];
+        }
+
+        $names = implode(', ', array_map(
+            fn (array $page): string => (string) ($page['name'] ?? $page['id']),
+            $pages
+        ));
+
+        throw new RuntimeException('KAYISE IT was not among the Facebook Pages on this login ('.$names.'). Connect with the account that manages the KAYISE IT Page.');
+    }
+
+    private static function isKayiseIdentity(string $name, string $username): bool
+    {
+        return (bool) preg_match('/kayise\s*it/i', $name) || strcasecmp($username, 'kayiseit') === 0;
     }
 
     private static function completeFacebookPersonal(string $code): string

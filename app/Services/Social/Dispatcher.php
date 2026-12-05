@@ -169,6 +169,82 @@ class Dispatcher
         return ['cleared' => ! $stillLive, 'failures' => $failures];
     }
 
+    /**
+     * Delete one live post on every account in the card. The dashboard row is
+     * removed only after every account delete returns success.
+     *
+     * @param list<array{platform: string, external_id: string}> $members
+     * @return array{cleared: bool, failures: list<string>, local: int}
+     */
+    public static function deleteLive(array $members): array
+    {
+        if (function_exists('set_time_limit')) {
+            @set_time_limit(0);
+        }
+
+        $failures = [];
+        foreach ($members as $member) {
+            $platform = $member['platform'];
+            $label = Platforms::LABELS[$platform] ?? $platform;
+            try {
+                $account = TokenStore::fresh($platform);
+                $result = self::publisherFor($platform)->delete($account, $member['external_id']);
+            } catch (\Throwable $e) {
+                $result = Publisher\PublishResult::fail($e->getMessage());
+            }
+
+            if (! $result->success) {
+                $failures[] = $label.': '.self::safeError((string) $result->error);
+            }
+        }
+
+        if ($failures !== []) {
+            return ['cleared' => false, 'failures' => $failures, 'local' => 0];
+        }
+
+        return ['cleared' => true, 'failures' => [], 'local' => self::deleteLocalAfterLive($members)];
+    }
+
+    /**
+     * @param list<array{platform: string, external_id: string}> $members
+     */
+    private static function deleteLocalAfterLive(array $members): int
+    {
+        $covered = [];
+        foreach ($members as $member) {
+            $covered[$member['platform'].'|'.$member['external_id']] = true;
+        }
+
+        $postIds = SocialPostTarget::query()
+            ->where(function ($query) use ($members) {
+                foreach ($members as $member) {
+                    $query->orWhere(function ($query) use ($member) {
+                        $query->where('platform', $member['platform'])
+                            ->where('platform_post_id', $member['external_id']);
+                    });
+                }
+            })
+            ->pluck('social_post_id')
+            ->unique()
+            ->all();
+
+        $deleted = 0;
+        $posts = SocialPost::query()->with('targets')->whereIn('id', $postIds)->get();
+        foreach ($posts as $post) {
+            $stillLive = $post->targets->contains(function (SocialPostTarget $target) use ($covered): bool {
+                return $target->status === 'sent'
+                    && ! isset($covered[$target->platform.'|'.$target->platform_post_id]);
+            });
+            if ($stillLive) {
+                continue;
+            }
+            ContentSource::deletePosts([$post->id]);
+            $deleted++;
+        }
+
+        return $deleted;
+    }
+
     private static function safeError(string $message): string
     {
         $message = (string) preg_replace('/access_token=[^&\s]+/i', 'access_token=redacted', $message);

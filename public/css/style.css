@@ -1222,6 +1222,17 @@ footer .footer-content .link-boxes .box {
   display: flex;
   align-items: stretch;
   height: 100%;
+  position: relative;
+  z-index: 2;
+}
+/* Panel hangs under the bar. Flex stretch was pinning it to the top and covering the trigger.
+   Public brand is square (ki-ui cards are radius 0). Breeze rounded-md does not apply here. */
+#main-navbar .absolute.rounded-md,
+#main-navbar .absolute.rounded-md > .rounded-md {
+  top: 100%;
+  margin-top: 0;
+  border-radius: 0;
+  box-shadow: none;
 }
 #main-navbar .kayise-nav-desktop .kayise-nav-link,
 #main-navbar .kayise-nav-desktop .kayise-nav-trigger {

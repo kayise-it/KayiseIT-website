@@ -30,7 +30,31 @@ class SocialConfig
 
     public static function redirectUri(): string
     {
-        return route('dashboard.social.callback');
+        return self::preferLocalhost(route('dashboard.social.callback'));
+    }
+
+    public static function connectUrl(string $platform): string
+    {
+        return route('dashboard.social.connect', $platform);
+    }
+
+    /**
+     * Facebook rejects raw IP callbacks such as 127.0.0.1. The hostname
+     * localhost is the HTTP exception while a Meta app is in Development mode.
+     */
+    private static function preferLocalhost(string $url): string
+    {
+        $parts = parse_url($url);
+        if (! is_array($parts) || ($parts['host'] ?? '') !== '127.0.0.1') {
+            return $url;
+        }
+
+        $scheme = $parts['scheme'] ?? 'http';
+        $port = isset($parts['port']) ? ':'.$parts['port'] : '';
+        $path = $parts['path'] ?? '';
+        $query = isset($parts['query']) ? '?'.$parts['query'] : '';
+
+        return $scheme.'://localhost'.$port.$path.$query;
     }
 
     public static function mediaUrl(string $relativePath): string
