@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Helpers\ImageOptimizer;
 use App\Models\Blog;
 use App\Models\Carousel;
+use App\Support\SiteMediaLibrary;
 use App\Support\SlideTemplates;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
@@ -35,6 +36,18 @@ class CarouselController extends Controller
         $isAdmin = true;
 
         return view('admin/dashboard/carousel/index', compact('carousels', 'isAdmin', 'expiredCount', 'reviewDueCount'));
+    }
+
+    public function media(Request $request)
+    {
+        $source = (string) $request->query('source', 'all');
+
+        return response()->json([
+            'images' => app(SiteMediaLibrary::class)->list(
+                $request->query('q'),
+                $source,
+            ),
+        ]);
     }
 
     public function create()
@@ -162,21 +175,33 @@ class CarouselController extends Controller
             'middletxt' => [$copyRequired ? 'required' : 'nullable', 'string', 'max:255'],
             'btmtxt' => [$copyRequired ? 'required' : 'nullable', 'string', 'max:255'],
             'profile_picture' => [
-                $isCreate ? 'required' : 'nullable',
+                Rule::requiredIf(fn () => $isCreate && ! filled($request->input('existing_image'))),
+                'nullable',
                 'image',
                 'mimes:jpeg,png,jpg,gif,webp',
                 'max:8192',
             ],
+            'existing_image' => ['nullable', 'string', 'max:255'],
             'link_type' => ['required', Rule::in(['none', 'services', 'blog', 'custom'])],
             'blog_id' => ['nullable', 'required_if:link_type,blog', 'exists:blogs,id'],
-            'cta_url' => ['nullable', 'required_if:link_type,custom', 'url', 'max:500'],
+            'cta_url' => [
+                'nullable',
+                'required_if:link_type,custom',
+                'string',
+                'max:500',
+                function (string $attribute, mixed $value, \Closure $fail): void {
+                    if (! Carousel::isSafeCustomUrl(is_string($value) ? $value : null)) {
+                        $fail('Enter a full web address, or a path on this site such as /gallery.');
+                    }
+                },
+            ],
             'cta_label' => ['nullable', 'string', 'max:80'],
             'lifetime' => ['required', Rule::in(['evergreen', 'timed'])],
             'ends_at' => ['nullable', 'required_if:lifetime,timed', 'date'],
             'review_at' => ['nullable', 'date'],
         ], [
             'head_title.required' => 'Give this slide a name. It is used in the dashboard and as the image label.',
-            'profile_picture.required' => 'Upload a slide image.',
+            'profile_picture.required' => 'Upload a slide image, or choose one from the media library.',
             'blog_id.required_if' => 'Choose the blog post this slide should open.',
             'cta_url.required_if' => 'Enter the URL this slide should open.',
             'middletxt.required' => 'Classic slides need a headline.',
@@ -215,6 +240,13 @@ class CarouselController extends Controller
             ]);
 
             $carousel->image = '/images/carousel/'.$result->filename;
+
+            return;
+        }
+
+        $picked = app(SiteMediaLibrary::class)->accept($request->input('existing_image'));
+        if ($picked !== null) {
+            $carousel->image = $picked;
         }
     }
 }

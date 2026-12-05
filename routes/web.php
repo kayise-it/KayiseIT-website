@@ -916,6 +916,7 @@ Route::group(['middleware' => ['auth']], function () {
     ])->except(['show']);
     //Carousel CRUD Routes
     Route::GET('/dashboard/carousel', [CarouselController::class, 'index'])->name('admin.dashboard.carousel');
+    Route::GET('/dashboard/carousel/media', [CarouselController::class, 'media'])->name('admin.dashboard.carousel.media');
     Route::GET('/dashboard/carousel/create', [CarouselController::class, 'create'])->name('admin.dashboard.carousel.create');
     Route::POST('/dashboard/carousel', [CarouselController::class, 'store'])->name('admin.dashboard.carousel.store');
     Route::GET('/dashboard/carousel/{id}', [CarouselController::class, 'show'])->name('admin.dashboard.carousel.show');

@@ -51,6 +51,16 @@ class CarouselLifetimeTest extends TestCase
         $this->assertTrue($slide->reviewDue());
     }
 
+    public function test_custom_link_accepts_a_site_path_and_a_web_address(): void
+    {
+        $this->assertTrue(Carousel::isSafeCustomUrl('/gallery'));
+        $this->assertTrue(Carousel::isSafeCustomUrl('https://www.kayiseit.com/gallery'));
+
+        $this->assertFalse(Carousel::isSafeCustomUrl('javascript:alert(1)'));
+        $this->assertFalse(Carousel::isSafeCustomUrl('//evil.example'));
+        $this->assertFalse(Carousel::isSafeCustomUrl('/../.env'));
+    }
+
     public function test_fresh_evergreen_slide_is_not_due(): void
     {
         $slide = new Carousel();

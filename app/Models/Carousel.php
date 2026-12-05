@@ -63,6 +63,32 @@ class Carousel extends Model
             : 'services';
     }
 
+    /**
+     * A custom slide link may be a full http(s) address or a path on this site, such as /gallery.
+     */
+    public static function isSafeCustomUrl(?string $value): bool
+    {
+        $value = trim((string) $value);
+        if ($value === '' || strlen($value) > 500 || preg_match('/\s/', $value)) {
+            return false;
+        }
+
+        if (str_starts_with($value, '/')) {
+            return ! str_starts_with($value, '//')
+                && ! str_contains($value, '..')
+                && ! str_contains($value, '\\')
+                && (bool) preg_match('~^/[\w./?&=+%#:-]*$~', $value);
+        }
+
+        if (! filter_var($value, FILTER_VALIDATE_URL)) {
+            return false;
+        }
+
+        $scheme = strtolower((string) parse_url($value, PHP_URL_SCHEME));
+
+        return in_array($scheme, ['http', 'https'], true);
+    }
+
     public function destinationUrl(): ?string
     {
         return match ($this->linkType()) {

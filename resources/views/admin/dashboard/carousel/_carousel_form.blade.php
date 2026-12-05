@@ -21,6 +21,10 @@
     $previewSrc = $currentImage
         ? asset(ltrim(preg_replace('#^\.\./#', '', $currentImage), '/'))
         : '';
+    $pickedExisting = old('existing_image', '');
+    if (is_string($pickedExisting) && $pickedExisting !== '') {
+        $previewSrc = asset(ltrim($pickedExisting, '/'));
+    }
     $formDefaults = [
         'template' => $selectedTemplate,
         'linkType' => $selectedLink,
@@ -78,6 +82,17 @@
             endsAt: @json($formDefaults['endsAt']),
             reviewAt: @json($formDefaults['reviewAt']),
             lifetimeTouched: @json($isEdit || old('lifetime') !== null),
+            libraryUrl: @json(route('admin.dashboard.carousel.media')),
+            libraryOpen: false,
+            libraryTab: 'library',
+            libraryQuery: '',
+            librarySource: 'all',
+            libraryItems: [],
+            libraryLoading: false,
+            libraryError: '',
+            libraryPick: null,
+            existingPath: @json(old('existing_image', '')),
+            searchTimer: null,
             chooseTemplate(key) {
                 this.template = key;
                 if (key === 'campaign' && this.linkType === 'services') this.linkType = 'blog';
@@ -87,9 +102,61 @@
             onFile(event) {
                 const file = event.target.files && event.target.files[0];
                 if (!file) return;
+                this.existingPath = '';
+                this.libraryPick = null;
                 const reader = new FileReader();
                 reader.onload = (e) => { this.previewSrc = e.target.result; };
                 reader.readAsDataURL(file);
+                this.libraryOpen = false;
+            },
+            openLibrary(tab) {
+                this.libraryTab = tab || 'library';
+                this.libraryOpen = true;
+                this.loadLibrary();
+            },
+            closeLibrary() {
+                this.libraryOpen = false;
+            },
+            scheduleSearch() {
+                clearTimeout(this.searchTimer);
+                this.searchTimer = setTimeout(() => this.loadLibrary(), 250);
+            },
+            setSource(source) {
+                this.librarySource = source;
+                this.loadLibrary();
+            },
+            async loadLibrary() {
+                this.libraryLoading = true;
+                this.libraryError = '';
+                const url = new URL(this.libraryUrl, window.location.origin);
+                if (this.libraryQuery) url.searchParams.set('q', this.libraryQuery);
+                if (this.librarySource !== 'all') url.searchParams.set('source', this.librarySource);
+                try {
+                    const res = await fetch(url, {
+                        headers: { 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
+                        credentials: 'same-origin',
+                    });
+                    if (!res.ok) throw new Error('load failed');
+                    const data = await res.json();
+                    this.libraryItems = data.images || [];
+                    if (this.libraryPick) {
+                        this.libraryPick = this.libraryItems.find((item) => item.path === this.libraryPick.path) || this.libraryPick;
+                    }
+                } catch (e) {
+                    this.libraryError = 'Could not load your images. Try again.';
+                } finally {
+                    this.libraryLoading = false;
+                }
+            },
+            highlight(item) {
+                this.libraryPick = item;
+            },
+            useLibraryImage() {
+                if (!this.libraryPick) return;
+                this.previewSrc = this.libraryPick.url;
+                this.existingPath = this.libraryPick.path;
+                if (this.$refs.fileInput) this.$refs.fileInput.value = '';
+                this.libraryOpen = false;
             },
             templateLabel() {
                 return { classic: 'Classic overlay', editorial: 'Editorial caption', campaign: 'Campaign visual' }[this.template] || this.template;
@@ -277,13 +344,14 @@
                     <div x-show="linkType === 'custom'" x-cloak>
                         <label for="cta_url" class="block text-sm font-medium text-gray-700">URL</label>
                         <input
-                            type="url"
+                            type="text"
                             name="cta_url"
                             id="cta_url"
                             value="{{ old('cta_url', $slides->cta_url ?? '') }}"
-                            placeholder="https://www.kayiseit.com/..."
+                            placeholder="/gallery or https://www.kayiseit.com/..."
                             class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-kb-100 focus:ring-kb-100 sm:text-sm @error('cta_url') border-red-500 @enderror"
                         >
+                        <p class="mt-1 text-xs text-gray-500">A page on this site, such as /gallery, or a full address starting with https://.</p>
                     </div>
 
                     <div x-show="linkType !== 'none'" x-cloak>
@@ -366,9 +434,9 @@
         <div class="lg:col-span-2 space-y-6">
             <section class="rounded-xl border border-gray-200 bg-white p-6">
                 <h3 class="text-base font-semibold text-gray-900 mb-1">Slide image</h3>
-                <p class="text-sm text-gray-500 mb-4">Landscape, at least 1920×1080. For campaign slides, crop so logos and faces are not cut off — there is no text overlay to hide a weak crop.</p>
+                <p class="text-sm text-gray-500 mb-4">Landscape, at least 1920×1080. Upload a new file, or use a photo already in the gallery, blogs, case studies, or other slides.</p>
 
-                <label for="profile_picture_input" class="block cursor-pointer">
+                <button type="button" class="block w-full text-left" @click="openLibrary('library')">
                     <div
                         class="relative overflow-hidden rounded-lg border-2 border-dashed border-gray-300 bg-gray-50 aspect-video"
                         :class="previewSrc ? 'border-solid border-gray-200' : ''"
@@ -384,12 +452,124 @@
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M3 16l5-5 4 4 6-7 3 3v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6z" />
                                 <circle cx="8" cy="8" r="1.5" />
                             </svg>
-                            <span class="text-sm font-medium text-gray-600">Click to upload</span>
-                            <span class="text-xs mt-1">JPEG, PNG or WebP · up to 8MB</span>
+                            <span class="text-sm font-medium text-gray-600">Choose an image</span>
+                            <span class="text-xs mt-1">Upload a new file, or pick one you already have</span>
                         </div>
                     </div>
-                </label>
-                <input id="profile_picture_input" type="file" name="profile_picture" accept="image/jpeg,image/png,image/gif,image/webp" class="sr-only" @change="onFile($event)">
+                </button>
+                <div class="mt-3 flex flex-wrap gap-2">
+                    <button type="button" @click="openLibrary('upload')" class="inline-flex items-center rounded-md border border-gray-300 bg-white px-3 py-1.5 text-sm font-medium text-gray-700 hover:bg-gray-50">
+                        Upload new
+                    </button>
+                    <button type="button" @click="openLibrary('library')" class="inline-flex items-center rounded-md border border-kb-100 bg-kb-50 px-3 py-1.5 text-sm font-medium text-kb-700 hover:bg-kb-100/10">
+                        Media library
+                    </button>
+                </div>
+                <p class="mt-2 text-xs text-gray-500" x-show="existingPath" x-cloak>Using an image already on the site. Saving will not upload a new copy.</p>
+                @error('profile_picture')
+                    <p class="mt-2 text-sm text-red-600">{{ $message }}</p>
+                @enderror
+                @error('existing_image')
+                    <p class="mt-2 text-sm text-red-600">{{ $message }}</p>
+                @enderror
+                <input id="profile_picture_input" x-ref="fileInput" type="file" name="profile_picture" accept="image/jpeg,image/png,image/gif,image/webp" class="sr-only" @change="onFile($event)">
+                <input type="hidden" name="existing_image" :value="existingPath">
+
+                <template x-teleport="body">
+                    <div
+                        x-show="libraryOpen"
+                        x-cloak
+                        class="fixed inset-0 z-[80] flex items-center justify-center p-4"
+                        @keydown.escape.window="closeLibrary()"
+                    >
+                        <div class="absolute inset-0 bg-gray-900/60" @click="closeLibrary()"></div>
+                        <div
+                            role="dialog"
+                            aria-modal="true"
+                            aria-label="Choose an image"
+                            class="relative flex max-h-[min(820px,90vh)] w-full max-w-4xl flex-col overflow-hidden rounded-xl bg-white shadow-xl"
+                        >
+                            <div class="flex items-center justify-between border-b border-gray-200 px-5 py-4">
+                                <div>
+                                    <h3 class="text-base font-semibold text-gray-900">Choose an image</h3>
+                                    <p class="text-sm text-gray-500">Upload a new file, or use one you already have.</p>
+                                </div>
+                                <button type="button" class="rounded-md p-1 text-gray-400 hover:bg-gray-100 hover:text-gray-600" @click="closeLibrary()" aria-label="Close">
+                                    <svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+                                </button>
+                            </div>
+
+                            <div class="flex gap-2 border-b border-gray-200 px-5">
+                                <button type="button" class="border-b-2 px-3 py-3 text-sm font-medium" :class="libraryTab === 'upload' ? 'border-kb-100 text-kb-700' : 'border-transparent text-gray-500 hover:text-gray-800'" @click="libraryTab = 'upload'">Upload</button>
+                                <button type="button" class="border-b-2 px-3 py-3 text-sm font-medium" :class="libraryTab === 'library' ? 'border-kb-100 text-kb-700' : 'border-transparent text-gray-500 hover:text-gray-800'" @click="libraryTab = 'library'">Media library</button>
+                            </div>
+
+                            <div class="min-h-0 flex-1 overflow-y-auto p-5" x-show="libraryTab === 'upload'">
+                                <button type="button" class="flex w-full flex-col items-center justify-center rounded-lg border-2 border-dashed border-gray-300 bg-gray-50 px-6 py-16 text-center hover:border-kb-100 hover:bg-kb-50/40" @click="$refs.fileInput.click()">
+                                    <span class="text-sm font-medium text-gray-800">Click to upload</span>
+                                    <span class="mt-1 text-xs text-gray-500">JPEG, PNG or WebP · up to 8MB</span>
+                                </button>
+                            </div>
+
+                            <div class="flex min-h-0 flex-1 flex-col" x-show="libraryTab === 'library'" x-cloak>
+                                <div class="space-y-3 border-b border-gray-100 px-5 py-3">
+                                    <input
+                                        type="search"
+                                        x-model="libraryQuery"
+                                        @input="scheduleSearch()"
+                                        placeholder="Search by name or album"
+                                        class="block w-full rounded-md border-gray-300 text-sm shadow-sm focus:border-kb-100 focus:ring-kb-100"
+                                    >
+                                    <div class="flex flex-wrap gap-1.5">
+                                        <template x-for="source in [{id:'all', label:'All'}, {id:'gallery', label:'Gallery'}, {id:'carousel', label:'Slides'}, {id:'blogs', label:'Blogs'}, {id:'case-studies', label:'Case studies'}]" :key="source.id">
+                                            <button
+                                                type="button"
+                                                class="rounded-full px-3 py-1 text-xs font-medium"
+                                                :class="librarySource === source.id ? 'bg-kb-100 text-white' : 'bg-gray-100 text-gray-600 hover:bg-gray-200'"
+                                                @click="setSource(source.id)"
+                                                x-text="source.label"
+                                            ></button>
+                                        </template>
+                                    </div>
+                                </div>
+                                <div class="min-h-[280px] flex-1 overflow-y-auto p-5">
+                                    <p x-show="libraryLoading" class="text-sm text-gray-500">Loading images…</p>
+                                    <p x-show="libraryError" class="text-sm text-red-600" x-text="libraryError"></p>
+                                    <p x-show="!libraryLoading && !libraryError && libraryItems.length === 0" class="text-sm text-gray-500">No images match that search.</p>
+                                    <div class="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4" x-show="!libraryLoading && libraryItems.length">
+                                        <template x-for="item in libraryItems" :key="item.path">
+                                            <button
+                                                type="button"
+                                                class="overflow-hidden rounded-lg border text-left"
+                                                :class="libraryPick && libraryPick.path === item.path ? 'border-kb-100 ring-2 ring-kb-100' : 'border-gray-200 hover:border-gray-300'"
+                                                @click="highlight(item)"
+                                                @dblclick="highlight(item); useLibraryImage()"
+                                            >
+                                                <span class="block aspect-video bg-gray-100">
+                                                    <img :src="item.url" :alt="item.name" class="h-full w-full object-cover">
+                                                </span>
+                                                <span class="block px-2 py-1.5">
+                                                    <span class="block truncate text-xs font-medium text-gray-800" x-text="item.album"></span>
+                                                    <span class="block truncate text-[11px] text-gray-500" x-text="item.sourceLabel"></span>
+                                                </span>
+                                            </button>
+                                        </template>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="flex items-center justify-between border-t border-gray-200 px-5 py-3" x-show="libraryTab === 'library'">
+                                <p class="truncate pr-4 text-xs text-gray-500" x-text="libraryPick ? libraryPick.album + ' · ' + libraryPick.name : 'Select an image'"></p>
+                                <button
+                                    type="button"
+                                    class="inline-flex items-center rounded-md bg-kb-100 px-4 py-2 text-sm font-semibold text-white hover:bg-kb-600 disabled:cursor-not-allowed disabled:opacity-40"
+                                    :disabled="!libraryPick"
+                                    @click="useLibraryImage()"
+                                >Use this image</button>
+                            </div>
+                        </div>
+                    </div>
+                </template>
             </section>
 
             <section class="rounded-xl border border-gray-200 bg-slate-950 overflow-hidden">
