@@ -32,6 +32,8 @@ class InitialPasswordController extends Controller
 
         $user->forceFill([
             'password' => Hash::make($validated['password']),
+            'password_set_at' => now(),
+            'email_verified_at' => $user->email_verified_at ?? now(),
         ])->save();
 
         return redirect()->route('dashboard')->with('success', 'Your password is saved.');

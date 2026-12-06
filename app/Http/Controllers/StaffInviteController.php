@@ -11,6 +11,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
+use Illuminate\Validation\Rules\Password;
 use Illuminate\Validation\ValidationException;
 
 class StaffInviteController extends Controller
@@ -108,7 +109,7 @@ class StaffInviteController extends Controller
                 'province' => 'required|string|max:255',
                 'ID_number' => 'required|string|min:13|max:13|unique:employees,ID_number',
                 'date_of_birth' => 'nullable|date',
-                'password' => 'required|string|min:8|confirmed',
+                'password' => ['required', 'confirmed', Password::defaults()],
                 'id_verifi_doc' => 'nullable|boolean',
                 'proof_address_verifi_doc' => 'nullable|boolean',
                 'bank_confi_verifi' => 'nullable|boolean',
@@ -138,7 +139,10 @@ class StaffInviteController extends Controller
                     'email' => $invite->email,
                     'password' => bcrypt($validatedData['password']),
                 ]);
-                $user->forceFill(['email_verified_at' => now()])->save();
+                $user->forceFill([
+                    'email_verified_at' => now(),
+                    'password_set_at' => now(),
+                ])->save();
                 try {
                     $user->attachRole('staff');
                 } catch (\Throwable $e) {

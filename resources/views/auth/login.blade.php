@@ -31,6 +31,8 @@
                             name="password"
                             autocomplete="current-password" />
 
+            <p class="mt-2 text-xs text-gray-500">{{ __('Staff claiming an account: enter your work email and log in. You will choose a password next.') }}</p>
+
             <x-input-error :messages="$errors->get('password')" class="mt-2" />
         </div>
 

@@ -60,6 +60,7 @@ class User extends Authenticatable implements MustVerifyEmail
      */
     protected $casts = [
         'email_verified_at' => 'datetime',
+        'password_set_at' => 'datetime',
     ];
 
     /**
@@ -104,23 +105,32 @@ class User extends Authenticatable implements MustVerifyEmail
     }
 
     /**
-     * Staff created without a password must choose one before using the dashboard.
+     * Staff who have not chosen a password yet must do that before the dashboard.
+     * The superadmin keeps the password already on that account.
      */
     public function mustCreatePassword(): bool
     {
+        if ($this->isSuperAdmin() || $this->password_set_at !== null) {
+            return false;
+        }
+
+        if ($this->hasRole('staff') || $this->employee()->exists()) {
+            return true;
+        }
+
         return $this->password === null || $this->password === '';
     }
 
     /**
-     * Blank-password sign-in is only for staff accounts that have not chosen a password yet.
+     * Work-email sign-in with a blank password is only for a staff account that has not been claimed.
      */
     public function canSignInWithoutPassword(): bool
     {
-        if (! $this->mustCreatePassword() || $this->isDashboardAdmin()) {
+        if ($this->isSuperAdmin() || ! $this->mustCreatePassword()) {
             return false;
         }
 
-        return $this->hasRole('staff') || $this->employee()->exists();
+        return $this->hasRole('staff') || $this->hasRole('admin') || $this->employee()->exists();
     }
 
     public function canAccessDashboard(): bool

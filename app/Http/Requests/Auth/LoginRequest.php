@@ -2,7 +2,9 @@
 
 namespace App\Http\Requests\Auth;
 
+use App\Models\Employee;
 use App\Models\User;
+use App\Services\StaffAccountProvisioner;
 use Illuminate\Auth\Events\Lockout;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Facades\Auth;
@@ -46,11 +48,18 @@ class LoginRequest extends FormRequest
     {
         $this->ensureIsNotRateLimited();
 
-        $email = (string) $this->input('email');
+        $email = strtolower(trim((string) $this->input('email')));
         $password = $this->input('password');
-        $user = User::query()->where('email', $email)->first();
+        $user = User::query()->whereRaw('lower(email) = ?', [$email])->first();
 
-        if ($user && $user->canSignInWithoutPassword() && ! filled($password)) {
+        $employee = Employee::query()->whereRaw('lower(email) = ?', [$email])->first();
+        if ($employee) {
+            $user = app(StaffAccountProvisioner::class)->provision($employee);
+        }
+
+        // Unclaimed staff accounts are opened from the work email.
+        // A typed or browser-filled password must not block that.
+        if ($user && $user->canSignInWithoutPassword()) {
             Auth::login($user, $this->boolean('remember'));
             RateLimiter::clear($this->throttleKey());
 

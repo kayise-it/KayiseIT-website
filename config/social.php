@@ -4,8 +4,11 @@ return [
 
     /*
     | Social posting owned by this website. Credentials stay in .env.
-    | Register {APP_URL}/dashboard/social/callback on the Meta, X, and LinkedIn apps.
+    | Register the OAuth redirect on Meta, X, and LinkedIn.
+    | SOCIAL_OAUTH_REDIRECT_URI overrides the default {APP_URL}/dashboard/social/callback.
     */
+
+    'oauth_redirect_uri' => rtrim((string) env('SOCIAL_OAUTH_REDIRECT_URI', ''), '/'),
 
     'meta' => [
         'app_id' => (string) env('SOCIAL_META_APP_ID', ''),

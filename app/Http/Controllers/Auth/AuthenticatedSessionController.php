@@ -4,7 +4,7 @@ namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Auth\LoginRequest;
-use App\Providers\RouteServiceProvider;
+use App\Services\Auth\PostLoginRedirect;
 use App\Services\OidcService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -41,22 +41,7 @@ class AuthenticatedSessionController extends Controller
 
         $request->session()->regenerate();
 
-        $user = Auth::user();
-
-        if ($user->mustCreatePassword()) {
-            return redirect()->route('password.setup');
-        }
-
-        // Redirect students to student portal dashboard
-        if ($user->hasRole('student')) {
-            return redirect()->route('student.portal');
-        }
-
-        if ($user->canAccessDashboard()) {
-            return redirect()->intended(route('dashboard'));
-        }
-
-        return redirect()->intended(route('profile.edit'));
+        return app(PostLoginRedirect::class)->to($request, Auth::user());
     }
     
     public function storeapplicant(LoginRequest $request)

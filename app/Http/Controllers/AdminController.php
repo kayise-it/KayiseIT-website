@@ -770,40 +770,7 @@ class AdminController extends Controller
 
     protected function ensureStaffUser(Employee $employee): User
     {
-        $user = $employee->user;
-
-        if (! $user && $employee->user_id) {
-            $user = User::find($employee->user_id);
-        }
-
-        if (! $user) {
-            $user = User::where('email', $employee->email)->first();
-        }
-
-        if (! $user) {
-            $user = User::create([
-                'name' => $employee->full_name,
-                'email' => $employee->email,
-                'password' => '',
-            ]);
-        }
-
-        if ((int) $employee->user_id !== (int) $user->id) {
-            $employee->user_id = $user->id;
-            $employee->save();
-        }
-
-        if (method_exists($user, 'hasRole') && ! $user->hasRole('staff') && ! $user->hasRole('admin')) {
-            try {
-                $user->attachRole('staff');
-            } catch (\Throwable $e) {
-                \Log::warning('Could not attach staff role: '.$e->getMessage(), [
-                    'user_id' => $user->id,
-                ]);
-            }
-        }
-
-        return $user;
+        return app(\App\Services\StaffAccountProvisioner::class)->provision($employee);
     }
     public function update_employee(Request $request, $id)
     {

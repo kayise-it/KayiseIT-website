@@ -207,6 +207,8 @@
                             <td class="whitespace-nowrap">
                                 @if(!$employee->user)
                                     <span class="px-2 inline-flex text-xs leading-5 font-semibold rounded-full bg-gray-100 text-gray-700">No login</span>
+                                @elseif($employee->user->mustCreatePassword())
+                                    <span class="px-2 inline-flex text-xs leading-5 font-semibold rounded-full bg-amber-100 text-amber-800">Choose password</span>
                                 @elseif($employee->user->email_verified_at)
                                     <span class="px-2 inline-flex text-xs leading-5 font-semibold rounded-full bg-green-100 text-green-800">Active</span>
                                 @else

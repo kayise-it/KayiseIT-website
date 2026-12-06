@@ -13,20 +13,12 @@ use App\Http\Controllers\StaffAccessController;
 use App\Http\Controllers\StaffProfileController;
 use App\Http\Controllers\StaffInviteController;
 use App\Http\Controllers\StaffOrganogramController;
-use App\Http\Controllers\Hr\ContractClauseController;
-use App\Http\Controllers\Hr\ContractResponseController;
-use App\Http\Controllers\Hr\ContractSignatureController;
-use App\Http\Controllers\Hr\EmployeeContractController;
-use App\Http\Controllers\Hr\EmployeeLeaveController;
 use App\Http\Controllers\SubServicesController;
 use App\Http\Controllers\ContactController;
 use App\Http\Controllers\DashboardController;
-use App\Http\Controllers\DownsizerController;
 use App\Http\Controllers\StudentPortalController;
 use App\Http\Controllers\TestimonialsController;
 use App\Http\Controllers\BlogController;
-use App\Http\Controllers\BrandBibleController;
-use App\Http\Controllers\BrandKitController;
 use App\Http\Controllers\CheckoutController;
 use App\Http\Controllers\PaymentController;
 use App\Http\Controllers\OccupationsController;
@@ -36,6 +28,9 @@ use App\Http\Controllers\ModuleController;
 use App\Http\Controllers\CarouselController;
 use App\Http\Controllers\GalleryController;
 use App\Http\Controllers\SocialPostController;
+use App\Http\Controllers\DownsizerController;
+use App\Http\Controllers\BrandBibleController;
+use App\Http\Controllers\BrandKitController;
 use App\Http\Controllers\PostCategoriesController;
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\UserController;
@@ -82,6 +77,10 @@ Route::get('about', [DashboardController::class, 'about'])->name('about');
 Route::get('harambean', function () {
     return view('harambean');
 })->name('harambean');
+
+Route::get('logo', function () {
+    return view('logo-draw');
+})->name('logo-draw');
 
 Route::get('contact', [ContactController::class, 'index'])->name('contact');
 
@@ -228,45 +227,6 @@ Route::post('/usina/register', [UsinaRegistrationController::class, 'store'])->n
 Route::get('/staff/register/{token}', [StaffInviteController::class, 'showRegistrationForm'])->name('staff.register');
 Route::post('/staff/register/{token}', [StaffInviteController::class, 'submitRegistration'])->name('staff.register.submit');
 
-// Aptos faces for on-screen official documents. PDFs embed the same files.
-Route::get('/documents/fonts/{file}', function (string $file) {
-    $safe = basename($file);
-    $allowed = array_column(\App\Support\Letterhead::fontFiles(), 'web');
-    abort_unless(in_array($safe, $allowed, true), 404);
-    $path = resource_path('fonts/aptos/'.$safe);
-    abort_unless(is_file($path), 404);
-
-    return response(\Illuminate\Support\Facades\File::get($path), 200, [
-        'Content-Type' => 'font/ttf',
-        'Cache-Control' => 'public, max-age=31536000',
-    ]);
-})->where('file', 'Aptos(-[A-Za-z]+)?\.ttf');
-
-Route::get('/brand/fonts/{file}', [BrandKitController::class, 'fontFile'])
-    ->where('file', '[A-Za-z0-9][A-Za-z0-9._-]*')
-    ->name('brand.font.file');
-
-// Staff contract review (link from email, 72-hour window)
-Route::middleware('throttle:30,1')->group(function () {
-    Route::get('/contract/review/{token}', [ContractResponseController::class, 'show'])->name('contracts.review');
-    Route::post('/contract/review/{token}/accept', [ContractResponseController::class, 'accept'])->name('contracts.review.accept');
-    Route::post('/contract/review/{token}/decline', [ContractResponseController::class, 'decline'])->name('contracts.review.decline');
-});
-
-Route::middleware('throttle:30,1,contract-sign-session')->group(function () {
-    Route::post('/contract/review/{token}/sign-session', [ContractSignatureController::class, 'startFromLink'])->name('contracts.review.sign-session');
-    Route::post('/contract/review/{token}/signature', [ContractSignatureController::class, 'saveFromLink'])->name('contracts.review.signature');
-});
-
-Route::middleware('throttle:600,1,contract-sign-live')->group(function () {
-    $token = '[A-Za-z0-9]{48}';
-    Route::get('/contract/sign/{signToken}', [ContractSignatureController::class, 'show'])->name('contracts.sign')->where('signToken', $token);
-    Route::post('/contract/sign/{signToken}/strokes', [ContractSignatureController::class, 'strokes'])->name('contracts.sign.strokes')->where('signToken', $token);
-    Route::post('/contract/sign/{signToken}/save', [ContractSignatureController::class, 'save'])->name('contracts.sign.save')->where('signToken', $token);
-    Route::get('/contract/sign/{signToken}/preview', [ContractSignatureController::class, 'preview'])->name('contracts.sign.preview')->where('signToken', $token);
-    Route::get('/contract/sign/{signToken}/image', [ContractSignatureController::class, 'image'])->name('contracts.sign.image')->where('signToken', $token);
-});
-
 Route::GET('services', [ServicesController::class, 'services'])->name('services');
 
 Route::GET('gallery', [GalleryController::class, 'gallery'])->name('gallery');
@@ -361,19 +321,6 @@ Route::get('lms/certification/lookup', [CertificationController::class, 'lookupL
 Route::post('lms/certification', [CertificationController::class, 'submit'])->name('certification.submit');
 Route::post('lms/certification/support', [CertificationController::class, 'sendSupportInquiry'])->name('certification.support')->middleware('throttle:8,1');
 Route::get('lms/certification/success', [CertificationController::class, 'success'])->name('certification.success');
-Route::get('social-media/{file}', [SocialPostController::class, 'media'])
-    ->where('file', '[A-Za-z0-9._-]+')
-    ->name('social.media')
-    ->withoutMiddleware([
-        \App\Http\Middleware\EncryptCookies::class,
-        \Illuminate\Cookie\Middleware\AddQueuedCookiesToResponse::class,
-        \Illuminate\Session\Middleware\StartSession::class,
-        \Illuminate\View\Middleware\ShareErrorsFromSession::class,
-        \App\Http\Middleware\VerifyCsrfToken::class,
-        \App\Http\Middleware\HandleInertiaRequests::class,
-        \Illuminate\Http\Middleware\AddLinkHeadersForPreloadedAssets::class,
-    ]);
-
 Route::get('lms/certification/download', [CertificationController::class, 'download'])
     ->name('certification.download')
     ->middleware('throttle:10,1')
@@ -443,7 +390,6 @@ Route::group(['middleware' => ['auth']], function () {
     // Staff CRUD Routes
     Route::GET('/dashboard/staff', [AdminController::class, 'all_employees'])->name('admin.dashboard.staff');
     Route::POST('/dashboard/staff/create', [AdminController::class, 'new_employee'])->name('dashboard.staff.create');
-    Route::POST('/dashboard/staff/{id}/approve', [AdminController::class, 'approve_employee'])->name('dashboard.staff.approve');
     Route::PUT('/dashboard/staff/organogram', [StaffOrganogramController::class, 'update'])->name('dashboard.staff.organogram');
     Route::GET('/dashboard/staff/{id}', [AdminController::class, 'view_employee'])->name('dashboard.staff.view');
     Route::PUT('/dashboard/staff/{id}', [AdminController::class, 'update_employee'])->name('dashboard.staff.update');
@@ -451,28 +397,6 @@ Route::group(['middleware' => ['auth']], function () {
     Route::POST('/dashboard/staff/invites', [StaffInviteController::class, 'sendInvites'])->name('dashboard.staff.invites');
     Route::POST('/dashboard/staff/bulk', [AdminController::class, 'bulk_employees'])->name('dashboard.staff.bulk');
     Route::POST('/dashboard/staff/{id}/activation', [AdminController::class, 'send_employee_activation'])->name('dashboard.staff.activation');
-
-    // Staff contracts
-    Route::POST('/dashboard/staff/{id}/contracts', [EmployeeContractController::class, 'store'])->name('dashboard.staff.contracts.store');
-    Route::PUT('/dashboard/contracts/{contract}', [EmployeeContractController::class, 'update'])->name('dashboard.contracts.update');
-    Route::GET('/dashboard/contracts/{contract}/preview', [EmployeeContractController::class, 'preview'])->name('dashboard.contracts.preview');
-    Route::GET('/dashboard/contracts/{contract}/pdf', [EmployeeContractController::class, 'pdf'])->name('dashboard.contracts.pdf');
-    Route::POST('/dashboard/contracts/{contract}/send', [EmployeeContractController::class, 'send'])->name('dashboard.contracts.send');
-    Route::POST('/dashboard/contracts/{contract}/cancel', [EmployeeContractController::class, 'cancel'])->name('dashboard.contracts.cancel');
-    Route::POST('/dashboard/contracts/{contract}/duplicate', [EmployeeContractController::class, 'duplicate'])->name('dashboard.contracts.duplicate');
-    Route::GET('/dashboard/contract-clauses', [ContractClauseController::class, 'index'])->name('dashboard.contracts.clauses');
-    Route::POST('/dashboard/contract-clauses', [ContractClauseController::class, 'store'])->name('dashboard.contracts.clauses.store');
-    Route::PUT('/dashboard/contract-clauses/{clause}', [ContractClauseController::class, 'update'])->name('dashboard.contracts.clauses.update');
-    Route::DELETE('/dashboard/contract-clauses/{clause}', [ContractClauseController::class, 'destroy'])->name('dashboard.contracts.clauses.destroy');
-
-    // Staff leave
-    Route::POST('/dashboard/staff/{id}/leave', [EmployeeLeaveController::class, 'store'])->name('dashboard.staff.leave.store');
-    Route::POST('/dashboard/leave/{leave}/approve', [EmployeeLeaveController::class, 'approve'])->name('dashboard.leave.approve');
-    Route::POST('/dashboard/leave/{leave}/decline', [EmployeeLeaveController::class, 'decline'])->name('dashboard.leave.decline');
-    Route::POST('/dashboard/leave/{leave}/cancel', [EmployeeLeaveController::class, 'cancel'])->name('dashboard.leave.cancel');
-    Route::GET('/dashboard/leave/{leave}/clearance', [EmployeeLeaveController::class, 'clearance'])->name('dashboard.leave.clearance');
-    Route::POST('/dashboard/leave/{leave}/clearance/resend', [EmployeeLeaveController::class, 'resendClearance'])->name('dashboard.leave.clearance.resend');
-    Route::GET('/dashboard/leave/{leave}/document', [EmployeeLeaveController::class, 'document'])->name('dashboard.leave.document');
 
     Route::GET('/dashboard/access', [StaffAccessController::class, 'index'])->name('dashboard.access');
     Route::POST('/dashboard/access/groups', [StaffAccessController::class, 'storeGroup'])->name('dashboard.access.groups.store');
@@ -483,30 +407,9 @@ Route::group(['middleware' => ['auth']], function () {
     Route::DELETE('/dashboard/access/titles/{title}', [StaffAccessController::class, 'destroyTitle'])->name('dashboard.access.titles.destroy');
 
     Route::GET('/dashboard/profile', [StaffProfileController::class, 'show'])->name('dashboard.profile');
-    Route::GET('/dashboard/my-contract', [ContractResponseController::class, 'myShow'])->name('dashboard.my-contract');
-    Route::POST('/dashboard/my-contract/sign-session', [ContractSignatureController::class, 'startMine'])->middleware('throttle:30,1,contract-sign-session')->name('dashboard.my-contract.sign-session');
-    Route::POST('/dashboard/my-contract/signature', [ContractSignatureController::class, 'saveMine'])->middleware('throttle:30,1,contract-sign-save')->name('dashboard.my-contract.signature');
-    Route::POST('/dashboard/my-contract/accept', [ContractResponseController::class, 'myAccept'])->name('dashboard.my-contract.accept');
-    Route::POST('/dashboard/my-contract/decline', [ContractResponseController::class, 'myDecline'])->name('dashboard.my-contract.decline');
-    Route::GET('/dashboard/my-contract/{contract}/pdf', [ContractResponseController::class, 'myPdf'])->name('dashboard.my-contract.pdf');
     Route::PUT('/dashboard/profile', [StaffProfileController::class, 'update'])->name('dashboard.profile.update');
     
     Route::GET('/dashboard', [AdminController::class, 'index'])->name('dashboard');
-    Route::GET('/dashboard/brand-bible', [BrandBibleController::class, 'index'])->name('dashboard.brand');
-    Route::POST('/dashboard/brand-bible', [BrandBibleController::class, 'store'])->name('dashboard.brand.store');
-    Route::GET('/dashboard/brand-bible/letterhead', [BrandBibleController::class, 'letterhead'])->name('dashboard.brand.letterhead');
-    Route::GET('/dashboard/brand-bible/{tile}/file', [BrandBibleController::class, 'file'])->whereNumber('tile')->name('dashboard.brand.file');
-    Route::PUT('/dashboard/brand-bible/{tile}', [BrandBibleController::class, 'update'])->whereNumber('tile')->name('dashboard.brand.update');
-    Route::DELETE('/dashboard/brand-bible/{tile}', [BrandBibleController::class, 'destroy'])->whereNumber('tile')->name('dashboard.brand.destroy');
-    Route::POST('/dashboard/brand-bible/fonts', [BrandKitController::class, 'storeFont'])->name('dashboard.brand.fonts.store');
-    Route::POST('/dashboard/brand-bible/fonts/{font}/company', [BrandKitController::class, 'makeCompany'])->name('dashboard.brand.fonts.company');
-    Route::DELETE('/dashboard/brand-bible/fonts/{font}', [BrandKitController::class, 'destroyFont'])->name('dashboard.brand.fonts.destroy');
-    Route::DELETE('/dashboard/brand-bible/fonts/files/{file}', [BrandKitController::class, 'destroyFontFile'])->name('dashboard.brand.fonts.files.destroy');
-    Route::POST('/dashboard/brand-bible/fonts/assign', [BrandKitController::class, 'assign'])->name('dashboard.brand.fonts.assign');
-    Route::DELETE('/dashboard/brand-bible/fonts/uses/{target}', [BrandKitController::class, 'clearUse'])->name('dashboard.brand.fonts.uses.destroy');
-    Route::POST('/dashboard/brand-bible/logos', [BrandKitController::class, 'storeLogo'])->name('dashboard.brand.logos.store');
-    Route::DELETE('/dashboard/brand-bible/logos/{slot}', [BrandKitController::class, 'destroyLogo'])->name('dashboard.brand.logos.destroy');
-
     Route::GET('/dashboard/settings', [AdminController::class, 'settings'])->name('dashboard.settings');
     Route::POST('/dashboard/settings', [AdminController::class, 'updateSettings'])->name('dashboard.settings.update');
     Route::POST('/dashboard/settings/lmis/test', [AdminController::class, 'testLmisConnection'])->name('dashboard.settings.lmis.test');
@@ -759,15 +662,6 @@ Route::group(['middleware' => ['auth']], function () {
     Route::GET('/dashboard/viewuser/{id}', [AdminController::class, 'viewuser'])->name('dashboard.viewuser');
     Route::get('/quotations/{id}/send-invoice', [QuotationController::class, 'sendInvoice'])->name('quotations.send-invoice');
 
-    Route::get('/dashboard/social', [SocialPostController::class, 'index'])->name('dashboard.social');
-    Route::post('/dashboard/social', [SocialPostController::class, 'store'])->name('dashboard.social.store');
-    Route::post('/dashboard/social/posts/delete', [SocialPostController::class, 'destroyPosts'])->name('dashboard.social.posts.delete');
-    Route::post('/dashboard/social/networks/delete', [SocialPostController::class, 'destroyNetwork'])->name('dashboard.social.networks.delete');
-    Route::post('/dashboard/social/content/delete', [SocialPostController::class, 'destroyContent'])->name('dashboard.social.content.delete');
-    Route::put('/dashboard/social/{post}', [SocialPostController::class, 'update'])->name('dashboard.social.update');
-    Route::post('/dashboard/social/{post}/retry', [SocialPostController::class, 'retry'])->name('dashboard.social.retry');
-    Route::get('/dashboard/social/connect/{platform}', [SocialPostController::class, 'connect'])->name('dashboard.social.connect');
-
     //Gallery
     Route::GET('/dashboard/gallery', [GalleryController::class, 'index'])->name('dashboard.gallery');
     Route::POST('/dashboard/gallery/upload', [GalleryController::class, 'store'])->name('dashboard.gallery.upload');
@@ -778,12 +672,38 @@ Route::group(['middleware' => ['auth']], function () {
     Route::DELETE('/dashboard/gallery/category/{id}', [GalleryController::class, 'destroyCategory'])->name('dashboard.gallery.delete-category');
     Route::POST('/dashboard/gallery/{id}/set-featured', [GalleryController::class, 'setFeatured'])->name('dashboard.gallery.set-featured');
     Route::PUT('/dashboard/gallery/{id}/homepage-section', [GalleryController::class, 'updateHomepageSection'])->name('dashboard.gallery.homepage-section');
-    // Image downsizer (web-safe image reducer)
-    Route::GET('/dashboard/downsizer', [DownsizerController::class, 'index'])->name('dashboard.downsizer');
-    Route::POST('/dashboard/downsizer/process', [DownsizerController::class, 'process'])->middleware('throttle:60,1')->name('dashboard.downsizer.process');
-    Route::GET('/dashboard/downsizer/{job}/zip', [DownsizerController::class, 'zip'])->name('dashboard.downsizer.zip');
-    Route::GET('/dashboard/downsizer/{job}/file/{name}', [DownsizerController::class, 'file'])->name('dashboard.downsizer.file');
-    Route::DELETE('/dashboard/downsizer/{job}', [DownsizerController::class, 'destroy'])->name('dashboard.downsizer.destroy');
+
+    Route::get('/dashboard/social', [SocialPostController::class, 'index'])->name('dashboard.social');
+    Route::post('/dashboard/social', [SocialPostController::class, 'store'])->name('dashboard.social.store');
+    Route::post('/dashboard/social/posts/delete', [SocialPostController::class, 'destroyPosts'])->name('dashboard.social.posts.delete');
+    Route::post('/dashboard/social/networks/delete', [SocialPostController::class, 'destroyNetwork'])->name('dashboard.social.networks.delete');
+    Route::post('/dashboard/social/content/delete', [SocialPostController::class, 'destroyContent'])->name('dashboard.social.content.delete');
+    Route::put('/dashboard/social/posts/{post}', [SocialPostController::class, 'update'])->name('dashboard.social.update');
+    Route::post('/dashboard/social/posts/{post}/retry', [SocialPostController::class, 'retry'])->name('dashboard.social.retry');
+    Route::get('/dashboard/social/connect/{platform}', [SocialPostController::class, 'connect'])->name('dashboard.social.connect');
+    Route::get('/dashboard/social/media/{file}', [SocialPostController::class, 'media'])->name('dashboard.social.media');
+
+    Route::get('/dashboard/downsizer', [DownsizerController::class, 'index'])->name('dashboard.downsizer');
+    Route::post('/dashboard/downsizer/process', [DownsizerController::class, 'process'])->name('dashboard.downsizer.process');
+    Route::get('/dashboard/downsizer/{job}/file/{name}', [DownsizerController::class, 'file'])->name('dashboard.downsizer.file');
+    Route::get('/dashboard/downsizer/{job}/zip', [DownsizerController::class, 'zip'])->name('dashboard.downsizer.zip');
+    Route::delete('/dashboard/downsizer/{job}', [DownsizerController::class, 'destroy'])->name('dashboard.downsizer.destroy');
+
+    Route::get('/dashboard/brand/letterhead', [BrandBibleController::class, 'letterhead'])->name('dashboard.brand.letterhead');
+    Route::get('/dashboard/brand', [BrandBibleController::class, 'index'])->name('dashboard.brand');
+    Route::post('/dashboard/brand', [BrandBibleController::class, 'store'])->name('dashboard.brand.store');
+    Route::get('/dashboard/brand/{tile}/file', [BrandBibleController::class, 'file'])->name('dashboard.brand.file');
+    Route::put('/dashboard/brand/{tile}', [BrandBibleController::class, 'update'])->name('dashboard.brand.update');
+    Route::delete('/dashboard/brand/{tile}', [BrandBibleController::class, 'destroy'])->name('dashboard.brand.destroy');
+    Route::post('/dashboard/brand/fonts', [BrandKitController::class, 'storeFont'])->name('dashboard.brand.fonts.store');
+    Route::post('/dashboard/brand/fonts/assign', [BrandKitController::class, 'assign'])->name('dashboard.brand.fonts.assign');
+    Route::post('/dashboard/brand/fonts/{font}/company', [BrandKitController::class, 'makeCompany'])->name('dashboard.brand.fonts.company');
+    Route::delete('/dashboard/brand/fonts/files/{file}', [BrandKitController::class, 'destroyFontFile'])->name('dashboard.brand.fonts.files.destroy');
+    Route::delete('/dashboard/brand/fonts/uses/{target}', [BrandKitController::class, 'clearUse'])->name('dashboard.brand.fonts.uses.destroy');
+    Route::delete('/dashboard/brand/fonts/{font}', [BrandKitController::class, 'destroyFont'])->name('dashboard.brand.fonts.destroy');
+    Route::get('/dashboard/brand/fonts/files/{file}', [BrandKitController::class, 'fontFile'])->name('dashboard.brand.fonts.file');
+    Route::post('/dashboard/brand/logos', [BrandKitController::class, 'storeLogo'])->name('dashboard.brand.logos.store');
+    Route::delete('/dashboard/brand/logos/{slot}', [BrandKitController::class, 'destroyLogo'])->name('dashboard.brand.logos.destroy');
     //download quotation&invoice PDFs
     Route::get('/dashboard/download_quotation/{id}', [QuotationController::class, 'quotationPDF'])->name('quotation.pdf');
     Route::get('/dashboard/download_invoice/{id}', [QuotationController::class, 'invoicePDF'])->name('invoice.pdf');
@@ -921,9 +841,9 @@ Route::group(['middleware' => ['auth']], function () {
     Route::POST('/dashboard/carousel', [CarouselController::class, 'store'])->name('admin.dashboard.carousel.store');
     Route::GET('/dashboard/carousel/{id}', [CarouselController::class, 'show'])->name('admin.dashboard.carousel.show');
     Route::GET('/dashboard/carousel/{id}/edit', [CarouselController::class, 'edit'])->name('admin.dashboard.carousel.edit');
-    Route::POST('/dashboard/carousel/{id}/confirm', [CarouselController::class, 'confirmReview'])->name('admin.dashboard.carousel.confirm');
     Route::PUT('/dashboard/carousel/{id}', [CarouselController::class, 'update'])->name('admin.dashboard.carousel.update');
     Route::DELETE('/dashboard/carousel/{id}', [CarouselController::class, 'destroy'])->name('admin.dashboard.carousel.destroy');
+    Route::POST('/dashboard/carousel/{id}/confirm', [CarouselController::class, 'confirmReview'])->name('admin.dashboard.carousel.confirm');
     
     //Announcements CRUD Routes
     Route::GET('/dashboard/announcements', [App\Http\Controllers\AnnouncementController::class, 'index'])->name('admin.dashboard.announcements.index');
@@ -978,9 +898,7 @@ Route::get('services/{slug}', [ServicesController::class, 'display_service_name'
 
 
 Route::post('viewsubservice/quote', [QuotationController::class, 'quote'])->name('viewsubservice.quote');
-Route::post('contact/contact', [ContactController::class, 'contact'])
-    ->middleware('throttle:10,1')
-    ->name('contactsubmit');
+Route::post('contact/contact', [ContactController::class, 'contact'])->name('contactsubmit');
 Route::post('footer/subscribe', [ContactController::class, 'subscribe'])->name('footer.subscribe');
 
 

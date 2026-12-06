@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
 use App\Models\User;
+use App\Services\Auth\PostLoginRedirect;
 use App\Services\OidcService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -101,15 +102,7 @@ class OidcController extends Controller
         $request->session()->regenerate();
         $request->session()->put('oidc_id_token', $idToken);
 
-        if ($user->hasRole('student')) {
-            return redirect()->route('student.portal');
-        }
-
-        if (method_exists($user, 'canAccessDashboard') && $user->canAccessDashboard()) {
-            return redirect()->intended(route('dashboard'));
-        }
-
-        return redirect()->intended(route('profile.edit'));
+        return app(PostLoginRedirect::class)->to($request, $user);
     }
 
     /**

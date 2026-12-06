@@ -1,6 +1,6 @@
 <x-guest-layout>
     <p class="mb-4 text-sm text-gray-600">
-        {{ __('Your account does not have a password yet. Create one to continue.') }}
+        {{ __('Choose a password to claim this account. Any password is accepted.') }}
     </p>
 
     <form method="POST" action="{{ route('password.setup.store') }}">

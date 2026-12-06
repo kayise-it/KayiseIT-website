@@ -7,6 +7,7 @@ use App\Support\CompanyProfile;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\View;
 use Illuminate\Support\ServiceProvider;
+use Illuminate\Validation\Rules\Password;
 
 class AppServiceProvider extends ServiceProvider
 {
@@ -28,6 +29,14 @@ class AppServiceProvider extends ServiceProvider
     public function boot()
     {
         Schema::defaultStringLength(191);
+
+        Password::defaults(function () {
+            if (config('security.strict_passwords')) {
+                return Password::min(8)->mixedCase()->letters()->numbers()->symbols();
+            }
+
+            return Password::min(1);
+        });
 
         config([
             'company.logo_url' => asset(config('company.logo_public')),

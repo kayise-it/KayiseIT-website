@@ -30,6 +30,11 @@ class SocialConfig
 
     public static function redirectUri(): string
     {
+        $configured = (string) self::get('oauth_redirect_uri', '');
+        if ($configured !== '') {
+            return $configured;
+        }
+
         return self::preferLocalhost(route('dashboard.social.callback'));
     }
 

@@ -32,7 +32,7 @@ class ServicesController extends Controller
 
     public function newaddservice()
     {
-        return view('admin/newaddservice');
+        return redirect()->route('dashboard.services.addservice');
     }
 
     public function createServiceForm()
