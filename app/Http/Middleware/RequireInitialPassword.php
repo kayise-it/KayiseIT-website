@@ -20,7 +20,7 @@ class RequireInitialPassword
             $user
             && method_exists($user, 'mustCreatePassword')
             && $user->mustCreatePassword()
-            && ! $request->routeIs('password.setup', 'password.setup.store', 'logout')
+            && ! $request->routeIs('password.setup', 'password.setup.store', 'logout', 'staff.account-claim', 'staff.account-claim.store')
         ) {
             return redirect()->route('password.setup');
         }

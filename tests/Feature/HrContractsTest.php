@@ -108,7 +108,14 @@ class HrContractsTest extends TestCase
         $token = basename(parse_url($url, PHP_URL_PATH));
 
         auth()->logout();
-        $this->get(route('contracts.review', $token))->assertOk()->assertSee('Accept contract')->assertSee('id="open-pad"', false)->assertSee('id="sign-qr"', false);
+        $this->get(route('contracts.review', $token))->assertOk()
+            ->assertSee('Accept contract')
+            ->assertSee('name="signed_name"', false)
+            ->assertSee('readonly', false)
+            ->assertSee('Taken from your staff record', false)
+            ->assertDontSee('Change it only if the name on the contract is wrong', false)
+            ->assertSee('id="open-pad"', false)
+            ->assertSee('id="sign-qr"', false);
 
         $last4 = substr($employee->ID_number, -4);
         $wrong = str_pad((string) (((int) $last4 + 1) % 10000), 4, '0', STR_PAD_LEFT);

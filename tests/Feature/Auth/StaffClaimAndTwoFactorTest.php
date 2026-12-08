@@ -55,6 +55,66 @@ class StaffClaimAndTwoFactorTest extends TestCase
         $this->get('/dashboard')->assertOk();
     }
 
+    public function test_staff_claim_link_opens_only_unclaimed_profiles(): void
+    {
+        config([
+            'contracts.auto_draft_on_create' => false,
+            'security.strict_passwords' => false,
+            'security.two_factor_enabled' => false,
+        ]);
+
+        $employee = Employee::create([
+            'first_name' => 'Aya',
+            'last_name' => 'Dlamini',
+            'email' => 'aya@kayiseit.co.za',
+            'phone' => '0820000000',
+            'address' => '1 Main Road',
+            'province' => 'Mpumalanga',
+            'ID_number' => '8001015009087',
+            'date_of_birth' => '1980-01-01',
+            'approved_at' => now(),
+        ]);
+
+        $this->get('/staffClaim')->assertOk()->assertSee('Claim your staff profile');
+
+        $this->post('/staffClaim', [
+            'email' => 'aya@kayiseit.co.za',
+        ])->assertRedirect(route('password.setup'));
+
+        $this->assertAuthenticated();
+        $this->assertSame((int) $employee->fresh()->user_id, (int) auth()->id());
+
+        auth()->logout();
+
+        $claimed = User::factory()->create([
+            'email' => 'claimed@kayiseit.co.za',
+            'password_set_at' => now(),
+        ]);
+        $claimed->attachRole('staff');
+        Employee::create([
+            'first_name' => 'Claimed',
+            'last_name' => 'Staff',
+            'email' => 'claimed@kayiseit.co.za',
+            'user_id' => $claimed->id,
+            'phone' => '0820000001',
+            'address' => '2 Main Road',
+            'province' => 'Mpumalanga',
+            'ID_number' => '8001015009088',
+            'date_of_birth' => '1980-01-02',
+            'approved_at' => now(),
+        ]);
+
+        $this->from('/staffClaim')->post('/staffClaim', [
+            'email' => 'claimed@kayiseit.co.za',
+        ])->assertRedirect('/staffClaim')->assertSessionHasErrors('email');
+        $this->assertGuest();
+
+        $this->from('/staffClaim')->post('/staffClaim', [
+            'email' => 'nobody@kayiseit.co.za',
+        ])->assertRedirect('/staffClaim')->assertSessionHasErrors('email');
+        $this->assertGuest();
+    }
+
     public function test_two_factor_is_skipped_while_it_is_disabled(): void
     {
         config(['security.two_factor_enabled' => false]);

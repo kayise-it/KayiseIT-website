@@ -96,6 +96,10 @@ class AuthenticatedSessionController extends Controller
             }
         }
 
+        if ($request->input('redirect') === '/staffClaim') {
+            return redirect('/staffClaim');
+        }
+
         return redirect('/');
     }
 }

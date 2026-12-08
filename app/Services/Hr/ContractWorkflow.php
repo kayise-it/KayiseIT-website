@@ -3,10 +3,13 @@
 namespace App\Services\Hr;
 
 use App\Mail\HrNotificationMail;
+use App\Models\ContractSignatureSession;
 use App\Models\EmployeeContract;
 use App\Models\HrAuditLog;
 use App\Models\User;
+use App\Support\LabourLaw;
 use App\Services\Documents\OfficialPdf;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 
 class ContractWorkflow
@@ -31,16 +34,22 @@ class ContractWorkflow
         if (! in_array($c->status, [EmployeeContract::STATUS_DRAFT], true)) {
             throw new \RuntimeException('Only a draft can be approved and sent.');
         }
-        if ($missing = $c->missingForApproval()) {
-            throw new \RuntimeException('Add the '.implode(' and ', $missing).' to '.$c->reference.' before approving it.');
+        $profile = LabourLaw::profile($c, true);
+        if ($profile['blockers']) {
+            throw new \RuntimeException('Add the '.implode(' and ', $profile['blockers']).' to '.$c->reference.' before approving it.');
+        }
+        $approverName = trim((string) ($approver->name ?: $approver->email));
+        if ($approverName === '') {
+            throw new \RuntimeException('A named person must approve '.$c->reference.' before it can be emailed.');
         }
 
         $token = Str::random(64);
         $hours = (int) config('contracts.response_window_hours', 72);
 
+        $c->law_snapshot = $profile;
         $c->forceFill([
             'approved_by' => $approver->id,
-            'approved_by_name' => $approver->name ?? $approver->email,
+            'approved_by_name' => $approverName,
             'approved_at' => now(),
         ]);
         $c->body_html = $this->builder->render($c);
@@ -53,7 +62,14 @@ class ContractWorkflow
             'reminded_at' => null,
         ])->save();
 
-        $this->audit($c, 'approved', 'Contract approved and issued by '.$c->approved_by_name.'.', $approver, ['content_hash' => $c->content_hash]);
+        $this->audit($c, 'approved', 'Contract approved and issued by '.$c->approved_by_name.'.', $approver, [
+            'content_hash' => $c->content_hash,
+            'above_threshold' => $profile['above_threshold'],
+            'section_198b' => $profile['section_198b'],
+            'role_family' => $profile['role_family'],
+            'nmw_gazette' => $profile['nmw_gazette'],
+            'threshold_gazette' => $profile['threshold_gazette'],
+        ]);
 
         $result = $this->mailer->toEmployee($c->employee, new HrNotificationMail(
             'Your '.config('company.name').' employment contract – please respond within '.$hours.' hours',
@@ -83,6 +99,9 @@ class ContractWorkflow
             'job_title_name' => $titleName,
             'reference' => EmployeeContract::nextReference(),
             'contract_type' => $isIntern ? 'internship' : 'fixed_term',
+            'fixed_term_reason' => $isIntern ? 'training' : null,
+            'registered_learnership' => false,
+            'pay_basis' => 'monthly',
             'effective_date' => $start,
             'end_date' => $start->copy()->addMonths(12)->subDay(),
             'probation_months' => $isIntern ? 1 : 3,
@@ -199,6 +218,71 @@ class ContractWorkflow
     }
 
     /**
+     * Take a contract off the active file without destroying it.
+     * The row, the signed text, and the signature stay until the retention date.
+     */
+    public function archive(EmployeeContract $c, User $user, string $reason): void
+    {
+        if ($c->isArchived()) {
+            throw new \RuntimeException('This contract is already archived.');
+        }
+
+        $reason = trim($reason);
+        if ($reason === '') {
+            throw new \RuntimeException('Say why this contract is being archived.');
+        }
+
+        $this->signatures->discardPending($c);
+        $c->forceFill([
+            'archived_at' => now(),
+            'archive_reason' => mb_substr($reason, 0, 500),
+            'token_hash' => null,
+        ])->save();
+
+        $until = $c->archiveUntil()->timezone(config('app.timezone'))->format('j M Y');
+        $this->audit($c, 'archived', 'Archived by '.($user->name ?? $user->email).'. Kept until '.$until.'. Reason: '.$c->archive_reason, $user);
+    }
+
+    /**
+     * Remove archived contracts whose retention period has ended, including signature files.
+     */
+    public function purgeExpiredArchives(): int
+    {
+        $years = (int) config('contracts.archive_years', 5);
+        $removed = 0;
+
+        EmployeeContract::query()
+            ->whereNotNull('archived_at')
+            ->where('archived_at', '<=', now()->subYears($years))
+            ->orderBy('id')
+            ->each(function (EmployeeContract $contract) use (&$removed) {
+                $this->purgeArchived($contract);
+                $removed++;
+            });
+
+        return $removed;
+    }
+
+    protected function purgeArchived(EmployeeContract $contract): void
+    {
+        ContractSignatureSession::query()
+            ->where('employee_contract_id', $contract->id)
+            ->get()
+            ->each(function (ContractSignatureSession $session) {
+                if ($session->image_path) {
+                    Storage::disk('local')->delete($session->image_path);
+                }
+            });
+
+        if ($contract->signature_path) {
+            Storage::disk('local')->delete($contract->signature_path);
+        }
+
+        $contract->auditLogs()->delete();
+        $contract->delete();
+    }
+
+    /**
      * Runs from the scheduler: reminders inside the last window, then lapse.
      *
      * @return array{reminded: int, lapsed: int}
@@ -271,7 +355,7 @@ class ContractWorkflow
 
     protected function assertOpen(EmployeeContract $c): void
     {
-        if ($c->status !== EmployeeContract::STATUS_SENT) {
+        if ($c->isArchived() || $c->status !== EmployeeContract::STATUS_SENT) {
             throw new \RuntimeException('This contract is no longer open for a response.');
         }
         if ($c->expires_at && $c->expires_at->isPast()) {

@@ -35,6 +35,7 @@ class InitialPasswordController extends Controller
             'password_set_at' => now(),
             'email_verified_at' => $user->email_verified_at ?? now(),
         ])->save();
+        $user->syncStaffClaimed();
 
         return redirect()->route('dashboard')->with('success', 'Your password is saved.');
     }

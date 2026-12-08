@@ -149,7 +149,7 @@ class StaffInviteController extends Controller
                     \Log::warning('Could not attach staff role on invite accept: '.$e->getMessage());
                 }
 
-                Employee::create([
+                $employee = Employee::create([
                     'user_id' => $user->id,
                     'approved_at' => null,
                     'first_name' => $validatedData['first_name'],
@@ -165,6 +165,7 @@ class StaffInviteController extends Controller
                     'bank_confi_verifi' => $validatedData['bank_confi_verifi'] ?? false,
                     'date_of_birth' => $validatedData['date_of_birth'],
                 ]);
+                $employee->markAccountClaimed();
 
                 $invite->update(['accepted_at' => now()]);
             });

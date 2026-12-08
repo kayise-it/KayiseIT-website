@@ -4,6 +4,7 @@ namespace App\Services\Hr;
 
 use App\Models\ContractClause;
 use App\Models\EmployeeContract;
+use App\Support\LabourLaw;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Storage;
 
@@ -47,6 +48,17 @@ class ContractBuilder
             'reports_to' => 'Reports to',
             'annual_leave_days' => 'Annual leave days per cycle',
             'response_hours' => 'Hours allowed to accept (72)',
+            'nmw_hourly' => 'National minimum wage per hour',
+            'nmw_gazette' => 'Gazette for the national minimum wage',
+            'nmw_effective' => 'Date the national minimum wage took effect',
+            'earnings_threshold' => 'BCEA earnings threshold per year',
+            'threshold_gazette' => 'Gazette for the earnings threshold',
+            'threshold_effective' => 'Date the earnings threshold took effect',
+            'annual_earnings' => 'Twelve times the gross monthly salary',
+            'fixed_term_law' => 'Section 198B paragraph for this employee',
+            'remuneration_floor' => 'Wage floor sentence (minimum wage or learnership allowance)',
+            'pay_terms' => 'Monthly salary table, or the program fee',
+            'hours_note' => 'Extra hours sentence for program-based work',
         ];
     }
 
@@ -54,6 +66,7 @@ class ContractBuilder
     {
         $company = config('contracts.company');
         $employee = $contract->employee;
+        $law = LabourLaw::profile($contract);
         $hours = (float) $contract->hours_per_week ?: 40;
         $monthlyHours = round($hours * 52 / 12, 2);
         $salary = (float) $contract->monthly_salary;
@@ -80,6 +93,17 @@ class ContractBuilder
             'reports_to' => $contract->reports_to ?: 'the CEO',
             'annual_leave_days' => (string) (int) $contract->annual_leave_days,
             'response_hours' => (string) config('contracts.response_window_hours', 72),
+            'nmw_hourly' => (string) ($law['nmw_hourly'] ?? ''),
+            'nmw_gazette' => (string) ($law['nmw_gazette'] ?? ''),
+            'nmw_effective' => (string) ($law['nmw_effective'] ?? ''),
+            'earnings_threshold' => (string) ($law['threshold_label'] ?? ''),
+            'threshold_gazette' => (string) ($law['threshold_gazette'] ?? ''),
+            'threshold_effective' => (string) ($law['threshold_effective'] ?? ''),
+            'annual_earnings' => (string) ($law['annual_earnings_label'] ?? ''),
+            'fixed_term_law' => (string) ($law['fixed_term_law'] ?? ''),
+            'remuneration_floor' => (string) ($law['remuneration_floor'] ?? ''),
+            'pay_terms' => (string) ($law['pay_terms'] ?? ''),
+            'hours_note' => (string) ($law['hours_note'] ?? ''),
         ];
     }
 
@@ -89,6 +113,7 @@ class ContractBuilder
     public function sections(EmployeeContract $contract): array
     {
         $type = $contract->contract_type;
+        $law = LabourLaw::profile($contract);
         $clauses = ContractClause::query()
             ->active()
             ->where(function ($q) use ($contract) {
@@ -101,6 +126,7 @@ class ContractBuilder
             ->orderBy('id')
             ->get()
             ->filter(fn (ContractClause $c) => $c->appliesToType($type))
+            ->filter(fn (ContractClause $c) => LabourLaw::includeClause($c->key, $law))
             ->filter(fn (ContractClause $c) => ! ($c->key === 'probation' && (int) $contract->probation_months === 0))
             ->filter(fn (ContractClause $c) => ! ($c->key === 'duration' && ! $contract->end_date));
 

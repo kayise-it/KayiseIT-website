@@ -44,7 +44,7 @@ class ContractSignatureController extends Controller
         if ($session->status === ContractSignatureSession::STATUS_SAVED) {
             return view('admin.dashboard.hr.contract_sign', [
                 'state' => 'saved',
-                'imageUrl' => route('contracts.sign.image', $signToken),
+                'imageUrl' => route('contracts.sign.image', $signToken, false),
             ]);
         }
 
@@ -63,7 +63,7 @@ class ContractSignatureController extends Controller
             ContractSignature::TTL_MINUTES + 10,
             '/contract/sign',
             null,
-            (bool) config('session.secure'),
+            $request->isSecure() || $request->headers->get('X-Forwarded-Proto') === 'https',
             true,
             false,
             'lax'
@@ -71,8 +71,8 @@ class ContractSignatureController extends Controller
 
         return view('admin.dashboard.hr.contract_sign', [
             'state' => 'pad',
-            'strokesUrl' => route('contracts.sign.strokes', $signToken),
-            'saveUrl' => route('contracts.sign.save', $signToken),
+            'strokesUrl' => route('contracts.sign.strokes', $signToken, false),
+            'saveUrl' => route('contracts.sign.save', $signToken, false),
             'expiresAt' => $session->expires_at->toIso8601String(),
         ]);
     }
@@ -167,7 +167,7 @@ class ContractSignatureController extends Controller
     {
         $employee = $request->user()?->employee;
         abort_unless($employee, 403, 'No staff profile is linked to this account.');
-        $contract = $employee->contracts()->where('status', EmployeeContract::STATUS_SENT)->latest('id')->first();
+        $contract = $employee->contracts()->whereNull('archived_at')->where('status', EmployeeContract::STATUS_SENT)->latest('id')->first();
         abort_unless($contract, 404);
 
         return $this->openContract($contract);

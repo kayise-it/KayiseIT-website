@@ -175,7 +175,7 @@
     method="POST"
     enctype="multipart/form-data"
     x-data="slideForm"
-    class="space-y-8"
+    class="relative space-y-8"
 >
     @csrf
     @if($isEdit)

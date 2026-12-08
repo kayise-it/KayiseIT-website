@@ -311,6 +311,10 @@
             } else if (note) {
                 note.textContent = 'Open this on your phone: ' + url;
             }
+            var link = document.getElementById('sign-link');
+            var row = document.getElementById('sign-link-row');
+            if (link) link.value = url;
+            if (row) row.hidden = false;
         }
 
         function startSession() {
@@ -387,6 +391,22 @@
                 closeOverlay();
                 if (note) note.textContent = 'Signature saved. You can accept the contract.';
             });
+        });
+
+        var copy = document.getElementById('sign-copy');
+        if (copy) copy.addEventListener('click', function () {
+            var link = document.getElementById('sign-link');
+            if (!link || !link.value) return;
+            var done = function () { copy.textContent = 'Copied'; };
+            if (navigator.clipboard && navigator.clipboard.writeText) {
+                navigator.clipboard.writeText(link.value).then(done).catch(function () {
+                    link.focus();
+                    link.select();
+                });
+                return;
+            }
+            link.focus();
+            link.select();
         });
 
         var refresh = document.getElementById('sign-refresh');

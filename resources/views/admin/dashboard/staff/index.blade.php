@@ -31,6 +31,12 @@
                             Team organogram
                         @endif
                     </p>
+                    @if(!empty($isAdmin))
+                        <p class="mt-1 text-sm text-gray-600">
+                            Unclaimed profiles sign in at
+                            <a href="{{ route('staff.claim') }}" class="text-kb-100 underline">{{ url('/staffClaim') }}</a>
+                        </p>
+                    @endif
                 </div>
             </div>
             <div class="ki-toolbar-end">
@@ -205,14 +211,11 @@
                                 <div class="text-sm text-gray-900">{{ $employee->ID_number ?? 'N/A' }}</div>
                             </td>
                             <td class="whitespace-nowrap">
-                                @if(!$employee->user)
-                                    <span class="px-2 inline-flex text-xs leading-5 font-semibold rounded-full bg-gray-100 text-gray-700">No login</span>
-                                @elseif($employee->user->mustCreatePassword())
-                                    <span class="px-2 inline-flex text-xs leading-5 font-semibold rounded-full bg-amber-100 text-amber-800">Choose password</span>
-                                @elseif($employee->user->email_verified_at)
-                                    <span class="px-2 inline-flex text-xs leading-5 font-semibold rounded-full bg-green-100 text-green-800">Active</span>
+                                @if($employee->account_claimed)
+                                    <span class="px-2 inline-flex text-xs leading-5 font-semibold rounded-full bg-green-100 text-green-800">Claimed</span>
                                 @else
-                                    <span class="px-2 inline-flex text-xs leading-5 font-semibold rounded-full bg-amber-100 text-amber-800">Pending</span>
+                                    <span class="px-2 inline-flex text-xs leading-5 font-semibold rounded-full bg-amber-100 text-amber-800">Unclaimed</span>
+                                    <button type="button" class="copy-claim-link ml-2 text-sm text-kb-100 underline" data-claim-url="{{ route('dashboard.staff.claim-link', $employee->id) }}">Copy link</button>
                                 @endif
                             </td>
                             <td class="whitespace-nowrap text-right text-sm font-medium">
@@ -614,6 +617,36 @@
         }
 
         document.addEventListener('DOMContentLoaded', function() {
+            document.querySelectorAll('.copy-claim-link').forEach(btn => {
+                btn.addEventListener('click', function () {
+                    const label = btn.textContent;
+                    fetch(btn.getAttribute('data-claim-url'), {
+                        method: 'POST',
+                        headers: {
+                            'X-CSRF-TOKEN': organogramCsrf,
+                            'Accept': 'application/json',
+                            'X-Requested-With': 'XMLHttpRequest'
+                        }
+                    })
+                    .then(response => response.json().then(data => ({ ok: response.ok, data })))
+                    .then(({ ok, data }) => {
+                        if (!ok || !data.url) {
+                            alert(data.message || 'Could not copy the claim link.');
+                            return;
+                        }
+                        const copied = () => {
+                            btn.textContent = 'Copied';
+                            setTimeout(() => { btn.textContent = label; }, 2000);
+                        };
+                        if (navigator.clipboard && navigator.clipboard.writeText) {
+                            navigator.clipboard.writeText(data.url).then(copied).catch(() => window.prompt('Copy this link', data.url));
+                            return;
+                        }
+                        window.prompt('Copy this link', data.url);
+                    })
+                    .catch(() => alert('Could not copy the claim link.'));
+                });
+            });
             document.querySelectorAll('.delete-staff-btn').forEach(btn => {
                 btn.addEventListener('click', function() {
                     deleteStaff(this.getAttribute('data-staff-id'));

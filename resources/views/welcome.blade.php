@@ -40,9 +40,9 @@
             <div class="hidden fixed top-0 left-0 px-6 py-4 sm:block">
                         <a href="{{ url('/dashboard') }}" class="text-sm text-gray-700 dark:text-gray-500 underline">Dashboard</a>
                         <a href="{{ route('dashboard') }}" class="text-sm text-gray-700 dark:text-gray-500 underline">Dashboard</a>
-                        <a href="{{ route('navbar.services') }}" class="text-sm text-gray-700 dark:text-gray-500 underline">Services</a>
-                        <a href="{{ route('navbar.about') }}" class="text-sm text-gray-700 dark:text-gray-500 underline">About</a>
-                        <a href="{{ route('navbar.contact') }}" class="text-sm text-gray-700 dark:text-gray-500 underline">Contact</a>
+                        <a href="{{ route('services') }}" class="text-sm text-gray-700 dark:text-gray-500 underline">Services</a>
+                        <a href="{{ route('about') }}" class="text-sm text-gray-700 dark:text-gray-500 underline">About</a>
+                        <a href="{{ route('contact') }}" class="text-sm text-gray-700 dark:text-gray-500 underline">Contact</a>
                         
                  </div>
 

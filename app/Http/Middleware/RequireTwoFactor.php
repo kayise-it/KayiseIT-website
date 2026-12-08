@@ -32,7 +32,7 @@ class RequireTwoFactor
             return $next($request);
         }
 
-        if ($request->routeIs('two-factor.challenge', 'two-factor.store', 'two-factor.resend', 'logout')) {
+        if ($request->routeIs('two-factor.challenge', 'two-factor.store', 'two-factor.resend', 'logout', 'staff.account-claim', 'staff.account-claim.store')) {
             return $next($request);
         }
 

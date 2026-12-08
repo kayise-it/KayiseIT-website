@@ -319,11 +319,18 @@ class ContractSignature
     }
 
     /**
-     * On www.kayiseit.com the code opens that site. On localhost the phone
-     * cannot open 127.0.0.1, so the code uses this computer's network address.
+     * On www.kayiseit.com the code opens that site. On localhost a phone on
+     * the same Wi-Fi uses this computer's network address. A configured public
+     * origin is used when the phone is somewhere else, such as another country.
      */
     protected function phoneSignUrl(string $token): string
     {
+        $path = route('contracts.sign', ['signToken' => $token], false);
+        $origin = $this->publicSignOrigin();
+        if ($origin !== null) {
+            return $origin.$path;
+        }
+
         $url = route('contracts.sign', ['signToken' => $token]);
         $host = request()?->getHost();
         if (! in_array($host, ['127.0.0.1', 'localhost', '::1'], true)) {
@@ -364,6 +371,22 @@ class ContractSignature
         }
 
         return $address;
+    }
+
+    protected function publicSignOrigin(): ?string
+    {
+        $configured = config('contracts.sign_origin');
+        if (! is_string($configured) || trim($configured) === '') {
+            return null;
+        }
+
+        $parts = parse_url(trim($configured));
+        $host = $parts['host'] ?? '';
+        if (($parts['scheme'] ?? '') !== 'https' || $host === '' || in_array($host, ['127.0.0.1', 'localhost', '::1'], true)) {
+            return null;
+        }
+
+        return 'https://'.$host.(isset($parts['port']) ? ':'.$parts['port'] : '');
     }
 
     protected function deviceValue(?string $presented): ?string

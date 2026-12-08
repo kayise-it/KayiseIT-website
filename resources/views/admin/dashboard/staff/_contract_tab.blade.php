@@ -18,16 +18,21 @@
         'work_location' => $latest->work_location ?? "the Company's offices in Mbombela",
         'reports_to' => $latest->reports_to ?? ($manager ? 'the '.($manager->job_title ?: 'line manager').' ('.$manager->full_name.')' : 'the CEO'),
         'annual_leave_days' => $latest->annual_leave_days ?? 15,
+        'fixed_term_reason' => $latest->fixed_term_reason ?? '',
+        'registered_learnership' => (bool) ($latest->registered_learnership ?? false),
+        'pay_basis' => $latest->pay_basis ?? 'monthly',
         'custom_clauses' => [],
     ];
     $input = 'mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-kb-100 focus:ring-kb-100 sm:text-sm';
     $label = 'block text-sm font-medium text-gray-700';
     $noPersonal = ! filter_var($employee->personal_email, FILTER_VALIDATE_EMAIL);
     $canEdit = (bool) ($canEditContracts ?? false);
-    // The contract that matters now: the signed one, else the one in progress, else the newest.
-    $current = $contracts->first(fn ($c) => $c->isFullySigned())
-        ?? $contracts->first(fn ($c) => in_array($c->status, ['sent', 'draft'], true))
-        ?? $latest;
+    $live = $contracts->reject(fn ($c) => $c->isArchived())->values();
+    $archived = $contracts->filter(fn ($c) => $c->isArchived())->values();
+    // The contract on file now: the signed one, else the one in progress. Archived records are kept, but they are not current.
+    $current = $live->first(fn ($c) => $c->isFullySigned())
+        ?? $live->first(fn ($c) => in_array($c->status, ['sent', 'draft'], true))
+        ?? $live->first();
     $fmt = fn ($d) => $d ? $d->timezone(config('app.timezone'))->format('j M Y, H:i') : null;
     $viewer = auth()->user();
     $isOwnFile = $viewer && $viewer->employee && (int) $viewer->employee->id === (int) $employee->id;
@@ -99,7 +104,7 @@
     @if($awaitingOwnSignature)
         <section class="bg-white rounded-lg shadow p-6">
             <h3 class="text-lg font-semibold text-gray-900">Sign this contract</h3>
-            <p class="text-sm text-gray-600 mt-1">On a computer, scan the code. On a phone, tap Sign. Save the drawing, then accept below. We store the drawing with the date, time, and your IP address.@if(in_array(request()->getHost(), ['127.0.0.1', 'localhost', '::1'], true)) The phone has to be on the same Wi-Fi while this is running on localhost. On the live site the code opens www.kayiseit.com.@endif</p>
+            <p class="text-sm text-gray-600 mt-1">On a computer, scan the code or send the link. On a phone, tap Sign. Save the drawing, then accept below. We store the drawing with the date, time, and your IP address.@if(config('contracts.sign_origin')) The link works from another network and opens only the signature pad.@elseif(in_array(request()->getHost(), ['127.0.0.1', 'localhost', '::1'], true)) The phone has to be on the same Wi-Fi while this is running on localhost.@endif</p>
             <form method="POST" action="{{ route('dashboard.my-contract.accept') }}" class="mt-4 space-y-4">
                 @csrf
                 <div id="kit-sign" data-mode="review"
@@ -119,7 +124,14 @@
 
                     <div id="sign-remote" hidden class="space-y-3">
                         <div class="flex flex-col sm:flex-row gap-4 items-start">
-                            <div id="sign-qr" class="bg-white p-2 border border-gray-200 rounded-md"></div>
+                            <div class="space-y-2">
+                                <div id="sign-qr" class="bg-white p-2 border border-gray-200 rounded-md"></div>
+                                <div id="sign-link-row" hidden class="space-y-1">
+                                    <label for="sign-link" class="text-xs text-gray-500">Send this if the phone is not on this Wi-Fi</label>
+                                    <input id="sign-link" readonly class="block w-full rounded-md border border-gray-300 px-2 py-1 text-xs">
+                                    <button type="button" id="sign-copy" class="text-sm text-kb-100 underline">Copy link</button>
+                                </div>
+                            </div>
                             <div class="space-y-2 flex-1 w-full">
                                 <canvas id="sign-preview" class="bg-white border border-gray-200 rounded-md" style="aspect-ratio: 3 / 2; width: 100%; height: auto;"></canvas>
                                 <img id="sign-preview-img" alt="Signature preview" hidden class="w-full h-auto border border-gray-200 rounded-md bg-white">
@@ -131,9 +143,9 @@
                 </div>
                 <div>
                     <label class="block text-sm font-medium text-gray-700" for="signed_name">Full name</label>
-                    <input id="signed_name" name="signed_name" value="{{ old('signed_name', $employee->full_name) }}" required autocomplete="name"
-                           class="mt-1 block w-full rounded-md border border-gray-300 px-3 py-2 focus:border-kb-100 focus:ring-kb-100">
-                    <p class="mt-1 text-xs text-gray-500">Filled from your staff record. Change it only if the name on the contract is wrong.</p>
+                    <input id="signed_name" name="signed_name" value="{{ $employee->full_name }}" required readonly
+                           class="mt-1 block w-full rounded-md border border-gray-300 bg-gray-50 px-3 py-2 text-gray-700">
+                    <p class="mt-1 text-xs text-gray-500">Taken from your staff record. This is the name on the contract.</p>
                     @error('signed_name')<p class="mt-1 text-sm text-red-600">{{ $message }}</p>@enderror
                 </div>
                 @if($needsId)
@@ -190,7 +202,7 @@
 
     {{-- New contract --}}
     @if($canEdit)
-    <div x-data="{ open: {{ $contracts->isEmpty() || $errors->any() ? 'true' : 'false' }} }" class="bg-white rounded-lg shadow">
+    <div x-data="{ open: {{ $live->isEmpty() || $errors->any() || session('open_new_contract') ? 'true' : 'false' }} }" class="bg-white rounded-lg shadow">
         <button type="button" @click="open = !open" class="w-full flex items-center justify-between px-6 py-4 text-left">
             <span class="font-semibold text-gray-900">Generate a new contract</span>
             <span class="text-sm text-kb-100" x-text="open ? 'Hide' : 'Show'"></span>
@@ -207,8 +219,8 @@
     </div>
     @endif
 
-    {{-- Contracts --}}
-    @forelse($contracts as $contract)
+    {{-- Contracts on file --}}
+    @forelse($live as $contract)
         <div class="bg-white rounded-lg shadow" x-data="{ edit: false, trail: {{ $contract->status === 'sent' ? 'true' : 'false' }} }">
             <div class="px-6 py-4 flex flex-wrap items-start justify-between gap-3 border-b border-gray-100">
                 <div>
@@ -216,10 +228,19 @@
                         <h3 class="font-semibold text-gray-900">{{ $contract->reference }}</h3>
                         <span class="px-2 py-0.5 rounded-full text-xs font-semibold {{ $contract->statusClasses() }}">{{ $contract->statusLabel() }}</span>
                     </div>
+                    @php
+                        $payLine = \App\Support\LabourLaw::statutoryBreakdown($contract->monthly_salary ? (float) $contract->monthly_salary : null);
+                        $payUnit = ($contract->pay_basis ?? 'monthly') === 'per_program' ? 'per program' : 'a month';
+                    @endphp
                     <p class="mt-1 text-sm text-gray-600">
                         {{ $contract->job_title_name }} · {{ $contract->typeLabel() }} ·
                         {{ $contract->effective_date->format('j M Y') }}{{ $contract->end_date ? ' – '.$contract->end_date->format('j M Y') : ' onwards' }} ·
-                        {{ $contract->monthly_salary ? 'R'.number_format((float) $contract->monthly_salary, 2).'/month' : 'Salary not set' }} · {{ rtrim(rtrim((string) $contract->hours_per_week, '0'), '.') }} h/week
+                        @if($payLine)
+                            R{{ number_format($payLine['gross'], 2) }} {{ $payUnit }} · PAYE R{{ number_format($payLine['paye'], 2) }} · UIF R{{ number_format($payLine['uif_employee'], 2) }} · net R{{ number_format($payLine['net'], 2) }}
+                        @else
+                            Salary not set
+                        @endif
+                        · {{ rtrim(rtrim((string) $contract->hours_per_week, '0'), '.') }} h/week
                     </p>
                     @if(!empty($contract->custom_clauses))
                         <p class="mt-1 text-xs text-gray-500">{{ count($contract->custom_clauses) }} custom clause(s): {{ collect($contract->custom_clauses)->pluck('title')->implode(', ') }}</p>
@@ -253,9 +274,18 @@
                             @csrf
                             <button class="px-3 py-1.5 text-sm border border-gray-300 rounded-md hover:bg-gray-50">New version</button>
                         </form>
+                        <form method="POST" action="{{ route('dashboard.contracts.archive', $contract) }}" class="flex flex-wrap items-center gap-2" onsubmit="return confirm('Archive {{ $contract->reference }}? The record stays for 5 years, then it is removed. You can issue a new contract after this.');">
+                            @csrf
+                            <input type="text" name="reason" required maxlength="500" placeholder="Reason" class="rounded-md border-gray-300 text-sm w-40" aria-label="Reason for archiving {{ $contract->reference }}">
+                            <button class="px-3 py-1.5 text-sm border border-red-200 text-red-700 rounded-md hover:bg-red-50">Archive</button>
+                        </form>
                     @endif
                 </div>
             </div>
+
+            @if($canEdit && $contract->isDraft())
+                @include('admin.dashboard.staff._contract_law', ['profile' => $contract->lawProfile()])
+            @endif
 
             <div class="px-6 py-4 grid grid-cols-1 md:grid-cols-3 gap-4 text-sm">
                 <div>
@@ -309,7 +339,7 @@
                     @include('admin.dashboard.staff._contract_form', [
                         'action' => route('dashboard.contracts.update', $contract),
                         'method' => 'PUT',
-                        'values' => $contract->only(['job_title_id', 'contract_type', 'probation_months', 'monthly_salary', 'hours_per_week', 'work_hours', 'work_location', 'reports_to', 'annual_leave_days']) + [
+                        'values' => $contract->only(['job_title_id', 'contract_type', 'probation_months', 'monthly_salary', 'hours_per_week', 'work_hours', 'work_location', 'reports_to', 'annual_leave_days', 'fixed_term_reason', 'registered_learnership', 'pay_basis']) + [
                             'effective_date' => $contract->effective_date?->toDateString(),
                             'end_date' => $contract->end_date?->toDateString(),
                             'custom_clauses' => $contract->custom_clauses ?? [],
@@ -347,6 +377,35 @@
             </div>
         </div>
     @empty
-        <p class="text-sm text-gray-500">No contracts yet for {{ $employee->first_name }}.@if($canEdit) Use "Generate a new contract" above.@endif</p>
+        <p class="text-sm text-gray-500">No current contract for {{ $employee->first_name }}.@if($canEdit) Use "Generate a new contract" above.@endif</p>
     @endforelse
+
+    @if($archived->isNotEmpty())
+        <div class="bg-white rounded-lg shadow p-6">
+            <h3 class="font-semibold text-gray-900">Archived contracts</h3>
+            <p class="mt-1 text-sm text-gray-600">These stay on file for 5 years from the archive date, then the record and signature are removed.</p>
+            <ul class="mt-4 divide-y divide-gray-100">
+                @foreach($archived as $contract)
+                    <li class="py-3 flex flex-wrap items-start justify-between gap-3">
+                        <div>
+                            <div class="flex items-center gap-2 flex-wrap">
+                                <span class="font-medium text-gray-900">{{ $contract->reference }}</span>
+                                <span class="px-2 py-0.5 rounded-full text-xs font-semibold {{ $contract->statusClasses() }}">{{ $contract->statusLabel() }}</span>
+                            </div>
+                            <p class="mt-1 text-sm text-gray-600">{{ $contract->job_title_name }} · archived {{ $contract->archived_at->timezone(config('app.timezone'))->format('j M Y') }} · kept until {{ $contract->archiveUntil()->timezone(config('app.timezone'))->format('j M Y') }}</p>
+                            @if($contract->archive_reason)
+                                <p class="mt-1 text-sm text-gray-500">{{ $contract->archive_reason }}</p>
+                            @endif
+                        </div>
+                        <div class="flex flex-wrap gap-2">
+                            <a href="{{ route('dashboard.contracts.preview', $contract) }}" target="_blank" class="px-3 py-1.5 text-sm border border-gray-300 rounded-md hover:bg-gray-50">Preview</a>
+                            @if($contract->isFullySigned())
+                                <a href="{{ route('dashboard.contracts.pdf', $contract) }}" class="px-3 py-1.5 text-sm border border-green-300 text-green-800 rounded-md hover:bg-green-50">Signed PDF</a>
+                            @endif
+                        </div>
+                    </li>
+                @endforeach
+            </ul>
+        </div>
+    @endif
 </div>

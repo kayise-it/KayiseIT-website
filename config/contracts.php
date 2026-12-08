@@ -15,9 +15,16 @@ return [
 
     /*
     | Address encoded in the signing QR. Leave empty to use this computer's
-    | address on the local network, so a phone can open the page.
+    | address on the local network, so a phone on the same Wi-Fi can open it.
     */
     'sign_host' => env('CONTRACT_SIGN_HOST'),
+
+    /*
+    | Public https origin for a phone that is not on this network, for example
+    | a temporary tunnel. The QR and the copyable link use it. That host is
+    | allowed to open the signature pad only.
+    */
+    'sign_origin' => env('CONTRACT_SIGN_ORIGIN'),
 
     /*
     | How long the employee has to accept before the offer lapses and they are
@@ -25,6 +32,12 @@ return [
     */
     'response_window_hours' => (int) env('CONTRACT_RESPONSE_HOURS', 72),
     'reminder_hours_before_expiry' => (int) env('CONTRACT_REMINDER_HOURS', 24),
+
+    /*
+    | An archived contract stays on file for this many years, then the record
+    | and its signature files are removed.
+    */
+    'archive_years' => 5,
 
     /*
     | Copy of every contract notification goes here (leave blank to disable).

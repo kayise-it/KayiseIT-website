@@ -64,6 +64,22 @@ In this Agreement, unless the context indicates otherwise:
 
 Headings are for convenience only. The Schedules form part of this Agreement. Where a clause and a Schedule conflict, the clause prevails.
 TXT],
+            ['key' => 'statutory_floor', 'sort' => 15, 'title' => 'Statutory floor', 'body' => <<<'TXT'
+The Basic Conditions of Employment Act 75 of 1997 cannot be reduced by this Agreement. Section 4 of that Act makes a basic condition a term of this Agreement, except where this Agreement is more favourable to the Employee, or where the Act itself allows a change. A term that gives the Employee less is of no effect, and the Act applies instead.
+
+The floor, which this Agreement does not reduce, is:
+- pay of not less than the national minimum wage of R{nmw_hourly} per ordinary hour under the National Minimum Wage Act 9 of 2018, as fixed by {nmw_gazette}, with effect from {nmw_effective}, unless a registered learnership allowance under Schedule 2 of that Act applies and is recorded in {clause:remuneration};
+- annual leave of not less than 21 consecutive days in each leave cycle (section 20 of the BCEA), and the other leave in {clause:leave};
+- notice that is not shorter than section 37 of the BCEA, and not longer for the Employee than for the Company;
+- deductions only as section 34 of the BCEA allows;
+- severance pay of not less than one week's remuneration for each completed year of continuous service where section 41 of the BCEA requires it, and, where section 198B(10) of the LRA requires it, on expiry of a project contract under section 198B(4)(d) that exceeds 24 months;
+- a certificate of service under section 42 of the BCEA; and
+- no unfair discrimination under section 6 of the Employment Equity Act 55 of 1998. A difference between this Agreement and another employee's contract follows the role, the hours or the type of contract.
+
+Dismissal is for a fair reason and after a fair procedure, as the Labour Relations Act 66 of 1995 and the Code of Good Practice: Dismissal (Schedule 8) require. Probation is not a basis for ending employment without that procedure.
+
+The earnings threshold for purposes of section 6(3) of the BCEA, in force from {threshold_effective}, is {earnings_threshold} a year ({threshold_gazette}). The Employee's regular annual remuneration, taken as twelve times the gross monthly basic salary, is {annual_earnings}.
+TXT],
             ['key' => 'appointment', 'sort' => 20, 'title' => 'Appointment', 'body' => <<<'TXT'
 The Company employs the Employee as {job_title}, and the Employee accepts the appointment on the terms of this Agreement.
 
@@ -79,12 +95,10 @@ A renewal or new contract is valid only if it is recorded in writing and accepte
 The Employee acknowledges that no promise or representation has been made, and that there is no expectation, that this Agreement will be renewed or converted into permanent employment. No performance result, payment earned or verbal statement creates such an expectation.
 TXT],
             ['key' => 'fixed_term_reason', 'sort' => 40, 'types' => self::FIXED, 'title' => 'Reason for the fixed term', 'body' => <<<'TXT'
-At the date of signature, the Company employs fewer than 10 employees. Section 198B of the LRA therefore does not apply to this Agreement.
-
-The parties further record that the Company is building its revenue base and requires a defined period to assess the position against actual results before making a longer commitment.
+{fixed_term_law}
 TXT],
             ['key' => 'probation', 'sort' => 50, 'title' => 'Probation', 'body' => <<<'TXT'
-The first {probation_months} months from the Effective Date are a probationary period.
+The first {probation_months} months from the Effective Date are a probationary period. Probation, including any extension, will not exceed six months. A longer period is not agreed, because it is unlikely to be a reasonable period under items 8 and 9 of the Code of Good Practice: Dismissal (Schedule 8 to the LRA).
 
 During probation, the Company will explain the required standards, provide reasonable guidance and training, and review the Employee's progress at least monthly.
 
@@ -95,7 +109,9 @@ The Employee reports to {reports_to}.
 
 The Employee shall perform the roles and responsibilities set out in {schedule:roles} and any other reasonable duties related to the position that the Company assigns.
 
-The Employee shall serve the Company faithfully and diligently, devote full working time and attention to the Company's business during working hours, and comply with all lawful and reasonable instructions and policies of the Company.
+The Employee shall serve the Company faithfully and diligently, devote the Employee's working hours to the Company's business, and comply with all lawful and reasonable instructions and policies of the Company.
+
+The Employee helps the Company win work. That includes bringing a customer, growing an existing customer, and proposing a new product, service or offer the Company can sell. How that contribution is recognised is set out in {clause:progression} and {clause:commission_share}.
 TXT],
             ['key' => 'reporting', 'sort' => 70, 'title' => 'Reporting', 'body' => <<<'TXT'
 The Employee shall submit a short weekly report to {reports_to} by 15:00 every Friday, covering work completed, work planned for the following week and any obstacles.
@@ -120,28 +136,52 @@ The Employee works at {work_location}, at customer premises and at any other pla
 
 The Employee's ordinary hours of work are {work_hours}, totalling {hours_per_week} hours a week.
 
+{hours_note}
+
 The Employee is not required to respond to customer calls or messages outside ordinary hours unless the Company requests this in writing. Work performed at the Company's request outside ordinary hours is treated as overtime.
 
 The Employee may be asked to attend occasional evening or weekend events. Attendance is by agreement, and the time is remunerated or compensated with time off in accordance with the BCEA.
 TXT],
             ['key' => 'overtime', 'sort' => 100, 'title' => 'Overtime', 'body' => <<<'TXT'
-Overtime means work in excess of 45 hours in a week, or in excess of the Employee's ordinary daily hours by agreement. Overtime is voluntary, must be authorised in writing in advance and may not exceed 10 hours in any week.
+This clause applies because the Employee earns at or below the BCEA earnings threshold. Overtime means work in excess of 45 hours in a week, or in excess of the Employee's ordinary daily hours by agreement, as sections 9 and 10 of the BCEA regulate. Overtime is voluntary, must be authorised in writing in advance and may not exceed 10 hours in any week.
 
 Overtime is paid at one and a half times the Employee's hourly rate or, by written agreement, compensated with paid time off. Work on a Sunday or public holiday is remunerated as required by the BCEA.
 
 The Employee's hourly rate is the monthly basic salary divided by the ordinary hours per month, being {monthly_hours} hours.
 TXT],
+            ['key' => 'working_time_above', 'sort' => 105, 'title' => 'Working time above the earnings threshold', 'body' => <<<'TXT'
+The Employee's regular annual remuneration is {annual_earnings}, calculated as twelve times the gross monthly basic salary. That amount is above the earnings threshold of {earnings_threshold} a year determined under section 6(3) of the BCEA ({threshold_gazette}, in force from {threshold_effective}).
+
+Sections 9, 10, 11, 12, 14, 15, 16, 17(2) and 18(3) of the BCEA do not apply to the Employee. The Employee works the ordinary hours in {clause:hours}, and such further hours as the duties reasonably require, without overtime pay.
+
+A term cannot take away leave, notice, severance, the limit on deductions or the certificate of service. Those remain at or above the floor in {clause:statutory_floor}. The Company will still allow a meal interval of one hour on a day longer than five hours, and will not require work that is a risk to health and safety.
+TXT],
             ['key' => 'remuneration', 'sort' => 110, 'title' => 'Remuneration', 'body' => <<<'TXT'
-The Company shall pay the Employee a gross monthly basic salary as follows:
+{pay_terms}
 
-| Period | Gross basic salary per month | Hourly rate |
-| {effective_date} to {end_date} ({hours_per_week} hours a week) | {monthly_salary} | {hourly_rate} |
+{remuneration_floor}
 
-The salary is paid by electronic transfer into the Employee's nominated bank account on or before the 25th day of each month or, if that day is not a working day, on the preceding working day.
+A change in the basic salary or the program fee is dealt with in {clause:progression}.
+TXT],
+            ['key' => 'commission_share', 'sort' => 118, 'title' => 'Commission', 'body' => <<<'TXT'
+Every employee can earn commission on top of the basic salary or program fee. Commission is never deducted from that basic pay.
 
-The basic salary is guaranteed. It will never be less than the National Minimum Wage. If the National Minimum Wage increases above the hourly rate, the Company will increase the salary accordingly from the date of that increase.
+The Employee earns commission when a customer pays the Company for work the Employee introduced, or for a product, service or offer the Employee proposed and the Company agreed in writing to sell. Introducing work includes a new customer, further work from an existing customer, and a new idea the Company adopts.
 
-Any further increase is at the Company's discretion and takes effect only when confirmed in writing.
+Gross profit means the invoice value excluding VAT, less the direct cost of that offering on the Company's price list. Commission is 4% of the gross profit on the paid sale. It is paid with the next pay cycle after the customer pays, together with a short statement of the sale and the amount.
+
+Where another clause or schedule of this Agreement sets a commission for the Employee's ordinary sales, that clause or schedule is used for those sales. This clause is used for a new product, service or offer the Employee proposes. The same sale is not commissioned twice.
+
+If the customer receives a refund or credit note, or cancels, within 90 days after payment, the commission on that portion is reversed against later commission only. The Employee consents to that reversal under section 34 of the BCEA. It is never taken from the basic salary or the program fee.
+TXT],
+            ['key' => 'progression', 'sort' => 125, 'title' => 'Progression', 'body' => <<<'TXT'
+The Company is growing, and pay is reviewed as it grows. The Company will review the Employee's pay at least once in each Financial Year. Where the Company's results support an increase, and the Employee has contributed to those results, the Company will increase the basic salary or the program fee and record the increase in writing. The increase takes effect on the date stated in that record.
+
+Contribution includes the Employee's own duties and the Employee's part in winning work under {clause:duties}. A new idea counts when the Employee puts it to the CEO and the Company agrees in writing to sell it. Commission on that work is paid under {clause:commission_share}.
+
+The Company does not reduce the basic salary or the program fee because a month was quiet, because commission was low, or because an idea was not adopted. If the results do not support an increase, the review says so in writing and the basic pay stays as it is.
+
+Basic pay stays at or above the floor in {clause:statutory_floor}, whatever the review decides. Missing a sales idea is not, on its own, a reason to dismiss. Repeated failure to meet the standards of the role is dealt with under {schedule:performance}.
 TXT],
             ['key' => 'bonuses', 'sort' => 120, 'title' => 'Bonuses', 'body' => <<<'TXT'
 The Company may, in its discretion, pay a once-off bonus for the Employee's contribution to a grant, tender, partnership or project. Any such bonus is agreed in writing for that matter only and creates no entitlement to any future bonus.
@@ -156,6 +196,8 @@ The Employee hereby agrees that the Company may deduct:
 - any advance or loan the Employee has requested in writing.
 
 These deductions may not exceed 25% of the Employee's net remuneration in any month.
+
+A deduction that does not meet section 34 of the BCEA is of no effect. The Company will not deduct a fine for misconduct. It will not recover a loss from the basic salary beyond the loss the Employee caused and the limits in this clause. Where this Agreement provides for commission, a reversal of commission is deducted from later commission only, and never from the basic salary.
 TXT],
             ['key' => 'expenses', 'sort' => 140, 'title' => 'Travel, equipment and expenses', 'body' => <<<'TXT'
 Any laptop, telephone, data allowance or other tool the Company provides is recorded in writing, remains Company property and is used for Company business.
@@ -193,13 +235,34 @@ The Company's email, systems, devices and accounts, including KAYISE OS, are pro
 
 No decision about the Employee's remuneration, discipline or employment is made on the basis of monitoring data alone. A person reviews the facts, and the Employee is given an opportunity to respond, before any such decision is made.
 TXT],
-            ['key' => 'confidentiality', 'sort' => 170, 'title' => 'Confidentiality', 'body' => <<<'TXT'
-Customer lists, leads, pricing, margins, proposals, tender documents, grant applications, financial information, supplier terms, software, source code, course material and staff information are confidential and are the property of the Company.
+            ['key' => 'equal_treatment', 'sort' => 165, 'title' => 'Equal treatment', 'body' => <<<'TXT'
+The Company will not unfairly discriminate against the Employee on a ground listed in section 6 of the Employment Equity Act 55 of 1998, including race, gender, sex, pregnancy, marital status, family responsibility, ethnic or social origin, colour, sexual orientation, age, disability, religion, HIV status, conscience, belief, political opinion, culture, language, birth, or any other arbitrary ground.
 
-The Employee shall use confidential information only for the Company's business and shall not copy, send or disclose it to any person outside the Company, during or after employment, except where the law requires disclosure.
+Where this Agreement differs from another employee's contract, the difference follows the role, the hours of work, the type of contract, or earnings measured against the BCEA threshold in {clause:statutory_floor}.
+
+The Employee must not harass or unfairly discriminate against a colleague, customer or learner. A breach is misconduct under {schedule:discipline}.
+TXT],
+            ['key' => 'confidentiality', 'sort' => 170, 'title' => 'Confidentiality', 'body' => <<<'TXT'
+The following are confidential and are the property of the Company, whether or not they are marked as such: customer and learner lists, leads, pricing, margins, proposals, tender documents, grant applications, financial information, supplier terms, software, source code, credentials, course material and staff information.
+
+During employment and after it ends, the Employee shall:
+- use confidential information only to perform the Employee's duties;
+- not copy it, or disclose it to anyone outside the Company, except to a person who needs it for the Company's business and is bound to keep it confidential, or where a law or a court requires disclosure;
+- tell the CEO promptly when disclosure is required by law, so that the Company can take advice and limit what is disclosed; and
+- on request, and on the last day of employment, return or delete confidential information, including copies on personal devices and accounts.
+
+This clause does not cover information that is public through no breach by the Employee, or information the Employee already knew without a duty of confidence. It does not stop the Employee from using the skill and experience gained in the job. A promise that tried to lock up that skill would go beyond the Company's protectable interest.
 TXT],
             ['key' => 'ip', 'sort' => 180, 'title' => 'Intellectual property', 'body' => <<<'TXT'
-All work the Employee creates in the course of employment, including software, designs, proposals, presentations, templates, marketing content, course material, customer lists and databases, belongs to the Company. The Employee hereby assigns to the Company all copyright and other intellectual property rights in that work and shall not use it after the employment ends.
+Copyright in a work the Employee makes in the course of employment vests in the Company under section 21(1)(d) of the Copyright Act 98 of 1978.
+
+Where a right in work made in the course of employment does not vest in the Company by operation of law, the Employee assigns that right to the Company. The assignment is in writing, as section 22 of the Copyright Act requires for an assignment of copyright. It covers software, designs, documentation, proposals, course material, databases and other works made in the course of employment. An invention is assigned only to the extent the Patents Act 57 of 1978 does not already give it to the Company.
+
+The Employee will sign any further document reasonably required to record that ownership. The Company pays the cost of that document.
+
+The Employee consents, for purposes of section 20 of the Copyright Act, to the Company publishing the work without naming the Employee, and to the Company adapting the work for its business.
+
+A work made wholly outside working hours, without Company equipment or confidential information, and outside the Employee's duties, remains the Employee's. The Employee will tell the CEO about any such work that could reasonably be confused with the Company's work.
 TXT],
             ['key' => 'conflicts', 'sort' => 190, 'title' => 'Outside interests and conflicts of interest', 'body' => <<<'TXT'
 The Employee shall disclose in writing to the CEO, before taking it on, any other paid work or business interest.
@@ -213,12 +276,16 @@ The Employee shall not offer, give, request or accept any payment, gift or favou
 
 The Employee shall not contact any evaluation or adjudication official about a tender that is open or under evaluation, and shall report any request for a bribe to the CEO immediately.
 TXT],
-            ['key' => 'non_solicitation', 'sort' => 210, 'title' => 'Non-solicitation', 'body' => <<<'TXT'
-For a period of six months after the employment ends, for whatever reason, the Employee shall not, directly or indirectly, solicit or accept business for training, IT, software or digital services that compete with the Company's, from any customer or prospect with whom the Employee dealt during the last 12 months of employment.
+            ['key' => 'non_solicitation', 'sort' => 210, 'title' => 'Restraint of trade', 'body' => <<<'TXT'
+The Company has a protectable interest in the customer and learner connections the Employee deals with, and in the confidential information described in {clause:confidentiality}. A restraint that stopped the Employee from working in information technology, training or software generally would go further than that interest. The parties do not agree such a restraint. Magna Alloys and Research (SA) (Pty) Ltd v Ellis 1984 (4) SA 874 (A) holds a restraint enforceable only when it is reasonable, and Basson v Chilwan and Another 1993 (3) SA 742 (A) and Reddy v Siemens Telecommunications (Pty) Ltd 2007 (2) SA 486 (SCA) ask whether the interest is threatened and whether the restraint goes further than necessary to protect it.
 
-For the same period, the Employee shall not induce or encourage any employee or contractor of the Company to leave the Company.
+For six months after the employment ends, for any reason, the Employee shall not, directly or indirectly:
+- solicit or accept, for a business that competes with the Company, work from a customer, learner or prospect with whom the Employee dealt during the last 12 months of employment; or
+- induce an employee or contractor of the Company, with whom the Employee worked, to leave the Company.
 
-The parties agree that these restrictions are reasonable and necessary to protect the Company's customer connections, and that they do not prevent the Employee from working in the Employee's field generally.
+The Employee may be employed in the same field, including by a competitor, provided the Employee does not breach this clause or {clause:confidentiality}.
+
+Six months, limited to people the Employee actually dealt with, is the widest restraint the parties regard as reasonable. If a court finds any part of this clause too wide, that part is reduced to what is reasonable and the rest remains in force.
 TXT],
             ['key' => 'property', 'sort' => 220, 'title' => 'Company property', 'body' => <<<'TXT'
 Devices, documents, price lists, samples, access cards and passwords remain the property of the Company. The Employee shall return them on request and on the last day of employment in good condition, fair wear and tear excepted.
@@ -245,7 +312,7 @@ The employment may end in any of the following ways:
 | Operational requirements | Company | Notice below | Section 189 of the LRA | Final pay and severance pay |
 | Incapacity (ill health or injury) | Company | Notice below | Investigation and consultation | Final pay |
 
-Notice: either party shall give written notice of termination of not less than one week during the first six months of service, two weeks after six months and up to one year of service, and four weeks after one year of service, calculated from the start of the Employee's continuous service. Notice may not be given during, or run concurrently with, annual leave.
+Notice: either party shall give the other four weeks' written notice of termination, calculated from the start of the Employee's continuous service. Four weeks is longer than the minimum in section 37(1) of the BCEA. Section 37(3) requires that the Employee is not bound to give a longer period than the Company, so both parties give the same period. Notice may not be given during, or run concurrently with, annual leave.
 
 Before any End Date, the Company may terminate the employment only for a fair reason relating to the Employee's conduct, capacity or the Company's operational requirements, and only after following a fair procedure.
 

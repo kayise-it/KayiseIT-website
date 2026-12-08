@@ -7,7 +7,7 @@
     $label = 'block text-sm font-medium text-gray-700';
 @endphp
 <form method="POST" action="{{ $action }}" class="pt-4 space-y-5"
-      x-data="{ type: @js($v('contract_type') ?: 'fixed_term'), clauses: @js($clauses) }">
+      x-data="{ type: @js($v('contract_type') ?: 'fixed_term'), pay: @js($v('pay_basis') ?: 'monthly'), clauses: @js($clauses) }">
     @csrf
     @if($method !== 'POST') @method($method) @endif
 
@@ -41,11 +41,18 @@
             <input type="date" name="end_date" value="{{ $v('end_date') }}" class="{{ $input }}" :disabled="type === 'permanent'">
         </div>
         <div>
-            <label class="{{ $label }}">Probation (months, 0 = none)</label>
-            <input type="number" name="probation_months" min="0" max="12" required value="{{ $v('probation_months') }}" class="{{ $input }}">
+            <label class="{{ $label }}">Probation (months, 0 = none, 6 maximum)</label>
+            <input type="number" name="probation_months" min="0" max="6" required value="{{ $v('probation_months') }}" class="{{ $input }}">
         </div>
         <div>
-            <label class="{{ $label }}">Gross monthly salary (R)</label>
+            <label class="{{ $label }}">How pay works</label>
+            <select name="pay_basis" x-model="pay" class="ki-select mt-1">
+                <option value="monthly">Monthly salary</option>
+                <option value="per_program">Fee each time a program runs</option>
+            </select>
+        </div>
+        <div>
+            <label class="{{ $label }}" x-text="pay === 'per_program' ? 'Fee per program (R)' : 'Gross monthly salary (R)'"></label>
             <input type="number" step="0.01" min="0" name="monthly_salary" required value="{{ $v('monthly_salary') }}" class="{{ $input }}">
         </div>
         <div>
@@ -55,6 +62,22 @@
         <div>
             <label class="{{ $label }}">Annual leave days per year</label>
             <input type="number" min="15" max="40" name="annual_leave_days" required value="{{ $v('annual_leave_days') }}" class="{{ $input }}">
+        </div>
+        <div class="md:col-span-3" x-show="type !== 'permanent'">
+            <label class="{{ $label }}">Reason for the fixed term</label>
+            <select name="fixed_term_reason" class="ki-select mt-1" :disabled="type === 'permanent'">
+                <option value="">Choose when section 198B applies and the term is longer than 3 months</option>
+                @foreach(config('labour_law.fixed_term_reasons') as $key => $reason)
+                    <option value="{{ $key }}" @selected((string) $v('fixed_term_reason') === (string) $key)>{{ ucfirst($reason) }}</option>
+                @endforeach
+            </select>
+            <p class="mt-1 text-xs text-gray-500">Section 198B of the Labour Relations Act. The list is the closed set in section 198B(4). It is required only when that section applies and the term is longer than three months. The draft page says whether it applies to this person.</p>
+        </div>
+        <div class="md:col-span-3" x-show="type === 'internship'">
+            <label class="flex items-start gap-2 text-sm text-gray-700">
+                <input type="checkbox" name="registered_learnership" value="1" class="mt-1 rounded border-gray-300 text-kb-100 focus:ring-kb-100" @checked(filter_var($v('registered_learnership'), FILTER_VALIDATE_BOOLEAN))>
+                <span>Registered learnership under section 17 of the Skills Development Act. Pay is the Schedule 2 allowance, not the hourly national minimum wage. Leave this unticked for an ordinary internship.</span>
+            </label>
         </div>
         <div class="md:col-span-2">
             <label class="{{ $label }}">Working hours</label>

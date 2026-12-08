@@ -10,12 +10,28 @@ use App\Http\Controllers\Auth\OidcController;
 use App\Http\Controllers\Auth\PasswordController;
 use App\Http\Controllers\Auth\PasswordResetLinkController;
 use App\Http\Controllers\Auth\RegisteredUserController;
+use App\Http\Controllers\Auth\StaffAccountClaimController;
+use App\Http\Controllers\Auth\StaffClaimController;
 use App\Http\Controllers\Auth\TwoFactorChallengeController;
 use App\Http\Controllers\Auth\VerifyEmailController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('auth/oidc/frontchannel-logout', [OidcController::class, 'frontchannelLogout'])
     ->name('oidc.frontchannel');
+
+Route::get('staffClaim', [StaffClaimController::class, 'create'])
+    ->name('staff.claim');
+Route::post('staffClaim', [StaffClaimController::class, 'store'])
+    ->name('staff.claim.store');
+
+Route::get('claim/{token}', [StaffAccountClaimController::class, 'create'])
+    ->where('token', '[A-Za-z0-9]{48}')
+    ->middleware('throttle:20,1')
+    ->name('staff.account-claim');
+Route::post('claim/{token}', [StaffAccountClaimController::class, 'store'])
+    ->where('token', '[A-Za-z0-9]{48}')
+    ->middleware('throttle:10,1')
+    ->name('staff.account-claim.store');
 
 Route::middleware('guest')->group(function () {
     Route::get('auth/oidc/redirect', [OidcController::class, 'redirect'])->name('oidc.redirect');

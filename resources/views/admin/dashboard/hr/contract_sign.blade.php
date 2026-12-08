@@ -34,7 +34,7 @@
                 <button type="button" id="pad-save" class="flex-1 px-4 py-3 rounded-md bg-[#183ea4] text-white font-semibold disabled:opacity-40" disabled>Save</button>
             </footer>
         </div>
-        <script src="{{ asset('js/contract-sign.js') }}?v={{ filemtime(public_path('js/contract-sign.js')) }}"></script>
+        <script src="/js/contract-sign.js?v={{ filemtime(public_path('js/contract-sign.js')) }}"></script>
     @elseif($state === 'saved')
         <main class="max-w-md mx-auto px-4 py-10 text-center space-y-4">
             <h1 class="text-xl font-semibold">Signature saved</h1>

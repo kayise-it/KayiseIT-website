@@ -41,7 +41,10 @@ class EmployeeContractController extends Controller
             'contract_type' => ['required', Rule::in(array_keys(config('contracts.types')))],
             'effective_date' => 'required|date',
             'end_date' => 'nullable|date|after:effective_date',
-            'probation_months' => 'required|integer|min:0|max:12',
+            'pay_basis' => ['nullable', Rule::in(['monthly', 'per_program'])],
+            'fixed_term_reason' => ['nullable', Rule::in(array_keys(config('labour_law.fixed_term_reasons', [])))],
+            'registered_learnership' => 'nullable|boolean',
+            'probation_months' => 'required|integer|min:0|max:'.(int) config('labour_law.probation_months_max', 6),
             'monthly_salary' => 'required|numeric|min:0',
             'hours_per_week' => 'required|numeric|min:1|max:45',
             'work_hours' => 'nullable|string|max:255',
@@ -58,6 +61,16 @@ class EmployeeContractController extends Controller
     {
         $title = JobTitle::findOrFail($data['job_title_id']);
         $data['job_title_name'] = $title->name;
+        $data['pay_basis'] = ($data['pay_basis'] ?? 'monthly') === 'per_program' ? 'per_program' : 'monthly';
+        $data['fixed_term_reason'] = filled($data['fixed_term_reason'] ?? null) ? $data['fixed_term_reason'] : null;
+        $data['registered_learnership'] = ($data['contract_type'] ?? '') === 'internship'
+            && filter_var($data['registered_learnership'] ?? false, FILTER_VALIDATE_BOOLEAN);
+        if (($data['contract_type'] ?? '') === 'permanent') {
+            $data['end_date'] = null;
+            $data['fixed_term_reason'] = null;
+            $data['registered_learnership'] = false;
+        }
+        $data['law_snapshot'] = null;
         $data['custom_clauses'] = collect($data['custom_clauses'] ?? [])
             ->filter(fn ($c) => filled($c['title'] ?? null) && filled($c['body'] ?? null))
             ->map(fn ($c) => ['title' => trim($c['title']), 'body' => trim($c['body'])])
@@ -154,6 +167,25 @@ class EmployeeContractController extends Controller
             ->with('success', 'Contract '.$contract->reference.' cancelled.');
     }
 
+    public function archive(Request $request, EmployeeContract $contract)
+    {
+        $data = $request->validate([
+            'reason' => 'required|string|max:500',
+        ]);
+
+        try {
+            $this->workflow->archive($contract, $request->user(), $data['reason']);
+        } catch (\RuntimeException $e) {
+            return back()->with('error', $e->getMessage());
+        }
+
+        $until = $contract->fresh()->archiveUntil()->timezone(config('app.timezone'))->format('j M Y');
+
+        return redirect()->route('dashboard.staff.view', ['id' => $contract->employee_id, 'tab' => 'contract'])
+            ->with('success', 'Contract '.$contract->reference.' is archived until '.$until.'. Issue the new contract below.')
+            ->with('open_new_contract', true);
+    }
+
     /**
      * New draft from an existing contract, e.g. after it lapsed or was declined.
      */
@@ -162,7 +194,7 @@ class EmployeeContractController extends Controller
         $copy = $contract->replicate([
             'reference', 'status', 'body_html', 'content_hash', 'token_hash', 'approved_by', 'approved_by_name',
             'approved_at', 'sent_to', 'sent_at', 'expires_at', 'reminded_at', 'viewed_at', 'responded_at',
-            'signed_name', 'signed_ip', 'signed_user_agent', 'signature_path', 'decline_reason',
+            'signed_name', 'signed_ip', 'signed_user_agent', 'signature_path', 'decline_reason', 'law_snapshot',
         ]);
         $copy->forceFill([
             'reference' => EmployeeContract::nextReference(),

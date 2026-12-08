@@ -133,6 +133,11 @@ class User extends Authenticatable implements MustVerifyEmail
         return $this->hasRole('staff') || $this->hasRole('admin') || $this->employee()->exists();
     }
 
+    public function syncStaffClaimed(): void
+    {
+        $this->employee?->markAccountClaimed();
+    }
+
     public function canAccessDashboard(): bool
     {
         if ($this->hasRole('student')) {

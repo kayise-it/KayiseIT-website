@@ -39,10 +39,17 @@ class Employee extends Model
         'date_of_birth',
     ];
 
+    protected $hidden = [
+        'claim_token',
+        'claim_token_hash',
+    ];
+
     protected $casts = [
         'id_verifi_doc' => 'boolean',
         'proof_address_verifi_doc' => 'boolean',
         'bank_confi_verifi' => 'boolean',
+        'account_claimed' => 'boolean',
+        'claim_token' => 'encrypted',
         'sort_order' => 'integer',
         'approved_at' => 'datetime',
     ];
@@ -114,6 +121,48 @@ class Employee extends Model
             ->value('effective_date');
 
         return \Carbon\Carbon::parse($accepted ?: $this->created_at ?: now())->startOfDay();
+    }
+
+    /**
+     * The same link is returned until the staff member sets a password.
+     * The raw token is stored encrypted. Only its hash is used to open the link.
+     */
+    public function issueClaimToken(): string
+    {
+        if ($this->account_claimed || $this->user?->isSuperAdmin()) {
+            throw new \RuntimeException('This profile is already claimed.');
+        }
+
+        if (! is_string($this->email) || trim($this->email) === '') {
+            throw new \RuntimeException('This staff member has no work email, so there is no login to claim.');
+        }
+
+        $existing = $this->claim_token;
+        if (
+            is_string($existing)
+            && preg_match('/^[A-Za-z0-9]{48}$/', $existing)
+            && is_string($this->claim_token_hash)
+            && hash_equals($this->claim_token_hash, hash('sha256', $existing))
+        ) {
+            return $existing;
+        }
+
+        $token = \Illuminate\Support\Str::random(48);
+        $this->forceFill([
+            'claim_token' => $token,
+            'claim_token_hash' => hash('sha256', $token),
+        ])->save();
+
+        return $token;
+    }
+
+    public function markAccountClaimed(): void
+    {
+        $this->forceFill([
+            'account_claimed' => true,
+            'claim_token' => null,
+            'claim_token_hash' => null,
+        ])->save();
     }
 
     public function getInitialsAttribute(): string

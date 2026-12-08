@@ -51,6 +51,7 @@ class NewPasswordController extends Controller
                     'remember_token' => Str::random(60),
                     'email_verified_at' => $user->email_verified_at ?? now(),
                 ])->save();
+                $user->syncStaffClaimed();
 
                 event(new PasswordReset($user));
             }

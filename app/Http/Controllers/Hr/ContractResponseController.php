@@ -66,7 +66,10 @@ class ContractResponseController extends Controller
         $employee = $request->user()?->employee;
         abort_unless($employee, 403, 'No staff profile is linked to this account.');
 
-        $contracts = $employee->contracts()->with('employee')->where('status', '!=', EmployeeContract::STATUS_DRAFT)->get();
+        $contracts = $employee->contracts()->with('employee')
+            ->whereNull('archived_at')
+            ->where('status', '!=', EmployeeContract::STATUS_DRAFT)
+            ->get();
         $contract = $contracts->firstWhere('status', EmployeeContract::STATUS_SENT)
             ?? $contracts->first(fn (EmployeeContract $c) => $c->isFullySigned())
             ?? $contracts->first();
@@ -161,10 +164,10 @@ class ContractResponseController extends Controller
             'sign_token.required' => 'Draw and save your signature before accepting.',
         ]);
 
-        $norm = fn ($s) => Str::of($s)->lower()->replaceMatches('/[^a-z]/', '')->value();
-        $typed = $norm($data['signed_name']);
-        if ($typed === '' || ! str_contains($typed, $norm($employee->first_name)) || ! str_contains($typed, $norm($employee->last_name))) {
-            return back()->withInput()->withErrors(['signed_name' => 'Type your full name as it appears on the contract ('.$employee->full_name.').']);
+        $official = trim((string) $employee->full_name);
+        $same = Str::of($data['signed_name'])->squish()->lower()->value() === Str::of($official)->squish()->lower()->value();
+        if ($official === '' || ! $same) {
+            return back()->withInput()->withErrors(['signed_name' => 'The name on this contract is '.$official.' and comes from the staff record.']);
         }
         if (filled($employee->ID_number) && substr(preg_replace('/\D/', '', $employee->ID_number), -4) !== $data['id_last4']) {
             $this->workflow->audit($contract, 'verification_failed', 'Acceptance attempt with incorrect ID digits.', 'employee');
@@ -177,7 +180,7 @@ class ContractResponseController extends Controller
         }
 
         try {
-            $this->workflow->accept($contract, trim($data['signed_name']), (string) $request->ip(), $request->userAgent(), $data['sign_token']);
+            $this->workflow->accept($contract, $official, (string) $request->ip(), $request->userAgent(), $data['sign_token']);
         } catch (\RuntimeException $e) {
             return redirect($backUrl)->with('error', $e->getMessage());
         }

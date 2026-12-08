@@ -11,6 +11,7 @@ use App\Http\Controllers\ServicesController;
 use App\Http\Controllers\ClientController;
 use App\Http\Controllers\StaffAccessController;
 use App\Http\Controllers\StaffProfileController;
+use App\Http\Controllers\Auth\StaffAccountClaimController;
 use App\Http\Controllers\StaffInviteController;
 use App\Http\Controllers\StaffOrganogramController;
 use App\Http\Controllers\SubServicesController;
@@ -47,6 +48,11 @@ use App\Http\Controllers\SitemapController;
 use App\Http\Controllers\AcademyCourseController;
 use App\Http\Controllers\TrainingSkillsController;
 use App\Http\Controllers\NavMenuController;
+use App\Http\Controllers\Hr\ContractClauseController;
+use App\Http\Controllers\Hr\ContractResponseController;
+use App\Http\Controllers\Hr\ContractSignatureController;
+use App\Http\Controllers\Hr\EmployeeContractController;
+use App\Http\Controllers\Hr\EmployeeLeaveController;
 use App\Models\Service;
 
 
@@ -71,6 +77,10 @@ Route::get('welcome', function () {
 // })->name('home');
 
 Route::get('/', [DashboardController::class, 'home'])->name('home');
+
+Route::get('/brand/fonts/{file}', [BrandKitController::class, 'fontFile'])
+    ->where('file', '[A-Za-z0-9._-]+')
+    ->name('brand.font.file');
 
 Route::get('about', [DashboardController::class, 'about'])->name('about');
 
@@ -369,6 +379,18 @@ Route::post('/ozow/initiate', 'App\Http\Controllers\OzowPaymentController@initia
 // Facebook returns here on localhost even when the dashboard login is on 127.0.0.1.
 Route::get('/dashboard/social/callback', [SocialPostController::class, 'callback'])->name('dashboard.social.callback');
 
+// Contract links from email, and the phone signing screen. These stay public.
+Route::get('/contract/sign/{signToken}', [ContractSignatureController::class, 'show'])->name('contracts.sign');
+Route::post('/contract/sign/{signToken}/strokes', [ContractSignatureController::class, 'strokes'])->name('contracts.sign.strokes');
+Route::post('/contract/sign/{signToken}/save', [ContractSignatureController::class, 'save'])->name('contracts.sign.save');
+Route::get('/contract/sign/{signToken}/preview', [ContractSignatureController::class, 'preview'])->name('contracts.sign.preview');
+Route::get('/contract/sign/{signToken}/image', [ContractSignatureController::class, 'image'])->name('contracts.sign.image');
+Route::get('/contract/{token}', [ContractResponseController::class, 'show'])->name('contracts.review');
+Route::post('/contract/{token}/accept', [ContractResponseController::class, 'accept'])->name('contracts.review.accept');
+Route::post('/contract/{token}/decline', [ContractResponseController::class, 'decline'])->name('contracts.review.decline');
+Route::post('/contract/{token}/sign-session', [ContractSignatureController::class, 'startFromLink'])->name('contracts.review.sign-session');
+Route::post('/contract/{token}/signature', [ContractSignatureController::class, 'saveFromLink'])->name('contracts.review.signature');
+
 //=================================================Admin ==================================================
 Route::group(['middleware' => ['auth']], function () {
     Route::GET('/dashboard', [AdminController::class, 'index'])->name('dashboard');
@@ -397,6 +419,36 @@ Route::group(['middleware' => ['auth']], function () {
     Route::POST('/dashboard/staff/invites', [StaffInviteController::class, 'sendInvites'])->name('dashboard.staff.invites');
     Route::POST('/dashboard/staff/bulk', [AdminController::class, 'bulk_employees'])->name('dashboard.staff.bulk');
     Route::POST('/dashboard/staff/{id}/activation', [AdminController::class, 'send_employee_activation'])->name('dashboard.staff.activation');
+    Route::POST('/dashboard/staff/{id}/approve', [AdminController::class, 'approve_employee'])->name('dashboard.staff.approve');
+    Route::POST('/dashboard/staff/{id}/claim-link', [StaffAccountClaimController::class, 'link'])->name('dashboard.staff.claim-link');
+    Route::POST('/dashboard/staff/{employeeId}/contracts', [EmployeeContractController::class, 'store'])->name('dashboard.staff.contracts.store');
+    Route::POST('/dashboard/staff/{employeeId}/leave', [EmployeeLeaveController::class, 'store'])->name('dashboard.staff.leave.store');
+
+    Route::GET('/dashboard/contracts/clauses', [ContractClauseController::class, 'index'])->name('dashboard.contracts.clauses');
+    Route::POST('/dashboard/contracts/clauses', [ContractClauseController::class, 'store'])->name('dashboard.contracts.clauses.store');
+    Route::PUT('/dashboard/contracts/clauses/{clause}', [ContractClauseController::class, 'update'])->name('dashboard.contracts.clauses.update');
+    Route::DELETE('/dashboard/contracts/clauses/{clause}', [ContractClauseController::class, 'destroy'])->name('dashboard.contracts.clauses.destroy');
+    Route::GET('/dashboard/contracts/{contract}/preview', [EmployeeContractController::class, 'preview'])->name('dashboard.contracts.preview');
+    Route::GET('/dashboard/contracts/{contract}/pdf', [EmployeeContractController::class, 'pdf'])->name('dashboard.contracts.pdf');
+    Route::PUT('/dashboard/contracts/{contract}', [EmployeeContractController::class, 'update'])->name('dashboard.contracts.update');
+    Route::POST('/dashboard/contracts/{contract}/send', [EmployeeContractController::class, 'send'])->name('dashboard.contracts.send');
+    Route::POST('/dashboard/contracts/{contract}/cancel', [EmployeeContractController::class, 'cancel'])->name('dashboard.contracts.cancel');
+    Route::POST('/dashboard/contracts/{contract}/archive', [EmployeeContractController::class, 'archive'])->name('dashboard.contracts.archive');
+    Route::POST('/dashboard/contracts/{contract}/duplicate', [EmployeeContractController::class, 'duplicate'])->name('dashboard.contracts.duplicate');
+
+    Route::GET('/dashboard/my-contract', [ContractResponseController::class, 'myShow'])->name('dashboard.my-contract');
+    Route::POST('/dashboard/my-contract/accept', [ContractResponseController::class, 'myAccept'])->name('dashboard.my-contract.accept');
+    Route::POST('/dashboard/my-contract/decline', [ContractResponseController::class, 'myDecline'])->name('dashboard.my-contract.decline');
+    Route::POST('/dashboard/my-contract/sign-session', [ContractSignatureController::class, 'startMine'])->name('dashboard.my-contract.sign-session');
+    Route::POST('/dashboard/my-contract/signature', [ContractSignatureController::class, 'saveMine'])->name('dashboard.my-contract.signature');
+    Route::GET('/dashboard/my-contract/{contract}/pdf', [ContractResponseController::class, 'myPdf'])->name('dashboard.my-contract.pdf');
+
+    Route::POST('/dashboard/leave/{leave}/approve', [EmployeeLeaveController::class, 'approve'])->name('dashboard.leave.approve');
+    Route::POST('/dashboard/leave/{leave}/decline', [EmployeeLeaveController::class, 'decline'])->name('dashboard.leave.decline');
+    Route::POST('/dashboard/leave/{leave}/cancel', [EmployeeLeaveController::class, 'cancel'])->name('dashboard.leave.cancel');
+    Route::GET('/dashboard/leave/{leave}/clearance', [EmployeeLeaveController::class, 'clearance'])->name('dashboard.leave.clearance');
+    Route::POST('/dashboard/leave/{leave}/clearance/resend', [EmployeeLeaveController::class, 'resendClearance'])->name('dashboard.leave.clearance.resend');
+    Route::GET('/dashboard/leave/{leave}/document', [EmployeeLeaveController::class, 'document'])->name('dashboard.leave.document');
 
     Route::GET('/dashboard/access', [StaffAccessController::class, 'index'])->name('dashboard.access');
     Route::POST('/dashboard/access/groups', [StaffAccessController::class, 'storeGroup'])->name('dashboard.access.groups.store');
@@ -407,7 +459,13 @@ Route::group(['middleware' => ['auth']], function () {
     Route::DELETE('/dashboard/access/titles/{title}', [StaffAccessController::class, 'destroyTitle'])->name('dashboard.access.titles.destroy');
 
     Route::GET('/dashboard/profile', [StaffProfileController::class, 'show'])->name('dashboard.profile');
+    Route::GET('/dashboard/profile/leave-pending', [StaffProfileController::class, 'pendingLeaveCount'])->name('dashboard.profile.leave-pending');
     Route::PUT('/dashboard/profile', [StaffProfileController::class, 'update'])->name('dashboard.profile.update');
+    Route::PUT('/dashboard/profile/documents', [StaffProfileController::class, 'updateDocuments'])->name('dashboard.profile.documents');
+    Route::POST('/dashboard/profile/leave', [StaffProfileController::class, 'requestLeave'])->name('dashboard.profile.leave.store');
+    Route::POST('/dashboard/profile/leave/{leave}/cancel', [StaffProfileController::class, 'cancelLeave'])->name('dashboard.profile.leave.cancel');
+    Route::GET('/dashboard/profile/leave/{leave}/document', [StaffProfileController::class, 'leaveDocument'])->name('dashboard.profile.leave.document');
+    Route::GET('/dashboard/profile/leave/{leave}/clearance', [StaffProfileController::class, 'leaveClearance'])->name('dashboard.profile.leave.clearance');
     
     Route::GET('/dashboard', [AdminController::class, 'index'])->name('dashboard');
     Route::GET('/dashboard/settings', [AdminController::class, 'settings'])->name('dashboard.settings');

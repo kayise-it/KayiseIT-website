@@ -26,6 +26,7 @@ class PasswordController extends Controller
             'password' => Hash::make($validated['password']),
             'password_set_at' => now(),
         ])->save();
+        $request->user()->syncStaffClaimed();
 
         return back()->with('status', 'password-updated');
     }

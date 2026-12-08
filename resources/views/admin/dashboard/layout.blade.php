@@ -85,7 +85,13 @@
 </head>
 
 <body class="antialiased bg-gray-50">
-    <div x-data="dashboardData()" class="flex h-screen bg-slate-50" @click.away="closeDropdowns()">
+    {{-- overflow-x:hidden on html/body computes overflow-y to auto, so a tall
+         page scrolls the window. The shell is only one screen tall, and that
+         scroll reveals empty space instead of the rest of the form. --}}
+    <style>
+        html, body { overflow: hidden; height: 100%; }
+    </style>
+    <div x-data="dashboardData()" class="flex h-screen overflow-hidden bg-slate-50" @click.away="closeDropdowns()">
         
         <!-- Mobile sidebar overlay -->
         <div x-show="sidebarOpen" x-transition:enter="transition-opacity ease-linear duration-300" 
@@ -128,11 +134,11 @@
         </div>
 
         <!-- Main content -->
-        <div class="flex flex-col flex-1 overflow-hidden">
+        <div class="flex min-h-0 flex-1 flex-col overflow-hidden">
             @include('admin.dashboard.partials._header')
 
             <!-- Main Content Area -->
-            <main class="flex-1 overflow-auto bg-slate-50">
+            <main class="min-h-0 flex-1 overflow-y-auto bg-slate-50">
                 @yield('content')
             </main>
         </div>

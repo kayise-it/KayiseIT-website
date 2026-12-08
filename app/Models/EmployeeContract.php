@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Support\LabourLaw;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\MorphMany;
@@ -17,17 +18,21 @@ class EmployeeContract extends Model
 
     protected $fillable = [
         'employee_id', 'job_title_id', 'reference', 'job_title_name', 'contract_type',
+        'fixed_term_reason', 'registered_learnership', 'pay_basis',
         'effective_date', 'end_date', 'probation_months', 'monthly_salary', 'hours_per_week',
-        'work_hours', 'work_location', 'reports_to', 'annual_leave_days', 'custom_clauses',
+        'work_hours', 'work_location', 'reports_to', 'annual_leave_days', 'custom_clauses', 'law_snapshot',
         'status', 'body_html', 'content_hash', 'token_hash', 'approved_by', 'approved_by_name',
         'approved_at', 'sent_to', 'sent_at', 'expires_at', 'reminded_at', 'viewed_at',
-        'responded_at', 'signed_name', 'signed_ip', 'signed_user_agent', 'signature_path', 'decline_reason', 'created_by',
+        'responded_at', 'signed_name', 'signed_ip', 'signed_user_agent', 'signature_path', 'decline_reason',
+        'archived_at', 'archive_reason', 'created_by',
     ];
 
     protected $casts = [
         'effective_date' => 'date',
         'end_date' => 'date',
         'custom_clauses' => 'array',
+        'registered_learnership' => 'boolean',
+        'law_snapshot' => 'array',
         'monthly_salary' => 'decimal:2',
         'hours_per_week' => 'decimal:2',
         'approved_at' => 'datetime',
@@ -36,6 +41,7 @@ class EmployeeContract extends Model
         'reminded_at' => 'datetime',
         'viewed_at' => 'datetime',
         'responded_at' => 'datetime',
+        'archived_at' => 'datetime',
     ];
 
     protected $hidden = ['token_hash'];
@@ -60,6 +66,16 @@ class EmployeeContract extends Model
         return $this->status === self::STATUS_DRAFT;
     }
 
+    public function isArchived(): bool
+    {
+        return $this->archived_at !== null;
+    }
+
+    public function archiveUntil(): ?\Illuminate\Support\Carbon
+    {
+        return $this->archived_at?->copy()->addYears((int) config('contracts.archive_years', 5));
+    }
+
     /**
      * Approved by the Company and accepted by the employee.
      */
@@ -68,17 +84,17 @@ class EmployeeContract extends Model
         return $this->status === self::STATUS_ACCEPTED && $this->approved_at && $this->responded_at;
     }
 
+    /**
+     * @return array<string, mixed>
+     */
+    public function lawProfile(bool $fresh = false): array
+    {
+        return LabourLaw::profile($this, $fresh);
+    }
+
     public function missingForApproval(): array
     {
-        $missing = [];
-        if ((float) $this->monthly_salary <= 0) {
-            $missing[] = 'salary';
-        }
-        if ($this->contract_type !== 'permanent' && ! $this->end_date) {
-            $missing[] = 'end date';
-        }
-
-        return $missing;
+        return LabourLaw::blockers($this);
     }
 
     public function isAwaitingResponse(): bool

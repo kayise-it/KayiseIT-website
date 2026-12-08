@@ -3,6 +3,8 @@
     $employee = $contract->employee;
     $glossary = \App\Support\ContractGlossary::fromHtml($html ?? '');
     $salary = (float) $contract->monthly_salary;
+    $pay = \App\Support\LabourLaw::statutoryBreakdown($salary > 0 ? $salary : null);
+    $perProgram = ($contract->pay_basis ?? 'monthly') === 'per_program';
     $particulars = [
         'Position' => $contract->job_title_name,
         'Form of contract' => $contract->typeLabel(),
@@ -12,8 +14,18 @@
         'Place of work' => $contract->work_location ?: 'The Company\'s offices in '.($company['city'] ?? ''),
         'Ordinary hours' => $contract->work_hours ?: null,
         'Reports to' => $contract->reports_to ?: 'the CEO',
-        'Gross monthly salary' => $salary > 0 ? 'R'.number_format($salary, 2) : null,
+        $perProgram ? 'Gross program fee' : 'Gross monthly salary' => $pay ? \App\Support\LabourLaw::rand($pay['gross']) : null,
+        'PAYE to SARS' => $pay ? \App\Support\LabourLaw::rand($pay['paye']) : null,
+        'UIF deducted' => $pay ? \App\Support\LabourLaw::rand($pay['uif_employee']) : null,
+        'Net pay' => $pay ? \App\Support\LabourLaw::rand($pay['net']) : null,
+        'UIF paid by the Company' => $pay ? \App\Support\LabourLaw::rand($pay['uif_employer']) : null,
+        'Skills development levy' => $pay ? \App\Support\LabourLaw::rand($pay['sdl']) : null,
     ];
+    $payNote = $pay
+        ? ($perProgram
+            ? 'PAYE and UIF are deducted each time a program fee is paid. The Company\'s UIF and the skills development levy are not deducted from the fee.'
+            : 'PAYE and UIF are deducted each month. The Company\'s UIF and the skills development levy are not deducted from the salary.')
+        : null;
 @endphp
 
 <section class="cover">
@@ -51,6 +63,9 @@
         @endforeach
     </table>
 
+    @if($payNote)
+        <p class="cover-note">{{ $payNote }}</p>
+    @endif
     <p class="cover-note">This document, including the glossary and the schedules that follow, is the contract of employment between the parties.</p>
 
     @if($showRecord ?? false)

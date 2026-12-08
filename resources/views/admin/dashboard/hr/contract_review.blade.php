@@ -65,7 +65,7 @@
         @if($open)
             <section class="bg-white rounded-lg shadow p-5">
                 <h2 class="text-lg font-semibold text-slate-900">Accept the contract</h2>
-                <p class="text-sm text-slate-600 mt-1">Sign with your finger, then type your full name. On a computer, scan the code and sign on your phone — the drawing shows here as you go. We store the drawing with the date, time and your IP address.</p>
+                <p class="text-sm text-slate-600 mt-1">Sign with your finger. Your name is taken from your staff record. On a computer, scan the code or send the link — the drawing shows here as you go. We store the drawing with the date, time and your IP address.</p>
                 <form method="POST" action="{{ $acceptUrl }}" class="mt-4 space-y-4">
                     @csrf
                     <div id="kit-sign" data-mode="review"
@@ -85,7 +85,14 @@
 
                         <div id="sign-remote" hidden class="space-y-3">
                             <div class="flex flex-col sm:flex-row gap-4 items-start">
-                                <div id="sign-qr" class="bg-white p-2 border border-slate-200 rounded-md"></div>
+                                <div class="space-y-2">
+                                    <div id="sign-qr" class="bg-white p-2 border border-slate-200 rounded-md"></div>
+                                    <div id="sign-link-row" hidden class="space-y-1">
+                                        <label for="sign-link" class="text-xs text-slate-500">Send this if the phone is not on this Wi-Fi</label>
+                                        <input id="sign-link" readonly class="block w-full rounded-md border border-slate-300 px-2 py-1 text-xs">
+                                        <button type="button" id="sign-copy" class="text-sm text-[#183ea4] underline">Copy link</button>
+                                    </div>
+                                </div>
                                 <div class="space-y-2 flex-1 w-full">
                                     <canvas id="sign-preview" class="bg-white border border-slate-200 rounded-md" style="aspect-ratio: 3 / 2; width: 100%; height: auto;"></canvas>
                                     <img id="sign-preview-img" alt="Signature preview" hidden class="w-full h-auto border border-slate-200 rounded-md bg-white">
@@ -97,9 +104,9 @@
                     </div>
                     <div>
                         <label class="block text-sm font-medium text-slate-700" for="signed_name">Full name</label>
-                        <input id="signed_name" name="signed_name" value="{{ old('signed_name', $contract->employee->full_name) }}" required autocomplete="name"
-                               class="mt-1 block w-full rounded-md border border-slate-300 px-3 py-2 focus:border-blue-700 focus:ring-blue-700">
-                        <p class="mt-1 text-xs text-slate-500">Filled from your staff record. Change it only if the name on the contract is wrong.</p>
+                        <input id="signed_name" name="signed_name" value="{{ $contract->employee->full_name }}" required readonly
+                               class="mt-1 block w-full rounded-md border border-slate-300 bg-slate-50 px-3 py-2 text-slate-700">
+                        <p class="mt-1 text-xs text-slate-500">Taken from your staff record. This is the name on the contract.</p>
                         @error('signed_name')<p class="mt-1 text-sm text-red-600">{{ $message }}</p>@enderror
                     </div>
                     @if($needsId)

@@ -104,7 +104,7 @@ class ContactController extends Controller
             'message' => $storedMessage,
         ]);
 
-        Mail::to(config('company.email'))->send(new ContactFormMail([
+        Mail::to('info@kayiseit.com')->send(new ContactFormMail([
             'name' => $validatedData['name'],
             'email' => $validatedData['email'],
             'subject' => $validatedData['subject'],
