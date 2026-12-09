@@ -216,6 +216,7 @@
                                 @else
                                     <span class="px-2 inline-flex text-xs leading-5 font-semibold rounded-full bg-amber-100 text-amber-800">Unclaimed</span>
                                     <button type="button" class="copy-claim-link ml-2 text-sm text-kb-100 underline" data-claim-url="{{ route('dashboard.staff.claim-link', $employee->id) }}">Copy link</button>
+                                    <button type="button" class="email-claim-link ml-2 text-sm text-kb-100 underline" data-claim-email-url="{{ route('dashboard.staff.claim-email', $employee->id) }}">Email link</button>
                                 @endif
                             </td>
                             <td class="whitespace-nowrap text-right text-sm font-medium">
@@ -238,8 +239,8 @@
                     <label class="inline-flex items-center gap-2 text-sm text-gray-700">
                         <span>Send to</span>
                         <select id="staffBulkDelivery" class="rounded-md border-gray-300 text-sm focus:border-kb-100 focus:ring-kb-100">
-                            <option value="work">Work email</option>
-                            <option value="personal">Personal email</option>
+                            <option value="personal" selected>Personal email</option>
+                            <option value="work">Kayise IT email</option>
                         </select>
                     </label>
                     <button type="button" data-staff-bulk="activate" class="staff-bulk-action inline-flex items-center px-4 py-2 border border-transparent text-sm font-medium rounded-md text-white bg-kb-100 hover:bg-kb-200 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-kb-100 disabled:opacity-50 disabled:cursor-not-allowed" disabled>
@@ -547,7 +548,7 @@
             }
 
             const confirms = {
-                activate: 'Send account activation emails to ' + checked.length + ' staff member(s)?',
+                activate: 'Send the activation link to both email addresses for ' + checked.length + ' staff member(s)?',
                 reset: 'Send password reset emails to ' + checked.length + ' staff member(s)?',
                 delete: 'Delete ' + checked.length + ' staff member(s)? This cannot be undone.'
             };
@@ -575,7 +576,7 @@
                 const deliveryInput = document.createElement('input');
                 deliveryInput.type = 'hidden';
                 deliveryInput.name = 'delivery';
-                deliveryInput.value = document.getElementById('staffBulkDelivery')?.value || 'work';
+                deliveryInput.value = document.getElementById('staffBulkDelivery')?.value || 'personal';
                 form.appendChild(deliveryInput);
             }
 
@@ -645,6 +646,37 @@
                         window.prompt('Copy this link', data.url);
                     })
                     .catch(() => alert('Could not copy the claim link.'));
+                });
+            });
+
+            document.querySelectorAll('.email-claim-link').forEach(btn => {
+                btn.addEventListener('click', function () {
+                    const label = btn.textContent;
+                    btn.disabled = true;
+                    fetch(btn.getAttribute('data-claim-email-url'), {
+                        method: 'POST',
+                        headers: {
+                            'X-CSRF-TOKEN': organogramCsrf,
+                            'Accept': 'application/json',
+                            'X-Requested-With': 'XMLHttpRequest'
+                        }
+                    })
+                    .then(response => response.json().then(data => ({ ok: response.ok, data })))
+                    .then(({ ok, data }) => {
+                        if (!ok) {
+                            alert(data.message || 'Could not send the claim email.');
+                            btn.textContent = label;
+                            btn.disabled = false;
+                            return;
+                        }
+                        btn.textContent = 'Sent';
+                        setTimeout(() => { btn.textContent = label; btn.disabled = false; }, 2000);
+                    })
+                    .catch(() => {
+                        alert('Could not send the claim email.');
+                        btn.textContent = label;
+                        btn.disabled = false;
+                    });
                 });
             });
             document.querySelectorAll('.delete-staff-btn').forEach(btn => {

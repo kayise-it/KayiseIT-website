@@ -159,11 +159,11 @@ class StaffInviteController extends Controller
                     'address' => $validatedData['address'],
                     'province' => $validatedData['province'],
                     'ID_number' => $validatedData['ID_number'],
+                    'date_of_birth' => Employee::birthDateFromId($validatedData['ID_number'])?->toDateString() ?? $validatedData['date_of_birth'],
                     'profile_picture' => $profilePicturePath,
                     'id_verifi_doc' => $validatedData['id_verifi_doc'] ?? false,
                     'proof_address_verifi_doc' => $validatedData['proof_address_verifi_doc'] ?? false,
                     'bank_confi_verifi' => $validatedData['bank_confi_verifi'] ?? false,
-                    'date_of_birth' => $validatedData['date_of_birth'],
                 ]);
                 $employee->markAccountClaimed();
 

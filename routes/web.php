@@ -421,6 +421,7 @@ Route::group(['middleware' => ['auth']], function () {
     Route::POST('/dashboard/staff/{id}/activation', [AdminController::class, 'send_employee_activation'])->name('dashboard.staff.activation');
     Route::POST('/dashboard/staff/{id}/approve', [AdminController::class, 'approve_employee'])->name('dashboard.staff.approve');
     Route::POST('/dashboard/staff/{id}/claim-link', [StaffAccountClaimController::class, 'link'])->name('dashboard.staff.claim-link');
+    Route::POST('/dashboard/staff/{id}/claim-email', [StaffAccountClaimController::class, 'email'])->name('dashboard.staff.claim-email');
     Route::POST('/dashboard/staff/{employeeId}/contracts', [EmployeeContractController::class, 'store'])->name('dashboard.staff.contracts.store');
     Route::POST('/dashboard/staff/{employeeId}/leave', [EmployeeLeaveController::class, 'store'])->name('dashboard.staff.leave.store');
 

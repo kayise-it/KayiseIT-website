@@ -127,3 +127,4 @@
         </form>
     </div>
 </div>
+@include('admin.dashboard.staff._id_dob_script')

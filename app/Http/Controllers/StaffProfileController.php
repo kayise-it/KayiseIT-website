@@ -57,9 +57,18 @@ class StaffProfileController extends Controller
             'personal_email' => 'nullable|email|max:255',
             'address' => 'required|string|max:255',
             'province' => 'required|string|max:255',
-            'ID_number' => 'required|string|max:13',
+            'ID_number' => ['required', 'digits:13', Rule::unique('employees', 'ID_number')->ignore($employee->id)],
+            'date_of_birth' => 'nullable|date',
             'profile_picture' => 'nullable|image|mimes:jpeg,jpg,png,gif,webp|max:10240',
         ]);
+
+        $dob = Employee::birthDateFromId($validated['ID_number']);
+        if (! $dob) {
+            throw ValidationException::withMessages([
+                'ID_number' => 'The first 6 digits must be a real date of birth (year, month, then day).',
+            ]);
+        }
+        $validated['date_of_birth'] = $dob->toDateString();
 
         if ($request->file('profile_picture')) {
             $file = $request->file('profile_picture');
@@ -234,6 +243,6 @@ class StaffProfileController extends Controller
     {
         $tab = (string) $request->query('tab', 'profile');
 
-        return in_array($tab, ['profile', 'contract', 'documents', 'leave'], true) ? $tab : 'profile';
+        return in_array($tab, ['profile', 'job', 'kpi', 'contract', 'documents', 'leave'], true) ? $tab : 'profile';
     }
 }

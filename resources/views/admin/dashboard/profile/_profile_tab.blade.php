@@ -44,8 +44,15 @@
                 </div>
                 <div>
                     <label for="ID_number" class="block text-sm font-medium text-gray-700">ID number *</label>
-                    <input type="text" name="ID_number" id="ID_number" maxlength="13" required value="{{ old('ID_number', $employee->ID_number) }}"
+                    <input type="text" name="ID_number" id="ID_number" maxlength="13" inputmode="numeric" required value="{{ old('ID_number', $employee->ID_number) }}"
                            class="mt-1 block w-full rounded-md border-gray-300 shadow-sm sm:text-sm">
+                </div>
+                <div>
+                    <label for="date_of_birth" class="block text-sm font-medium text-gray-700">Date of birth</label>
+                    <input type="date" name="date_of_birth" id="date_of_birth"
+                           value="{{ old('date_of_birth', $employee->date_of_birth?->format('Y-m-d')) }}"
+                           class="mt-1 block w-full rounded-md border-gray-300 shadow-sm sm:text-sm">
+                    <p id="date_of_birth_readout" class="mt-1 text-xs text-gray-500">The first 6 digits of the ID number fill this date (day/month/year).</p>
                 </div>
                 <div>
                     <label for="province" class="block text-sm font-medium text-gray-700">Province *</label>
@@ -94,3 +101,4 @@
         </div>
     </div>
 </div>
+@include('admin.dashboard.staff._id_dob_script')

@@ -39,7 +39,7 @@ class Kernel extends ConsoleKernel
         $schedule->command('announcements:archive-expired')->daily();
         $schedule->command('contracts:process-deadlines')->everyFifteenMinutes()->withoutOverlapping();
         $schedule->command('contracts:purge-archives')->daily()->withoutOverlapping();
-        $schedule->command('onboarding:remind')->daily()->withoutOverlapping();
+        $schedule->command('documents:remind')->dailyAt('07:30')->withoutOverlapping();
     }
 
     /**

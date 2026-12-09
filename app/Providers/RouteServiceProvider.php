@@ -2,9 +2,11 @@
 
 namespace App\Providers;
 
+use App\Http\Middleware\EnsureMcpHost;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Foundation\Support\Providers\RouteServiceProvider as ServiceProvider;
 use Illuminate\Http\Request;
+use Illuminate\Routing\Middleware\SubstituteBindings;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\Route;
 
@@ -35,6 +37,9 @@ class RouteServiceProvider extends ServiceProvider
 
             Route::middleware('web')
                 ->group(base_path('routes/web.php'));
+
+            Route::middleware(['throttle:mcp', EnsureMcpHost::class, SubstituteBindings::class])
+                ->group(base_path('routes/mcp.php'));
         });
     }
 
@@ -51,6 +56,13 @@ class RouteServiceProvider extends ServiceProvider
 
         RateLimiter::for('api-public', function (Request $request) {
             return Limit::perMinute(60)->by($request->ip());
+        });
+
+        RateLimiter::for('mcp', function (Request $request) {
+            $header = (string) $request->header('Authorization', '');
+            $key = $header !== '' ? hash('sha256', $header) : (string) $request->ip();
+
+            return Limit::perMinute(60)->by('mcp:'.$key);
         });
 
         RateLimiter::for('customer-crm-m2m', function (Request $request) {

@@ -52,6 +52,8 @@
 
         <nav class="mb-6 border-b border-gray-200 flex gap-6 overflow-x-auto" aria-label="Staff sections">
             <a href="{{ $tabLink('details') }}" class="whitespace-nowrap py-3 px-1 border-b-2 text-sm font-medium {{ $tabClass('details') }}">Details</a>
+            <a href="{{ $tabLink('job') }}" class="whitespace-nowrap py-3 px-1 border-b-2 text-sm font-medium {{ $tabClass('job') }}">Job description</a>
+            <a href="{{ $tabLink('kpi') }}" class="whitespace-nowrap py-3 px-1 border-b-2 text-sm font-medium {{ $tabClass('kpi') }}">KPIs</a>
             <a href="{{ $tabLink('documents') }}" class="inline-flex items-center whitespace-nowrap py-3 px-1 border-b-2 text-sm font-medium {{ $tabClass('documents') }}">
                 Documents
                 @if($missingDocuments->isNotEmpty())
@@ -75,7 +77,11 @@
             @endif
         </nav>
 
-        @if($tab === 'contract' && ($canContracts ?? false))
+        @if($tab === 'job')
+            @include('admin.dashboard.role._brief', ['section' => 'job'])
+        @elseif($tab === 'kpi')
+            @include('admin.dashboard.role._brief', ['section' => 'kpi'])
+        @elseif($tab === 'contract' && ($canContracts ?? false))
             @include('admin.dashboard.staff._contract_tab')
         @elseif($tab === 'leave' && ($canLeave ?? false))
             @include('admin.dashboard.staff._leave_tab')
@@ -211,7 +217,7 @@
                                    class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-kb-100 focus:ring-kb-100 sm:text-sm @error('personal_email') border-red-500 @enderror"
                                    value="{{ old('personal_email', $employee->personal_email) }}"
                                    placeholder="name@gmail.com">
-                            <p class="mt-1 text-xs text-gray-500">Optional. Activation can be sent here or to work email.</p>
+                            <p class="mt-1 text-xs text-gray-500">Setup mail goes here until the account is claimed and the required documents are uploaded. After that, mail goes to the Kayise IT address.</p>
                             @error('personal_email')
                                 <p class="mt-1 text-sm text-red-600">{{ $message }}</p>
                             @enderror
@@ -240,7 +246,7 @@
                         <!-- ID Number -->
                         <div>
                             <label for="ID_number" class="block text-sm font-medium text-gray-700">ID Number *</label>
-                            <input type="text" name="ID_number" id="ID_number" maxlength="13" required
+                            <input type="text" name="ID_number" id="ID_number" maxlength="13" inputmode="numeric" required
                                    class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-kb-100 focus:ring-kb-100 sm:text-sm @error('ID_number') border-red-500 @enderror"
                                    value="{{ old('ID_number', $employee->ID_number) }}">
                             @error('ID_number')
@@ -249,7 +255,7 @@
                         </div>
 
                         <!-- Address -->
-                        <div class="md:col-span-2">
+                        <div>
                             <label for="address" class="block text-sm font-medium text-gray-700">Address *</label>
                             <input type="text" name="address" id="address" required
                                    class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-kb-100 focus:ring-kb-100 sm:text-sm @error('address') border-red-500 @enderror"
@@ -265,6 +271,7 @@
                             <input type="date" name="date_of_birth" id="date_of_birth"
                                    class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-kb-100 focus:ring-kb-100 sm:text-sm @error('date_of_birth') border-red-500 @enderror"
                                    value="{{ old('date_of_birth', $employee->date_of_birth ? \Carbon\Carbon::parse($employee->date_of_birth)->format('Y-m-d') : '') }}">
+                            <p id="date_of_birth_readout" class="mt-1 text-xs text-gray-500">The first 6 digits of the ID number fill this date (day/month/year).</p>
                             @error('date_of_birth')
                                 <p class="mt-1 text-sm text-red-600">{{ $message }}</p>
                             @enderror
@@ -284,8 +291,7 @@
 
                 @php
                     $staffUser = $employee->user;
-                    $accountActivated = $staffUser && $staffUser->email_verified_at;
-                    $activationDelivery = old('delivery', \App\Helpers\StaffEmailHelper::preferredChannel($employee));
+                    $accountActivated = $employee->account_claimed && $staffUser && $staffUser->password_set_at;
                 @endphp
                 @if($accountActivated)
                     <div class="mt-6 pt-6 border-t border-gray-200">
@@ -300,20 +306,7 @@
                 <form action="{{ route('dashboard.staff.activation', $employee->id) }}" method="POST" class="mt-6 pt-6 border-t border-gray-200" id="staffActivationForm">
                     @csrf
                     <h3 class="text-sm font-semibold text-gray-900">Send activation email</h3>
-                    <p class="mt-1 text-sm text-gray-600">Sends a set-password link. Prefer Work email — this server delivers to @kayiseit.co.za. External personal addresses are blocked by the host. Login stays the work email.</p>
-                    <div class="mt-4 ki-cluster">
-                        <label class="inline-flex items-center gap-2 text-sm text-gray-800">
-                            <input type="radio" name="delivery" value="work" class="text-kb-100 focus:ring-kb-100" {{ $activationDelivery === 'work' ? 'checked' : '' }}>
-                            Work ({{ $employee->email }})
-                        </label>
-                        <label class="inline-flex items-center gap-2 text-sm text-gray-800 {{ $employee->personal_email ? '' : 'opacity-50' }}">
-                            <input type="radio" name="delivery" value="personal" class="text-kb-100 focus:ring-kb-100" {{ $employee->personal_email ? '' : 'disabled' }} {{ $activationDelivery === 'personal' ? 'checked' : '' }}>
-                            Personal{{ $employee->personal_email ? ' ('.$employee->personal_email.')' : ' (add a personal email first)' }}
-                        </label>
-                    </div>
-                    @error('delivery')
-                        <p class="mt-2 text-sm text-red-600">{{ $message }}</p>
-                    @enderror
+                    <p class="mt-1 text-sm text-gray-600">Sends the same set-password link to {{ $employee->email }}@if($employee->personal_email) and {{ $employee->personal_email }}@endif. After they choose a password they open their profile to fill in their details. Login stays the Kayise IT address.</p>
                     <div class="mt-4">
                         <button type="submit" id="staffActivationSubmit" class="px-4 py-2 border border-transparent rounded-md shadow-sm text-sm font-medium text-white bg-kb-100 hover:bg-kb-200 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-kb-100 disabled:opacity-50">
                             Send activation email
@@ -360,25 +353,6 @@
                 firstNameInput.addEventListener('input', syncWorkEmail);
             }
 
-            const idNumberInput = document.getElementById('ID_number');
-            const dateInput = document.getElementById('date_of_birth');
-
-            // Auto-fill date of birth from ID number
-            if (idNumberInput && dateInput) {
-                idNumberInput.addEventListener('input', function() {
-                    const code = idNumberInput.value;
-
-                    if (code.length === 13) {
-                        const year = '19' + code.substr(0, 2);
-                        const month = code.substr(2, 2);
-                        const day = code.substr(4, 2);
-
-                        // Format the date as 'YYYY-MM-DD' and set it as the value of the date input
-                        dateInput.value = `${year}-${month}-${day}`;
-                    }
-                });
-            }
-
             const activationForm = document.getElementById('staffActivationForm');
             const activationSubmit = document.getElementById('staffActivationSubmit');
             if (activationForm && activationSubmit) {
@@ -389,6 +363,7 @@
             }
         });
     </script>
+    @include('admin.dashboard.staff._id_dob_script')
 @endsection
 
 

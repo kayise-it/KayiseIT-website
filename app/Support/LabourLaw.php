@@ -267,7 +267,7 @@ class LabourLaw
             'Annual leave of at least 21 consecutive days (BCEA section 20), sick leave, family responsibility leave and parental leave as the BCEA sets them.',
             'Notice is four weeks either way. That is longer than BCEA section 37(1) and equal for both parties, as section 37(3) requires.',
             'Deductions only as BCEA section 34 allows, and only up to 25% of net pay in a month.',
-            'Dismissal only for a fair reason and after a fair procedure (LRA and Schedule 8). Probation is not a way around that procedure.',
+            'Dismissal only for a fair reason and after a fair procedure (section 188 of the LRA and the Code of Good Practice: Dismissal, General Notice 3470 of 2025). A small business may use a less formal procedure (item 3 of that Code). The employee must still be heard. Probation is not a way around that procedure.',
             'No unfair discrimination (Employment Equity Act section 6). A difference in this contract has to follow the role, the hours or the contract type.',
         ];
     }

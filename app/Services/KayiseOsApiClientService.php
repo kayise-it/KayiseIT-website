@@ -68,7 +68,11 @@ class KayiseOsApiClientService
         $suffix = $label ? Str::slug($label) : now()->format('Ymd-His');
         $name = self::TOKEN_PREFIX.':'.$suffix;
 
-        return $user->createToken($name);
+        return $user->createToken($name, config('mcp.read_abilities', [
+            'catalog:read',
+            'staff:read',
+            'crm:read',
+        ]));
     }
 
     public function revokeToken(int $tokenId): bool

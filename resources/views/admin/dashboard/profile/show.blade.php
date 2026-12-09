@@ -16,7 +16,7 @@
         <div class="ki-toolbar-start">
             <div>
                 <h1 class="text-2xl font-bold text-gray-900 m-0">My profile</h1>
-                <p class="mt-2 text-sm text-gray-600 m-0">Your details, contract, documents, and leave.</p>
+                <p class="mt-2 text-sm text-gray-600 m-0">Your details, job description, KPIs, contract, documents, and leave.</p>
             </div>
         </div>
     </div>
@@ -33,6 +33,8 @@
 
     <nav class="border-b border-gray-200 flex gap-6 overflow-x-auto" aria-label="My profile sections">
         <a href="{{ $tabLink('profile') }}" class="whitespace-nowrap py-3 px-1 border-b-2 text-sm font-medium {{ $tabClass('profile') }}">Profile</a>
+        <a href="{{ $tabLink('job') }}" class="whitespace-nowrap py-3 px-1 border-b-2 text-sm font-medium {{ $tabClass('job') }}">Job description</a>
+        <a href="{{ $tabLink('kpi') }}" class="whitespace-nowrap py-3 px-1 border-b-2 text-sm font-medium {{ $tabClass('kpi') }}">KPIs</a>
         <a href="{{ $tabLink('contract') }}" class="whitespace-nowrap py-3 px-1 border-b-2 text-sm font-medium {{ $tabClass('contract') }}">Contract</a>
         <a href="{{ $tabLink('documents') }}" class="whitespace-nowrap py-3 px-1 border-b-2 text-sm font-medium {{ $tabClass('documents') }}">Documents</a>
         <a href="{{ $tabLink('leave') }}" class="whitespace-nowrap py-3 px-1 border-b-2 text-sm font-medium {{ $tabClass('leave') }}">
@@ -41,7 +43,11 @@
     </nav>
 
     <div class="mt-6">
-        @if($tab === 'contract')
+        @if($tab === 'job')
+            @include('admin.dashboard.role._brief', ['section' => 'job'])
+        @elseif($tab === 'kpi')
+            @include('admin.dashboard.role._brief', ['section' => 'kpi'])
+        @elseif($tab === 'contract')
             @include('admin.dashboard.profile._contract_tab')
         @elseif($tab === 'documents')
             @include('admin.dashboard.profile._documents_tab')

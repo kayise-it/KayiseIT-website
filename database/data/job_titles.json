@@ -64,5 +64,29 @@
     "slug": "operations-manager",
     "permission_groups": ["leadership", "programme_officer"],
     "is_active": true
+  },
+  {
+    "name": "Office Administrator",
+    "slug": "office-administrator",
+    "permission_groups": ["programme_officer"],
+    "is_active": true
+  },
+  {
+    "name": "Facilitator",
+    "slug": "facilitator",
+    "permission_groups": ["programme_officer"],
+    "is_active": true
+  },
+  {
+    "name": "Researcher",
+    "slug": "researcher",
+    "permission_groups": ["programme_officer"],
+    "is_active": true
+  },
+  {
+    "name": "Software Developer",
+    "slug": "software-developer",
+    "permission_groups": ["programme_officer"],
+    "is_active": true
   }
 ]

@@ -540,7 +540,11 @@ IMAP_USERNAME="${MAIL_USERNAME}"</pre>
                                 Machine user <code class="text-xs bg-gray-100 px-1 py-0.5 rounded">{{ $osMachineUser->email }}</code>
                                 issues Sanctum bearer tokens for KAYISE OS →
                                 <code class="text-xs bg-gray-100 px-1 py-0.5 rounded">https://www.kayiseit.com/api/v1</code>.
-                                Paste the token into OS Settings → Sanctum bearer token. You only see the full secret once.
+                                Paste the token into OS Settings → Sanctum bearer token. Agents call
+                                <code class="text-xs bg-gray-100 px-1 py-0.5 rounded">{{ url('/mcp') }}</code>
+                                with the same token. On your machine the same route is
+                                <code class="text-xs bg-gray-100 px-1 py-0.5 rounded">http://127.0.0.1:&lt;port&gt;/mcp</code>
+                                and that copy needs its own token. You only see the full secret once.
                             </p>
 
                             @if(session('os_api_token_plain'))

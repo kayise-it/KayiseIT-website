@@ -2,12 +2,15 @@
 
 namespace App\Http\Controllers\Auth;
 
+use App\Helpers\StaffEmailHelper;
 use App\Http\Controllers\Controller;
+use App\Mail\StaffClaimMail;
 use App\Models\Employee;
 use App\Services\StaffAccountProvisioner;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Mail;
 use Illuminate\Validation\Rules\Password;
 
 class StaffAccountClaimController extends Controller
@@ -26,6 +29,28 @@ class StaffAccountClaimController extends Controller
 
         return response()->json([
             'url' => route('staff.account-claim', ['token' => $token]),
+        ]);
+    }
+
+    public function email(Request $request, int $id)
+    {
+        abort_unless($request->user()?->isDashboardAdmin(), 403);
+
+        $employee = Employee::query()->findOrFail($id);
+
+        try {
+            $token = $employee->issueClaimToken();
+            $url = route('staff.account-claim', ['token' => $token]);
+            $to = StaffEmailHelper::mailbox($employee);
+            Mail::mailer(StaffEmailHelper::outboundMailer())
+                ->to($to)
+                ->send(new StaffClaimMail($employee, $url, $to));
+        } catch (\Throwable $e) {
+            return response()->json(['message' => $e->getMessage()], 422);
+        }
+
+        return response()->json([
+            'message' => 'Claim email sent to '.$to.'.',
         ]);
     }
 

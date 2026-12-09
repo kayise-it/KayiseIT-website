@@ -74,13 +74,41 @@ class StaffEmailHelper
         return $email;
     }
 
+    /**
+     * Setup is unfinished until the account is claimed and every required document is on file.
+     */
+    public static function inSetup(Employee $employee): bool
+    {
+        if (! $employee->account_claimed) {
+            return true;
+        }
+
+        foreach (StaffFolderHelper::DOCUMENT_TYPES as $meta) {
+            if (blank($employee->{$meta['column']})) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
     public static function preferredChannel(Employee $employee): string
     {
-        // Prefer work: this host can deliver locally to @kayiseit.co.za.
-        // External SMTP is blocked, so personal Gmail often never arrives.
-        unset($employee);
+        $personal = strtolower(trim((string) $employee->personal_email));
+        if (self::inSetup($employee) && filter_var($personal, FILTER_VALIDATE_EMAIL)) {
+            return 'personal';
+        }
 
         return 'work';
+    }
+
+    /**
+     * Private email while the person is still being set up. Kayise IT address after that.
+     * Falls back to the work address when no private email is on file.
+     */
+    public static function mailbox(Employee $employee): string
+    {
+        return self::deliveryAddress($employee, self::preferredChannel($employee));
     }
 
     public static function isLocalDeliverable(string $email): bool
@@ -113,13 +141,6 @@ class StaffEmailHelper
         if ($channel === 'personal') {
             if (! filter_var($personal, FILTER_VALIDATE_EMAIL)) {
                 throw new \RuntimeException('No personal email on file for '.$employee->full_name.'.');
-            }
-
-            if (! self::isLocalDeliverable($personal)) {
-                throw new \RuntimeException(
-                    'This server cannot send activation mail to external addresses ('.$personal.'). '
-                    .'Choose Work email instead ('.$work.').'
-                );
             }
 
             return $personal;

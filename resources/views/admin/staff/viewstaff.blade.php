@@ -37,25 +37,4 @@
 
 </x-app-layout>
 
-<script>
-    document.addEventListener('DOMContentLoaded', function() {
-        const idNumberInput = document.getElementById('ID_number');
-        const dateInput = document.getElementById('date_of_birth');
-
-        // Event listener to detect changes in the ID number input field
-        idNumberInput.addEventListener('input', function() {
-            const code = idNumberInput.value;
-
-            if (code.length === 13) {
-                const year = '19' + code.substr(0, 2);
-                const month = code.substr(2, 2);
-                const day = code.substr(4, 2);
-
-                // Format the date as 'YYYY-MM-DD' and set it as the value of the date input
-                dateInput.value = `${year}-${month}-${day}`;
-            } else {
-                dateInput.value = ''; // Clear the date input if the ID number is not complete
-            }
-        });
-    });
-</script>
+@include('admin.dashboard.staff._id_dob_script')

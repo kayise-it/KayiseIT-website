@@ -26,7 +26,11 @@
             @endif
         </div>
     @elseif($myDraft)
-        <p class="mt-2 text-sm text-gray-600">Your contract is being prepared. You'll get an email when it's ready to sign.</p>
+        <p class="mt-2 text-sm text-gray-700">{{ $myDraft->reference }} · {{ $myDraft->job_title_name }}</p>
+        <p class="mt-2 text-sm text-gray-600">Your contract is ready to download. You can sign it online once it has been issued.</p>
+        <div class="mt-3 flex flex-wrap gap-2">
+            <a href="{{ route('dashboard.contracts.pdf', $myDraft) }}" class="px-3 py-2 rounded-md text-sm font-medium text-white bg-kb-100 hover:bg-kb-200">Download contract</a>
+        </div>
     @else
         <p class="mt-2 text-sm text-gray-500">No contract yet.</p>
     @endif

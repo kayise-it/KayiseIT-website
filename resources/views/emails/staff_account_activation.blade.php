@@ -26,7 +26,7 @@
                                 Hello {{ $employee->first_name }},
                             </p>
                             <p style="margin:0 0 24px 0;color:#4a5568;font-size:15px;line-height:1.7;">
-                                A staff account has been created for you at KAYISE IT. Use the button below to choose your password and activate your login.
+                                A staff account has been created for you at KAYISE IT. Choose your password, then complete your profile: ID number, date of birth, phone, and address.
                             </p>
 
                             <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background-color:#f0f4ff;border-radius:8px;margin-bottom:28px;overflow:hidden;">

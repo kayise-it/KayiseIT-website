@@ -1,0 +1,156 @@
+{
+  "schema_version": "1.1.0",
+  "last_updated": "2026-12-08",
+  "description": "KAYISE IT 2027 company and role KPI scorecard. Targets are starting targets and must be confirmed against the approved budget and current baseline.",
+  "job_description_addendum": {
+    "why_kpis_exist": "KPIs explain what success looks like in this role. They are used to set priorities, identify training needs, recognise good work and hold everyone accountable for results. KPIs are not intended to punish employees or measure busyness.",
+    "how_to_read_your_kpis": "Each KPI has an owner, a measure, a target and a review frequency. Employees must keep reasonable evidence of their results and discuss obstacles early with their manager. A missed target should first lead to diagnosis, coaching and an agreed improvement action.",
+    "growth_and_flexibility_clause": "KAYISE IT is a growing business. From time to time, an employee may be asked to assist with a reasonable task outside the normal list of duties where it supports a client, a project, a training programme, business continuity or the employee's development. Employees are expected to approach these requests as opportunities to learn, contribute and grow, and to raise concerns respectfully if they lack the skills, time, authority or resources to complete the task safely and properly.",
+    "scope_boundary": "Additional duties must be reasonably connected to the employee's capability, development or the operational needs of KAYISE IT. They must not create unsafe work, unlawful conduct, a conflict of interest, or an indefinite replacement for a materially different role without a proper discussion about priorities, support, workload and the job description.",
+    "review_commitment": "The manager and employee will review priorities when additional duties materially affect the employee's workload or agreed KPIs. The manager will clarify the expected result, deadline, available support and how the work will be recognised in the monthly review.",
+    "plain_language_message_to_employees": "Your job description gives you your main responsibilities, not a limit on your growth. You may sometimes be asked to help with work outside your usual tasks. This is part of working in a growing company and can help you build new skills. Ask questions, request support when needed and communicate early if priorities conflict."
+  },
+  "target_assumptions": {
+    "revenue_ambition": "R30m-R40m in 2027",
+    "net_profit_target": "R4m after tax",
+    "net_profit_floor": "R2m after tax",
+    "stretch_net_profit_target": "R6m after tax",
+    "gross_margin_target": "At least 40%",
+    "cash_collection_target": "At least 95%",
+    "note": "If the R50m ambition means annual revenue, these profit targets are appropriate starting targets. If it means profit, the revenue plan must be materially larger."
+  },
+  "measurement_rules": {
+    "review_frequency": "monthly",
+    "maximum_main_kpis_per_role": 5,
+    "score_weights": {
+      "business_results": 50,
+      "quality_and_compliance": 25,
+      "customer_or_learner_experience": 15,
+      "learning_and_teamwork": 10
+    },
+    "rating_scale": {
+      "90-100": "Excellent",
+      "75-89": "Good and on track",
+      "60-74": "Needs support",
+      "below_60": "Formal improvement plan required"
+    },
+    "evidence_required": true
+  },
+  "company_kpis": [
+    {"id": "company_revenue", "name": "Revenue", "measure": "Collected and invoiced revenue", "frequency": "monthly", "target": "R30m-R40m annual revenue"},
+    {"id": "company_net_profit", "name": "Net profit after tax", "measure": "Profit after all operating costs, CEO salary and tax", "frequency": "monthly", "target": "R4m annual target; R2m floor"},
+    {"id": "company_gross_margin", "name": "Gross profit margin", "measure": "Gross profit divided by revenue", "frequency": "monthly", "target": "At least 40%"},
+    {"id": "company_cash_collection", "name": "Cash collected on time", "measure": "Cash received divided by invoices due", "frequency": "monthly", "target": "At least 95%"},
+    {"id": "company_delivery", "name": "On-time delivery", "measure": "Projects and training delivered on agreed date", "frequency": "monthly", "target": "At least 90%"}
+  ],
+  "roles": [
+    {
+      "id": "ceo",
+      "title": "CEO",
+      "employee_explanation": "You are accountable for the health and direction of KAYISE IT. Your main job is to create a profitable company with clear priorities, capable people, reliable cash flow and strong delivery.",
+      "kpis": [
+        {"id": "ceo_revenue", "name": "Revenue achieved", "measure": "Actual revenue against approved monthly target", "frequency": "monthly", "target": "100% of target"},
+        {"id": "ceo_profit", "name": "Profit protected", "measure": "Net profit against budget", "frequency": "monthly", "target": "R4m annual target"},
+        {"id": "ceo_cash", "name": "Cash collected", "measure": "Receipts against invoices due", "frequency": "monthly", "target": "At least 95%"},
+        {"id": "ceo_pipeline", "name": "Future sales pipeline", "measure": "Qualified pipeline for next 90 days", "frequency": "monthly", "target": "At least 3x next 90-day sales target"},
+        {"id": "ceo_people", "name": "Management discipline", "measure": "Employees with current scorecards and monthly reviews", "frequency": "monthly", "target": "100%"}
+      ]
+    },
+    {
+      "id": "business_developer",
+      "title": "Business developer",
+      "employee_explanation": "You are responsible for creating and winning valuable opportunities. Your work is successful when qualified prospects become profitable, paid contracts and lasting client relationships.",
+      "kpis": [
+        {"id": "bd_new_business_value", "name": "New business signed", "measure": "Rand value of signed contracts", "frequency": "monthly", "target": "Assigned share of new-business budget"},
+        {"id": "bd_qualified_opportunities", "name": "Qualified opportunities", "measure": "Prospects with a real need, budget and decision-maker", "frequency": "monthly", "target": "8-12"},
+        {"id": "bd_proposals", "name": "Proposals submitted on time", "measure": "Complete proposals and tenders submitted before deadline", "frequency": "monthly", "target": "4-6; 100% before deadline"},
+        {"id": "bd_pipeline", "name": "Pipeline coverage", "measure": "Qualified pipeline divided by target", "frequency": "monthly", "target": "At least 3x target"},
+        {"id": "bd_win_rate", "name": "Proposal win rate", "measure": "Won proposals divided by submitted proposals", "frequency": "quarterly", "target": "At least 25%"}
+      ]
+    },
+    {
+      "id": "sales_representative",
+      "title": "Sales representative",
+      "employee_explanation": "You are responsible for turning enquiries into paid learners, workshops and product sales. Good activity matters, but the final result is accurate follow-up, paid sales and satisfied customers.",
+      "kpis": [
+        {"id": "sr_sales_value", "name": "Paid sales", "measure": "Cash-backed sales and enrolments", "frequency": "monthly", "target": "Assigned monthly sales target"},
+        {"id": "sr_leads", "name": "Qualified leads", "measure": "Leads with a relevant need and contact details", "frequency": "monthly", "target": "40-50"},
+        {"id": "sr_follow_up", "name": "Fast follow-up", "measure": "New enquiries contacted within 24 hours", "frequency": "monthly", "target": "At least 95%"},
+        {"id": "sr_conversion", "name": "Lead-to-sale conversion", "measure": "Paid sales divided by qualified leads", "frequency": "monthly", "target": "At least 20%"},
+        {"id": "sr_crm_accuracy", "name": "CRM accuracy", "measure": "Complete and current lead records", "frequency": "monthly", "target": "At least 95%"}
+      ]
+    },
+    {
+      "id": "office_administrator",
+      "title": "Office administrator",
+      "employee_explanation": "You create the reliable records and organised systems that allow the rest of the company to sell, deliver training, get paid and remain compliant.",
+      "kpis": [
+        {"id": "oa_learner_files", "name": "Audit-ready learner files", "measure": "Complete files divided by files checked", "frequency": "monthly", "target": "At least 95%"},
+        {"id": "oa_response", "name": "Enquiry response time", "measure": "Enquiries answered within one working day", "frequency": "monthly", "target": "At least 95%"},
+        {"id": "oa_finance_documents", "name": "Finance documents on time", "measure": "Invoices and supporting documents sent by deadline", "frequency": "monthly", "target": "100%"},
+        {"id": "oa_compliance", "name": "Compliance document control", "measure": "Required certificates and registrations current", "frequency": "monthly", "target": "0 expired documents"},
+        {"id": "oa_assets", "name": "Asset register accuracy", "measure": "Assets checked and reconciled", "frequency": "quarterly", "target": "100%"}
+      ]
+    },
+    {
+      "id": "facilitator",
+      "title": "Facilitator",
+      "employee_explanation": "You are responsible for helping learners attend, learn, demonstrate competence and complete the required evidence. A successful class is measured by learner outcomes, not only by delivering lessons.",
+      "kpis": [
+        {"id": "fa_attendance", "name": "Learner attendance", "measure": "Attendance sessions divided by planned sessions", "frequency": "monthly", "target": "At least 85%"},
+        {"id": "fa_completion", "name": "Learner completion", "measure": "Learners completing the programme divided by cohort", "frequency": "per_cohort", "target": "At least 80%"},
+        {"id": "fa_competence", "name": "Learner competence", "measure": "Learners meeting assessment standard", "frequency": "per_cohort", "target": "At least 75%"},
+        {"id": "fa_poe", "name": "Portfolio completion", "measure": "Portfolios complete and submitted on time", "frequency": "per_cohort", "target": "At least 95%"},
+        {"id": "fa_quality", "name": "Learner experience and audit quality", "measure": "Survey score and major findings", "frequency": "per_course", "target": "At least 4/5; 0 major findings"}
+      ]
+    },
+    {
+      "id": "content_creator_marketing_officer",
+      "title": "Content creator and marketing officer",
+      "employee_explanation": "You are responsible for making KAYISE IT visible, trusted and commercially relevant. Your work must contribute to qualified enquiries, course enrolments, partnerships or sales opportunities.",
+      "kpis": [
+        {"id": "cm_leads", "name": "Qualified marketing leads", "measure": "Leads attributable to digital campaigns", "frequency": "monthly", "target": "30-50"},
+        {"id": "cm_calendar", "name": "Content delivered", "measure": "Planned content published on schedule", "frequency": "monthly", "target": "At least 90%"},
+        {"id": "cm_enquiries", "name": "Website and campaign enquiries", "measure": "Trackable enquiries from website and campaigns", "frequency": "monthly", "target": "Monthly growth target approved in plan"},
+        {"id": "cm_cost_per_lead", "name": "Cost per qualified lead", "measure": "Campaign spend divided by qualified leads", "frequency": "per_campaign", "target": "Within approved campaign budget"},
+        {"id": "cm_sales_handoff", "name": "Lead handover quality", "measure": "Leads passed to sales with source and consent", "frequency": "monthly", "target": "100% within one working day"}
+      ]
+    },
+    {
+      "id": "researcher",
+      "title": "Researcher",
+      "employee_explanation": "You turn reliable information into better funding applications, proposals, programmes and business decisions. Research must be accurate, useful and delivered before it is needed.",
+      "kpis": [
+        {"id": "re_opportunities", "name": "Funding and tender opportunities", "measure": "Relevant opportunities briefed to management", "frequency": "monthly", "target": "8-10"},
+        {"id": "re_deadlines", "name": "Research inputs on time", "measure": "Inputs delivered before proposal or funding deadline", "frequency": "monthly", "target": "At least 95%"},
+        {"id": "re_outcome_data", "name": "Learner outcome data current", "measure": "Outcome records updated and quality checked", "frequency": "monthly", "target": "100% of required records"},
+        {"id": "re_quality", "name": "Research usefulness and accuracy", "measure": "CEO quality rating", "frequency": "quarterly", "target": "At least 4/5"},
+        {"id": "re_funding_contribution", "name": "Funding value supported", "measure": "Funding or tender value where research was used", "frequency": "annually", "target": "Target set in annual funding plan"}
+      ]
+    },
+    {
+      "id": "software_developer",
+      "title": "Software developer",
+      "employee_explanation": "You build and maintain technology that works for learners, clients and the business. Success means reliable, secure, documented products delivered at a sustainable pace.",
+      "kpis": [
+        {"id": "sd_delivery", "name": "Planned work delivered", "measure": "Accepted features and fixes delivered against plan", "frequency": "monthly", "target": "At least 85%"},
+        {"id": "sd_uptime", "name": "System uptime", "measure": "Availability of critical production systems", "frequency": "monthly", "target": "At least 99%"},
+        {"id": "sd_quality", "name": "Post-release defects", "measure": "Critical bugs found after release", "frequency": "per_release", "target": "0 critical; maximum 2 total"},
+        {"id": "sd_incidents", "name": "Incident resolution", "measure": "Issues resolved within agreed service time", "frequency": "monthly", "target": "At least 90%"},
+        {"id": "sd_documentation", "name": "Technical documentation", "measure": "Systems with current documentation", "frequency": "quarterly", "target": "At least 95%"}
+      ]
+    },
+    {
+      "id": "iot_technician",
+      "title": "IoT technician",
+      "employee_explanation": "You make devices, installations and lab equipment work safely and reliably. Success means practical technology that is delivered on time, documented and available when learners or clients need it.",
+      "kpis": [
+        {"id": "iot_delivery", "name": "Installations on time", "measure": "Installations completed to specification by deadline", "frequency": "monthly", "target": "At least 90%"},
+        {"id": "iot_uptime", "name": "Device uptime", "measure": "Working deployed devices divided by deployed devices", "frequency": "monthly", "target": "At least 95%"},
+        {"id": "iot_faults", "name": "Fault response and resolution", "measure": "Critical faults responded to and resolved within SLA", "frequency": "monthly", "target": "Response within 4 hours; resolution within 24 hours"},
+        {"id": "iot_lab", "name": "Lab equipment availability", "measure": "Training hours with required equipment available", "frequency": "monthly", "target": "At least 98%"},
+        {"id": "iot_documentation", "name": "Installation documentation", "measure": "Installations with complete handover records", "frequency": "monthly", "target": "100%"}
+      ]
+    }
+  ]
+}

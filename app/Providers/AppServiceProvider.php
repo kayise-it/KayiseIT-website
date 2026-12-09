@@ -2,6 +2,7 @@
 
 namespace App\Providers;
 
+use App\Mail\Transport\MultipartGraphTransport;
 use App\Models\SiteSetting;
 use App\Support\CompanyProfile;
 use Illuminate\Support\Facades\Schema;
@@ -78,6 +79,10 @@ class AppServiceProvider extends ServiceProvider
                 'showChatbotFloating' => $showChatbotFloating,
                 'whatsappDisplay' => $whatsappDisplay,
             ]);
+        });
+
+        $this->app->booted(function () {
+            MultipartGraphTransport::register();
         });
     }
 

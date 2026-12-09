@@ -4,7 +4,7 @@
     "src": "public/images/bg_dark.jpg"
   },
   "resources/css/app.css": {
-    "file": "assets/app-0b9c8b92.css",
+    "file": "assets/app-1abdacdc.css",
     "isEntry": true,
     "src": "resources/css/app.css"
   },
@@ -21,7 +21,7 @@
     "css": [
       "assets/app-73168167.css"
     ],
-    "file": "assets/app-bb49a78a.js",
+    "file": "assets/app-874c1ea5.js",
     "isEntry": true,
     "src": "resources/js/app.js"
   },

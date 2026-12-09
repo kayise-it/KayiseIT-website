@@ -88,6 +88,9 @@ class HrContractsTest extends TestCase
 
         $this->actingAs($admin)->get(route('dashboard.contracts.preview', $contract))
             ->assertOk()->assertSee('CELLPHONE ALLOWANCE')->assertSee('SCHEDULE 1', false)
+            ->assertSee('CHECKING YOUR OWN WORK', false)
+            ->assertSee('checks that work three times', false)
+            ->assertSee('the Company may dismiss', false)
             ->assertSee('Glossary')->assertSee('Contract of employment')->assertSee('BCEA');
         $draftPdf = $this->actingAs($admin)->get(route('dashboard.contracts.pdf', $contract));
         $draftPdf->assertOk();

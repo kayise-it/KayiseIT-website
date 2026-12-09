@@ -75,6 +75,8 @@ class BrandKitTest extends TestCase
         $this->assertStringContainsString($first, Letterhead::fontFaceCss(true));
         $this->assertStringContainsString($first, Letterhead::fontStack());
         $this->assertStringContainsString($first, Letterhead::fontStack('email'));
+        $this->assertStringNotContainsString('"', Letterhead::fontStack('email'));
+        $this->assertStringContainsString("'".$first."'", Letterhead::fontStack('email'));
 
         $this->actingAs($admin)->post(route('dashboard.brand.fonts.store'), [
             'name' => $second,

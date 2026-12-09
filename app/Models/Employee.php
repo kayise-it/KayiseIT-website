@@ -52,6 +52,7 @@ class Employee extends Model
         'claim_token' => 'encrypted',
         'sort_order' => 'integer',
         'approved_at' => 'datetime',
+        'date_of_birth' => 'date',
     ];
 
     protected static function booted(): void
@@ -163,6 +164,36 @@ class Employee extends Model
             'claim_token' => null,
             'claim_token_hash' => null,
         ])->save();
+    }
+
+    /**
+     * South African ID numbers start with the date of birth as YYMMDD.
+     * A year that would fall in the future is read as the previous century.
+     */
+    public static function birthDateFromId(?string $idNumber): ?\Carbon\Carbon
+    {
+        $digits = preg_replace('/\D/', '', (string) $idNumber) ?? '';
+        if (strlen($digits) < 6) {
+            return null;
+        }
+
+        $year = 2000 + (int) substr($digits, 0, 2);
+        $month = (int) substr($digits, 2, 2);
+        $day = (int) substr($digits, 4, 2);
+        if (! checkdate($month, $day, $year)) {
+            return null;
+        }
+
+        $date = \Carbon\Carbon::create($year, $month, $day)->startOfDay();
+        if ($date->isFuture()) {
+            $year -= 100;
+            if (! checkdate($month, $day, $year)) {
+                return null;
+            }
+            $date = \Carbon\Carbon::create($year, $month, $day)->startOfDay();
+        }
+
+        return $date->isFuture() ? null : $date;
     }
 
     public function getInitialsAttribute(): string

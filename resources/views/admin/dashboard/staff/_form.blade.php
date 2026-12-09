@@ -88,7 +88,7 @@
                    class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-kb-100 focus:ring-kb-100 sm:text-sm @error('personal_email') border-red-500 @enderror"
                    value="{{ old('personal_email', $employee->personal_email ?? '') }}"
                    placeholder="name@gmail.com">
-            <p class="mt-1 text-xs text-gray-500">Optional. Used when sending activation to a personal inbox.</p>
+            <p class="mt-1 text-xs text-gray-500">Setup mail goes here until the account is claimed and the required documents are uploaded. After that, mail goes to the Kayise IT address.</p>
             @error('personal_email')
                 <p class="mt-1 text-sm text-red-600">{{ $message }}</p>
             @enderror
@@ -152,7 +152,7 @@
             <label for="date_of_birth" class="block text-sm font-medium text-gray-700">Date of Birth</label>
             <input type="date" name="date_of_birth" id="date_of_birth"
                    class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 sm:text-sm @error('date_of_birth') border-red-500 @enderror"
-                   value="{{ old('date_of_birth', $employee->date_of_birth ?? '') }}">
+                   value="{{ old('date_of_birth', isset($employee) && $employee->date_of_birth ? $employee->date_of_birth->format('Y-m-d') : '') }}">
             @error('date_of_birth')
                 <p class="mt-1 text-sm text-red-600">{{ $message }}</p>
             @enderror
@@ -195,6 +195,7 @@
         </button>
     </div>
 </form>
+@include('admin.dashboard.staff._id_dob_script')
 
 
 

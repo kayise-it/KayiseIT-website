@@ -15,6 +15,9 @@ class ContractClauseSeeder extends Seeder
 {
     protected const FIXED = ['fixed_term', 'part_time', 'internship'];
 
+    /** @var array<string, mixed>|null */
+    protected ?array $scorecardCache = null;
+
     public function run(): void
     {
         foreach ($this->common() as $c) {
@@ -76,7 +79,7 @@ The floor, which this Agreement does not reduce, is:
 - a certificate of service under section 42 of the BCEA; and
 - no unfair discrimination under section 6 of the Employment Equity Act 55 of 1998. A difference between this Agreement and another employee's contract follows the role, the hours or the type of contract.
 
-Dismissal is for a fair reason and after a fair procedure, as the Labour Relations Act 66 of 1995 and the Code of Good Practice: Dismissal (Schedule 8) require. Probation is not a basis for ending employment without that procedure.
+Dismissal is for a fair reason and after a fair procedure, as section 188 of the Labour Relations Act 66 of 1995 and the Code of Good Practice: Dismissal require. That Code was issued under General Notice 3470 of 2025 and published in Government Gazette 53294 of 4 September 2025. It repealed the previous Schedule 8. Item 3 requires any person judging a dismissal to take into account how a small business operates, including that it cannot reasonably run a time-consuming investigation while keeping the business going, and that it has no human-resources department. A shorter procedure does not remove the need for a fair reason, or for the Employee to be told the allegation and given a chance to respond. Probation is not a basis for ending employment without that procedure.
 
 The earnings threshold for purposes of section 6(3) of the BCEA, in force from {threshold_effective}, is {earnings_threshold} a year ({threshold_gazette}). The Employee's regular annual remuneration, taken as twelve times the gross monthly basic salary, is {annual_earnings}.
 TXT],
@@ -98,11 +101,11 @@ TXT],
 {fixed_term_law}
 TXT],
             ['key' => 'probation', 'sort' => 50, 'title' => 'Probation', 'body' => <<<'TXT'
-The first {probation_months} months from the Effective Date are a probationary period. Probation, including any extension, will not exceed six months. A longer period is not agreed, because it is unlikely to be a reasonable period under items 8 and 9 of the Code of Good Practice: Dismissal (Schedule 8 to the LRA).
+The first {probation_months} months from the Effective Date are a probationary period. Probation, including any extension, will not exceed six months. A longer period is not agreed. Item 16 of the Code of Good Practice: Dismissal requires the period to be reasonable, fixed in advance, and set by reference to the nature of the job and the time needed to judge suitability.
 
-During probation, the Company will explain the required standards, provide reasonable guidance and training, and review the Employee's progress at least monthly.
+During probation, the Company will explain the required standards, provide reasonable guidance and training, and review the Employee's progress at least monthly, as item 17 of that Code requires.
 
-If the Employee does not meet the required standards, the Company may extend probation once, by a period of not more than one month, or terminate the employment after following the procedure in {schedule:performance} and the Code of Good Practice: Dismissal.
+If the Employee does not meet the required standards, the Company may extend probation once, by a period of not more than one month, or terminate the employment after following the procedure in {schedule:performance} and items 17 and 18 of the Code of Good Practice: Dismissal. Item 18 accepts that the reasons for not confirming appointment may be less compelling than after probation. The Employee is still given an opportunity to respond before that decision.
 TXT],
             ['key' => 'duties', 'sort' => 60, 'title' => 'Duties', 'body' => <<<'TXT'
 The Employee reports to {reports_to}.
@@ -112,6 +115,26 @@ The Employee shall perform the roles and responsibilities set out in {schedule:r
 The Employee shall serve the Company faithfully and diligently, devote the Employee's working hours to the Company's business, and comply with all lawful and reasonable instructions and policies of the Company.
 
 The Employee helps the Company win work. That includes bringing a customer, growing an existing customer, and proposing a new product, service or offer the Company can sell. How that contribution is recognised is set out in {clause:progression} and {clause:commission_share}.
+
+Before the Employee takes an error in the Employee's own work to management, the Employee completes the three checks in {clause:work_check}. Repeating that breach after a warning can end the employment.
+TXT],
+            ['key' => 'work_check', 'sort' => 65, 'title' => 'Checking your own work', 'body' => <<<'TXT'
+Before the Employee asks {reports_to}, the CEO or any other manager to explain, find or fix an error in the Employee's own work, the Employee checks that work three times and writes down what each check showed. The three checks are:
+- the facts: names, dates, amounts and source documents are read again against the original;
+- the steps: the calculation, the system entry or the sequence of the work is done again from the beginning; and
+- the instruction: the written instruction, the record in the KIT System and any applicable policy are read again.
+
+The written note of those three checks goes with the question. A question about the Employee's own work that does not have that note is not ready for management.
+
+An error that those three checks would have found, and that the Employee nevertheless takes to management, is a breach of a workplace rule the Employee knows from this clause. The rule matters because the Company is a small business. It has no separate human-resources department, and time spent on an error the Employee had not checked is time taken from running the business. Item 3 of the Code of Good Practice: Dismissal (General Notice 3470 of 2025, Government Gazette 53294 of 4 September 2025) requires any person judging a dismissal to take those circumstances into account. Item 8 of that Code asks whether the rule is valid and reasonable, whether the Employee knew it, how important it is, and what harm the breach caused.
+
+The first breach is corrected informally, or by a warning under {schedule:discipline}. Item 6 of the Code says discipline is corrective, and that informal advice is the right response to a minor breach. One unchecked error taken to management is not, on its own, a fair reason to dismiss.
+
+If the Employee repeats the breach after being told of this rule and warned, the repetition is misconduct under {schedule:discipline}, and the Company may dismiss. Items 7 and 9 of the Code allow dismissal for repeated misconduct where graduated measures have already been used and continued employment is intolerable. The sanction is not automatic. It depends on the seriousness of the repetition, the harm to the business, whether a further warning would stop it, and the Employee's record.
+
+Dismissal follows the procedure in {schedule:discipline}. Because the Company is a small business, that enquiry may be less formal than a large employer's hearing, as items 3, 6(3) and 11 of the Code allow. The Employee is still told what is alleged, in enough detail to understand it, and is given a real opportunity to respond, and to be assisted by a fellow employee, before any decision. Section 188 of the LRA requires both a fair reason and a fair procedure. A dismissal without that opportunity is not agreed.
+
+This clause does not stop the Employee from asking a question that remains after the three checks. It does not stop an immediate report of a risk to health and safety, a breach of the law, or a protected disclosure under the Protected Disclosures Act 26 of 2000. Those reports are not a breach of this clause.
 TXT],
             ['key' => 'reporting', 'sort' => 70, 'title' => 'Reporting', 'body' => <<<'TXT'
 The Employee shall submit a short weekly report to {reports_to} by 15:00 every Friday, covering work completed, work planned for the following week and any obstacles.
@@ -371,6 +394,7 @@ TXT],
 The Employee confirms that:
 - this Agreement was made available with the opportunity to obtain advice before acceptance;
 - its terms, including the duration, the roles and responsibilities, the targets, the reporting requirements and the ways in which the employment may end, were explained and are understood;
+- the duty in {clause:work_check}, to check the Employee's own work three times before taking an error to management, was explained, and the Employee understands that repeating that breach after a warning can end the employment;
 - the Employee agrees to the deductions in {clause:deductions} and consents to the monitoring in {clause:systems}; and
 - the Employee has received a copy of this Agreement.
 
@@ -403,6 +427,7 @@ The sanction depends on the seriousness of the offence and whether it is repeate
 | Late arrival, failure to update the KIT System, or a late or incomplete report | Verbal warning | Written warning | Final written warning |
 | Absence without notifying the Company | Written warning | Final written warning | Dismissal |
 | Failure to follow a lawful and reasonable instruction | Written warning | Final written warning | Dismissal |
+| Taking an error in the Employee's own work to management without the three checks in {clause:work_check} | Verbal warning | Written warning | Dismissal |
 | Keeping customer information only on personal devices or accounts | Written warning | Final written warning | Dismissal |
 | Unauthorised price, discount, payment term or commitment | Final written warning | Dismissal | |
 | Undisclosed competing work or conflict of interest | Final written warning | Dismissal | |
@@ -470,14 +495,20 @@ TXT],
      */
     protected function roles(): array
     {
-        $role = fn (string $purpose, array $groups, string $targets) => [
-            'key' => 'roles', 'section' => 'schedule', 'sort' => 10,
-            'title' => '{job_title}: roles, responsibilities and targets',
-            'body' => "Purpose of the position: ".$purpose."\n\n"
-                .collect($groups)->map(fn ($items, $head) => $head.":\n- ".implode("\n- ", $items))->implode("\n\n")
-                ."\n\n".$targets
-                ."\n\nResults are assessed on a rolling three-month average, and targets may be changed only at a quarterly review, after consulting the Employee, and in writing.",
-        ];
+        $role = function (string $purpose, array $groups, string $targets, ?string $scorecardId = null) {
+            $duties = "Purpose of the position: ".$purpose."\n\n"
+                .collect($groups)->map(fn ($items, $head) => $head.":\n- ".implode("\n- ", $items))->implode("\n\n");
+            $body = $scorecardId
+                ? $this->withScorecard($duties, $scorecardId)
+                : $duties."\n\n".$this->descriptionAddendum()."\n\n".$targets
+                    ."\n\nResults are assessed on a rolling three-month average, and targets may be changed only at a quarterly review, after consulting the Employee, and in writing.";
+
+            return [
+                'key' => 'roles', 'section' => 'schedule', 'sort' => 10,
+                'title' => '{job_title}: roles, responsibilities and targets',
+                'body' => $body,
+            ];
+        };
 
         return [
             'business-developer' => [
@@ -501,7 +532,7 @@ TXT],
                 [
                     'key' => 'roles', 'section' => 'schedule', 'sort' => 10,
                     'title' => 'Business Developer: roles, responsibilities and targets',
-                    'body' => <<<'TXT'
+                    'body' => $this->withScorecard(<<<'TXT'
 Purpose of the position: the Business Developer grows the Company's paid revenue and long-term business by finding and winning new customers, growing existing accounts, building partnerships and funding opportunities, and giving the Company accurate monthly information on whether it is on track to meet its goal for the Financial Year. The Employee is measured on results and on the activity that produces them.
 
 The Employee sells only the offerings on the current Price List, at those prices. At the Effective Date, the offerings are:
@@ -535,26 +566,8 @@ Market intelligence and pipeline:
 - represent the Company professionally at events, exhibitions and networking forums;
 - record every lead, meeting, proposal and transaction in the KIT System by the end of each working day, with its stage, value and expected closing date; and
 - attend the monthly review and propose actions to close any gap between results and targets.
-
-Weekly activity targets:
-
-| Activity | Target (minimum) | Evidence |
-| New qualified conversations | 20 (15) | KIT System |
-| Meetings with decision makers | 5 (3) | KIT System and calendar |
-| Proposals or quotations sent | 3 (2) | Copies in KIT System |
-| KIT System updated | Every working day | KIT System |
-| Weekly report submitted | 1 | Email |
-
-Monthly results targets: gross profit is counted only on sales for which the customer has paid in full, as defined in {schedule:commission}.
-
-| Measure | Target per month | Minimum acceptable |
-| Gross profit from paid sales | R30,000 | R18,000 |
-| New paying customers | 2 | 1 |
-
-By the end of the second month, the Employee shall maintain an open, qualified pipeline in the KIT System with a value of at least three times the monthly gross profit target.
-
-Results are assessed on a rolling three-month average, so that a single slow month does not on its own trigger the steps in {schedule:performance}. Activity is assessed weekly. The Company may change targets only at a quarterly review, after consulting the Employee, and in writing.
-TXT,
+TXT
+, 'business_developer'),
                 ],
                 [
                     'key' => 'bd_report', 'section' => 'schedule', 'sort' => 20,
@@ -617,7 +630,8 @@ TXT,
                     'Sales' => ['respond to every inbound enquiry within one working day', 'qualify leads and book needs-analysis meetings', 'prepare quotations from the approved Price List and follow them up until accepted or declined', 'register every lead and transaction in the KIT System on the same day'],
                     'Customer care' => ['confirm enrolment and payment details with customers', 'follow up overdue payments when requested', 'collect feedback and testimonials after delivery'],
                 ],
-                "Targets:\n\n| Measure | Target | Minimum |\n| Qualified conversations per week | 15 | 10 |\n| Quotations sent per week | 3 | 2 |\n| Paid sales per month | R25,000 | R15,000 |"
+                '',
+                'sales_representative',
             )],
             'business-advisor' => [$role(
                 'the Business Advisor advises SME, entrepreneur and programme clients on business planning, compliance and digital adoption, and supports the delivery of the Company\'s advisory and enterprise development programmes.',
@@ -634,7 +648,8 @@ TXT,
                     'Stakeholder communication' => ['draft customer, learner and partner communications for approval', 'coordinate event communication and photography', 'monitor and respond to social media messages within one working day'],
                     'Reporting' => ['report monthly on reach, engagement and leads generated by each channel'],
                 ],
-                "Targets:\n\n| Measure | Target |\n| Posts published per week | 5 |\n| Newsletter or announcement per month | 1 |\n| Monthly communications report | By the 3rd working day |"
+                '',
+                'content_creator_marketing_officer',
             )],
             'project-manager' => [$role(
                 'the Project Manager plans, delivers and closes customer projects on time, within budget and to the agreed scope, and keeps the CEO and customers informed of progress and risks.',
@@ -669,7 +684,8 @@ TXT,
                     'Solution delivery' => ['analyse customer requirements and propose IoT architectures', 'build and test prototypes, firmware and sensor integrations', 'install, configure and document deployed devices and dashboards'],
                     'Support and training' => ['provide second-line support on deployed solutions', 'develop and facilitate IoT training content', 'keep technical documentation and source code in Company repositories'],
                 ],
-                "Targets:\n\n| Measure | Target |\n| Project tasks delivered on schedule | 90% |\n| Support tickets resolved within 2 working days | 85% |\n| Documentation complete at handover | 100% |"
+                '',
+                'iot_technician',
             )],
             'software-dev-intern' => [$role(
                 'the Software Development Intern gains practical experience by contributing to the Company\'s software, web and mobile projects under the guidance of a mentor.',
@@ -693,8 +709,207 @@ TXT,
                     'Leadership' => ['set the annual strategy, budget and Financial Year goals', 'lead and develop the management team and staff', 'represent the Company with customers, funders, partners and government'],
                     'Governance' => ['ensure statutory, tax and labour compliance', 'approve contracts, pricing and major expenditure', 'report to the board on performance and risk'],
                 ],
-                "Targets: as set by the board for each Financial Year."
+                '',
+                'ceo',
+            )],
+            'office-administrator' => [$role(
+                'the Office Administrator keeps learner files, enquiries, finance documents, compliance records and the asset register accurate and on time.',
+                [
+                    'Records and enquiries' => ['keep learner files complete and ready for audit', 'answer enquiries within one working day', 'send invoices and supporting documents by the agreed deadline'],
+                    'Compliance and assets' => ['keep required certificates and registrations current', 'check and reconcile the asset register', 'keep the records the Company needs in order to sell, deliver training, get paid and remain compliant'],
+                ],
+                '',
+                'office_administrator',
+            )],
+            'facilitator' => [$role(
+                'the Facilitator helps learners attend, learn, demonstrate competence and complete the evidence required for the programme.',
+                [
+                    'Learning' => ['support learner attendance at planned sessions', 'help learners complete the programme and meet the assessment standard', 'complete portfolios of evidence and submit them on time'],
+                    'Quality' => ['deliver a learner experience that meets the agreed standard', 'leave no major audit findings, and correct evidence gaps before submission'],
+                ],
+                '',
+                'facilitator',
+            )],
+            'researcher' => [$role(
+                'the Researcher turns reliable information into better funding applications, proposals, programmes and business decisions, and delivers that work before it is needed.',
+                [
+                    'Research delivery' => ['brief management on relevant funding and tender opportunities', 'deliver research inputs before proposal and funding deadlines', 'keep learner outcome records updated and quality-checked'],
+                    'Use of the research' => ['check accuracy before research is used in a proposal, application or decision', 'support the annual funding plan with evidence that can be used in applications'],
+                ],
+                '',
+                'researcher',
+            )],
+            'software-developer' => [$role(
+                'the Software Developer builds and maintains technology that works for learners, clients and the business, at a pace the Company can sustain.',
+                [
+                    'Delivery' => ['deliver accepted features and fixes against the agreed plan', 'keep critical production systems available', 'resolve incidents within the agreed service time'],
+                    'Quality' => ['release work without critical defects', 'keep technical documentation current for the systems the Employee owns'],
+                ],
+                '',
+                'software_developer',
             )],
         ];
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    protected function scorecard(): array
+    {
+        if ($this->scorecardCache === null) {
+            $path = database_path('data/role_scorecard.json');
+            if (! is_file($path)) {
+                $path = base_path('public/database/data/role_scorecard.json');
+            }
+            $data = json_decode((string) file_get_contents($path), true);
+            if (! is_array($data) || ! isset($data['roles'])) {
+                throw new \RuntimeException('Invalid role scorecard at '.$path);
+            }
+            $this->scorecardCache = $data;
+        }
+
+        return $this->scorecardCache;
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    protected function scorecardRole(string $id): array
+    {
+        foreach ($this->scorecard()['roles'] as $role) {
+            if (($role['id'] ?? '') === $id) {
+                return $role;
+            }
+        }
+
+        throw new \RuntimeException('Unknown scorecard role: '.$id);
+    }
+
+    protected function withScorecard(string $duties, string $roleId): string
+    {
+        $explanation = (string) $this->scorecardRole($roleId)['employee_explanation'];
+        $duties = preg_replace(
+            '/^(Purpose of the position:[^\n]*)\n/',
+            "$1\n\nIn plain language:\n\n{$explanation}\n",
+            trim($duties),
+            1
+        );
+
+        return $duties."\n\n".$this->descriptionAddendum()."\n\n".$this->kpiSection($roleId);
+    }
+
+    protected function descriptionAddendum(): string
+    {
+        $add = $this->scorecard()['job_description_addendum'];
+
+        return implode("\n\n", [
+            'Growth and additional duties:',
+            $add['growth_and_flexibility_clause'],
+            'Limits on additional duties:',
+            $add['scope_boundary'],
+            'When priorities change:',
+            $add['review_commitment'],
+            'In short:',
+            $add['plain_language_message_to_employees'],
+        ]);
+    }
+
+    protected function kpiSection(string $roleId): string
+    {
+        $rules = $this->scorecard()['measurement_rules'];
+        $add = $this->scorecard()['job_description_addendum'];
+        $assumptions = $this->scorecard()['target_assumptions'];
+        $lines = [
+            'Targets:',
+            '',
+            'Why these KPIs exist:',
+            '',
+            $add['why_kpis_exist'],
+            '',
+            'How to read your KPIs:',
+            '',
+            $add['how_to_read_your_kpis'],
+            '',
+        ];
+
+        if ($roleId === 'ceo') {
+            $lines[] = 'Company scorecard:';
+            $lines[] = '';
+            $lines[] = '| KPI | What is measured | Target | Review |';
+            foreach ($this->scorecard()['company_kpis'] as $kpi) {
+                $lines[] = $this->kpiRow($kpi);
+            }
+            $lines[] = '';
+        }
+
+        $lines[] = 'Your KPIs:';
+        $lines[] = '';
+        $lines[] = '| KPI | What is measured | Target | Review |';
+        foreach ($this->scorecardRole($roleId)['kpis'] as $kpi) {
+            $lines[] = $this->kpiRow($kpi);
+        }
+
+        $weightLabels = [
+            'business_results' => 'Business results',
+            'quality_and_compliance' => 'Quality and compliance',
+            'customer_or_learner_experience' => 'Customer or learner experience',
+            'learning_and_teamwork' => 'Learning and teamwork',
+        ];
+        $lines[] = '';
+        $lines[] = 'How the score is weighted:';
+        $lines[] = '';
+        $lines[] = '| Area | Weight |';
+        foreach ($weightLabels as $key => $label) {
+            $lines[] = '| '.$label.' | '.(int) $rules['score_weights'][$key].'% |';
+        }
+
+        $lines[] = '';
+        $lines[] = 'Rating scale:';
+        $lines[] = '';
+        $lines[] = '| Score | Rating |';
+        foreach ($rules['rating_scale'] as $band => $label) {
+            $bandLabel = $band === 'below_60' ? 'Below 60' : (string) $band;
+            $lines[] = '| '.$bandLabel.' | '.$label.' |';
+        }
+
+        $lines[] = '';
+        $lines[] = 'Company context for 2027: revenue ambition '.$assumptions['revenue_ambition']
+            .'; net profit target '.$assumptions['net_profit_target']
+            .'; floor '.$assumptions['net_profit_floor']
+            .'; stretch '.$assumptions['stretch_net_profit_target']
+            .'; gross margin '.$assumptions['gross_margin_target']
+            .'; cash collection '.$assumptions['cash_collection_target']
+            .'. These are starting targets and must be confirmed against the approved budget and the current baseline.';
+        $lines[] = '';
+        $lines[] = 'Results are reviewed monthly. A missed target should first lead to diagnosis, coaching and an agreed improvement action. Targets may be changed only at a quarterly review, after consulting the Employee, and in writing.';
+
+        return implode("\n", $lines);
+    }
+
+    /**
+     * @param  array<string, string>  $kpi
+     */
+    protected function kpiRow(array $kpi): string
+    {
+        $cell = fn (string $value) => str_replace('|', '/', $value);
+
+        return '| '.$cell((string) $kpi['name'])
+            .' | '.$cell((string) $kpi['measure'])
+            .' | '.$cell((string) $kpi['target'])
+            .' | '.$cell($this->frequencyLabel((string) $kpi['frequency'])).' |';
+    }
+
+    protected function frequencyLabel(string $frequency): string
+    {
+        return match ($frequency) {
+            'monthly' => 'Monthly',
+            'quarterly' => 'Quarterly',
+            'annually' => 'Annually',
+            'per_cohort' => 'Each cohort',
+            'per_course' => 'Each course',
+            'per_campaign' => 'Each campaign',
+            'per_release' => 'Each release',
+            default => ucfirst(str_replace('_', ' ', $frequency)),
+        };
     }
 }

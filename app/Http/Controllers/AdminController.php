@@ -332,7 +332,7 @@ class AdminController extends Controller
         $ownsThisFile = $user && $user->employee && (int) $user->employee->id === (int) $employee->id;
         $canContracts = $canEditContracts || $ownsThisFile;
         $canLeave = (bool) $user?->hasStaffPermission('leave.manage');
-        $tab = in_array(request('tab'), ['details', 'documents', 'contract', 'leave'], true) ? request('tab') : 'details';
+        $tab = in_array(request('tab'), ['details', 'job', 'kpi', 'documents', 'contract', 'leave'], true) ? request('tab') : 'details';
         if ($tab === 'contract' && ! $canContracts) {
             $tab = 'details';
         }
@@ -492,6 +492,9 @@ class AdminController extends Controller
             $employee->address = $validatedData['address'];
             $employee->province = $validatedData['province'];
             $employee->ID_number = $validatedData['ID_number'];
+            if ($fromId = Employee::birthDateFromId($validatedData['ID_number'])) {
+                $validatedData['date_of_birth'] = $fromId->toDateString();
+            }
             $employee->profile_picture = $profilePicturePath;
             $this->storeStaffDocuments($request, $employee, $validatedData['first_name'], $validatedData['last_name']);
             $employee->id_verifi_doc = ($validatedData['id_verifi_doc'] ?? false) || (bool) $employee->id_verifi_doc;

@@ -7,16 +7,29 @@ class Letterhead
     /**
      * KIT_Template theme font (styles.xml docDefaults: Aptos, 12pt).
      * Emails list it first so Outlook uses it, then Calibri and Arial.
+     * Families are single-quoted so the stack is safe inside style="...".
      */
     public static function fontStack(string $target = 'document', ?string $context = null): string
     {
         $context ??= $target === 'email' ? 'email' : 'document';
+        $fallback = "Aptos, Calibri, 'Segoe UI', Arial, sans-serif";
         $name = BrandKit::resolvedName($target, $context);
-        if ($name) {
-            return '"'.BrandKit::cssName($name).'", Aptos, Calibri, \'Segoe UI\', Arial, sans-serif';
+        if (! $name) {
+            return $fallback;
         }
 
-        return "Aptos, Calibri, 'Segoe UI', Arial, sans-serif";
+        return self::quoteFamily(BrandKit::cssName($name)).', '.$fallback;
+    }
+
+    /**
+     * A font-family token that cannot close a style attribute or a CSS string.
+     */
+    public static function quoteFamily(string $name): string
+    {
+        $name = str_replace(["'", '"', '\\', ';', '{', '}', '<', '>', ','], '', $name);
+        $name = trim($name);
+
+        return "'".($name !== '' ? $name : 'Aptos')."'";
     }
 
     public static function documentFamily(): string
