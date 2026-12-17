@@ -5,7 +5,7 @@
 
     {{-- Contact strip: compact, corporate --}}
     <section class="border-b border-slate-700/80">
-        <div class="container mx-auto px-4 max-w-6xl py-6">
+        <div class="ki-shell py-6">
             <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 sm:gap-8">
                 <div class="flex flex-wrap items-center justify-center sm:justify-start gap-6 sm:gap-10">
                     <a href="mailto:{{ $company['email'] }}" class="flex items-center gap-3 text-slate-300 hover:text-white transition-colors text-sm">
@@ -24,7 +24,7 @@
                         </span>
                         <span>{{ $company['phone'] }}</span>
                     </a>
-                    <a href="https://maps.app.goo.gl/PANTYMHfVkWBoKSp7" target="_blank" rel="noopener" class="flex items-center gap-3 text-slate-300 hover:text-white transition-colors text-sm max-w-xs">
+                    <a href="{{ \App\Support\CompanyProfile::mapsUrl() }}" target="_blank" rel="noopener" class="flex items-center gap-3 text-slate-300 hover:text-white transition-colors text-sm max-w-xs">
                         <span class="flex-shrink-0 w-9 h-9 rounded border border-slate-600 flex items-center justify-center">
                             <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24">
                                 <path stroke-linecap="round" stroke-linejoin="round" d="M15 10.5a3 3 0 11-6 0 3 3 0 016 0z"/>
@@ -39,7 +39,7 @@
     </section>
 
     {{-- Main footer content --}}
-    <div class="container mx-auto px-4 max-w-6xl py-10 lg:py-12">
+    <div class="ki-shell py-10 lg:py-12">
         <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8 lg:gap-10">
             {{-- Company --}}
             <div class="lg:col-span-1">
@@ -72,7 +72,9 @@
                     <li><a href="{{ route('services') }}" class="text-slate-400 hover:text-white text-sm transition-colors">Services</a></li>
                     <li><a href="{{ route('about') }}" class="text-slate-400 hover:text-white text-sm transition-colors">About Us</a></li>
                     <li><a href="{{ route('case-studies.index') }}" class="text-slate-400 hover:text-white text-sm transition-colors">Case Studies</a></li>
-                    <li><a href="{{ route('opportunities') }}" class="text-slate-400 hover:text-white text-sm transition-colors">Opportunities</a></li>
+                    @if ($showProgrammes ?? false)
+                        <li><a href="{{ route('programs') }}" class="text-slate-400 hover:text-white text-sm transition-colors">Programmes</a></li>
+                    @endif
                     <li><a href="{{ route('contact') }}" class="text-slate-400 hover:text-white text-sm transition-colors">Contact</a></li>
                 </ul>
             </div>
@@ -81,11 +83,17 @@
             <div>
                 <h3 class="text-xs font-semibold uppercase tracking-wider text-slate-500 mb-4">Our Services</h3>
                 <ul class="space-y-2.5">
-                    <li><a href="{{ route('services') }}" class="text-slate-400 hover:text-white text-sm transition-colors">Software Development</a></li>
-                    <li><a href="{{ route('services') }}" class="text-slate-400 hover:text-white text-sm transition-colors">Web Development</a></li>
-                    <li><a href="{{ route('services') }}" class="text-slate-400 hover:text-white text-sm transition-colors">IT Consulting</a></li>
-                    <li><a href="{{ route('opportunities') }}" class="text-slate-400 hover:text-white text-sm transition-colors">Internships</a></li>
-                    <li><a href="{{ route('opportunities') }}" class="text-slate-400 hover:text-white text-sm transition-colors">TVET Placements</a></li>
+                    @foreach (\App\Support\KayiseOffers::definitions() as $offer)
+                        <li>
+                            <a href="{{ route('service.show', $offer['slug']) }}" class="text-slate-400 hover:text-white text-sm transition-colors">
+                                {{ $offer['name'] }}
+                            </a>
+                        </li>
+                    @endforeach
+                    @if ($showProgrammes ?? false)
+                        <li><a href="{{ route('programs') }}" class="text-slate-400 hover:text-white text-sm transition-colors">Internships</a></li>
+                        <li><a href="{{ route('programs') }}" class="text-slate-400 hover:text-white text-sm transition-colors">TVET Placements</a></li>
+                    @endif
                 </ul>
             </div>
         </div>

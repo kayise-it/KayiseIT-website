@@ -34,7 +34,7 @@
     @if($contract->isFullySigned())
         Accepted electronically {{ $contract->responded_at->timezone(config('app.timezone'))->format('j F Y') }} – ref {{ $contract->reference }}
     @else
-        DRAFT — not yet signed · Initials: Company ________ Employee ________
+        Not yet signed
     @endif
 @endsection
 

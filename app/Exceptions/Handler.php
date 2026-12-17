@@ -85,11 +85,11 @@ class Handler extends ExceptionHandler
                     return response()->json(['message' => 'Forbidden'], 403);
                 }
 
-                return response()->view('errors.forbidden', [], 403);
+                return response()->view('errors.403', [], 403);
             }
 
             if ($this->shouldShowBeRightBackPage($request, $e)) {
-                return response()->view('errors.be-right-back', [], 500);
+                return response()->view('errors.500', [], 500);
             }
         }
 

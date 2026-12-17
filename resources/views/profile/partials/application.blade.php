@@ -147,7 +147,7 @@
 @if(count($applications) == 0 && count($droneapps) == 0)
 <div class="text-center py-8">
     <p class="text-gray-500 mb-4">You haven't submitted any applications yet.</p>
-    <a href="{{ route('opportunities') }}" class="inline-block bg-blue-600 hover:bg-blue-700 text-white px-6 py-2 rounded-lg">
+    <a href="{{ route('programs') }}" class="inline-block bg-blue-600 hover:bg-blue-700 text-white px-6 py-2 rounded-lg">
         Explore Opportunities
     </a>
 </div>

@@ -10,8 +10,6 @@ use App\Models\Service;
 use App\Models\Testimonial;
 use App\Models\Blog;
 use App\Models\User;
-use App\Models\Quotation;
-use App\Models\Invoice;
 use App\Models\Gallery;
 use App\Models\Photos;
 use App\Models\GroupPhotos;
@@ -53,11 +51,9 @@ class DashboardController extends Controller
             $services = Service::all();
             $testimonials = Testimonial::all();
             $blog = Blog::all();
-            $quotations = Quotation::all();
-            $invoices = Invoice::all();
             $users = User::all();
             $isAdmin = true;
-            return view('admin.admin_dashboard', compact('services', 'testimonials', 'blog', 'quotations', 'invoices', 'users', 'isAdmin'));
+            return view('admin.admin_dashboard', compact('services', 'testimonials', 'blog', 'users', 'isAdmin'));
         } 
     }
 
@@ -230,37 +226,13 @@ class DashboardController extends Controller
 
     public function about()
     {
-        $ceo = null;
-        $leadership = collect();
-        $interns = collect();
+        $organogramEmployees = collect();
         $partners = collect();
 
         try {
-            $employees = Employee::query()
-                ->orderBy('sort_order')
-                ->orderBy('first_name')
-                ->orderBy('last_name')
-                ->get();
-
-            $ceo = $employees->first(function (Employee $employee) {
-                $title = strtolower((string) $employee->job_title);
-
-                return $employee->manager_id === null
-                    && (str_contains($title, 'ceo') || str_contains($title, 'founder'));
-            }) ?? $employees->first(fn (Employee $employee) => $employee->manager_id === null)
-                ?? $employees->first();
-
-            $others = $employees->reject(fn (Employee $employee) => $ceo && $employee->id === $ceo->id)->values();
-
-            $interns = $others->filter(function (Employee $employee) {
-                return str_contains(strtolower((string) $employee->job_title), 'intern');
-            })->values();
-
-            $leadership = $others->reject(function (Employee $employee) {
-                return str_contains(strtolower((string) $employee->job_title), 'intern');
-            })->values();
+            $organogramEmployees = \App\Support\OrganogramPayload::employees(includeAdminLinks: false);
         } catch (\Throwable $e) {
-            Log::error('About page: Failed to load team - '.$e->getMessage());
+            Log::error('About page: Failed to load team organogram - '.$e->getMessage());
         }
 
         try {
@@ -269,6 +241,6 @@ class DashboardController extends Controller
             Log::error('About page: Failed to load partners - '.$e->getMessage());
         }
 
-        return view('about', compact('ceo', 'leadership', 'interns', 'partners'));
+        return view('about', compact('organogramEmployees', 'partners'));
     }
 }

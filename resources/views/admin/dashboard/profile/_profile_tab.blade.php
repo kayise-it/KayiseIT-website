@@ -39,8 +39,7 @@
                 </div>
                 <div>
                     <label for="phone" class="block text-sm font-medium text-gray-700">Phone *</label>
-                    <input type="text" name="phone" id="phone" required value="{{ old('phone', $employee->phone) }}"
-                           class="mt-1 block w-full rounded-md border-gray-300 shadow-sm sm:text-sm">
+                    <x-phone-input name="phone" id="phone" :value="old('phone', $employee->phone)" required class="mt-1" />
                 </div>
                 <div>
                     <label for="ID_number" class="block text-sm font-medium text-gray-700">ID number *</label>

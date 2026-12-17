@@ -19,16 +19,19 @@
 
     <!-- SEO META TAGS -->
     <title>{{ $metaTitle ?? config('app.name', 'Kayise IT') }}</title>
-    <meta name="description" content="{{ $metaDescription ?? 'Welcome to KAYISE IT, a leading IT company specializing in software and web development, as well as providing 4IR skills training.' }}">
+    <meta name="description" content="{{ $metaDescription ?? \App\Support\KayiseOffers::MESSAGE }}">
     <meta name="keywords" content="{{ $metaKeywords ?? 'ICT, Technology, Computers and Information Technology, Software, IT Support, IT Company' }}">
+    @if(! empty($metaNoindex))
+        <meta name="robots" content="noindex">
+    @endif
     <link rel="icon" type="{{ \App\Support\BrandKit::favicon()['type'] }}" href="{{ \App\Support\BrandKit::favicon()['href'] }}">
     
     <!-- Sitemap -->
     <link rel="sitemap" type="application/xml" href="{{ url('/sitemap.xml') }}">
 
     @vite(['resources/css/app.css', 'resources/js/app.js'])
-    <link rel="stylesheet" href="{{ asset('css/ki-ui.css') }}">
-    <link rel="stylesheet" href="{{ asset('css/style.css') }}">
+    <link rel="stylesheet" href="{{ asset('css/ki-ui.css') }}?v={{ @filemtime(public_path('css/ki-ui.css')) ?: '1' }}">
+    <link rel="stylesheet" href="{{ asset('css/style.css') }}?v=nav-canvas-options-1">
     <!-- Font Awesome for admin pages -->
     @if((isset($isAdmin) && $isAdmin) || request()->is('dashboard/*'))
         <link rel="stylesheet" href="{{ asset('css/all.css') }}">
@@ -118,7 +121,7 @@
         @endif
 
         <!-- Page Content: offset fixed navbar on public site (dashboard uses own chrome) -->
-        <main @class(['pt-16' => ! request()->is('dashboard/*'), 'pt-0' => request()->is('dashboard/*')])>
+        <main id="ki-ajax-root" @class(['pt-16' => ! request()->is('dashboard/*'), 'pt-0' => request()->is('dashboard/*')])>
             @hasSection('content')
                 @yield('content')
             @else
@@ -170,12 +173,12 @@
                     </header>
 
                     <div id="kayise-chatbot-messages" class="kayise-chatbot-messages">
-                        <div class="kayise-chatbot-message bot">Welcome to {{ $company['name'] }}. Ask about our services, drone training, school ICT training, partnerships, or contact details.</div>
+                        <div class="kayise-chatbot-message bot">Welcome to {{ $company['name'] }}. Ask about digital systems, managed ICT, skills programmes, partnerships, or contact details.</div>
                     </div>
 
                     <div class="kayise-chatbot-quick-replies" aria-label="Quick questions">
                         <button type="button" class="kayise-chatbot-quick-reply" data-question="What services does Kayise IT offer?">Services</button>
-                        <button type="button" class="kayise-chatbot-quick-reply" data-question="Do you offer drone training?">Drone Training</button>
+                        <button type="button" class="kayise-chatbot-quick-reply" data-question="Do you offer managed ICT support?">Managed ICT</button>
                         <button type="button" class="kayise-chatbot-quick-reply" data-question="Do you provide ICT training for schools?">ICT Schools</button>
                         <button type="button" class="kayise-chatbot-quick-reply" data-question="How can I partner with Kayise IT?">Partnership</button>
                         <button type="button" class="kayise-chatbot-quick-reply" data-question="How do I contact Kayise IT?">Contact</button>

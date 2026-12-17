@@ -1,5 +1,5 @@
 @php
-    $sectionTitle = trim($__env->yieldContent('page-title'));
+    $sectionTitle = html_entity_decode(trim($__env->yieldContent('page-title')), ENT_QUOTES | ENT_HTML5, 'UTF-8');
     $resolvedPageTitle = $sectionTitle !== '' ? $sectionTitle : ($pageTitle ?? 'Dashboard');
     $documentTitle = str_contains($resolvedPageTitle, 'Kayise IT')
         ? $resolvedPageTitle
@@ -182,8 +182,6 @@
                         services: 'Services',
                         internships: 'Internships',
                         applications: 'Applications',
-                        invoices: 'Invoices',
-                        quotations: 'Quotations',
                         careermapping: 'Career Mapping',
                         blogs: 'Blogs',
                         settings: 'Settings'

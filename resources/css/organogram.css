@@ -25,6 +25,41 @@
   position: relative;
 }
 
+/* Public About page — fill the section canvas and fit the chart */
+.organogram-shell--public {
+  gap: var(--ki-space-card);
+}
+
+.organogram-chart--no-zoom {
+  touch-action: pan-x pan-y;
+}
+
+.organogram-chart--no-zoom svg {
+  touch-action: pan-x pan-y;
+}
+
+.organogram-shell--public .organogram-chart {
+  min-height: 28rem;
+  height: min(68vh, 42rem);
+  border-color: rgb(15 23 42 / 0.08);
+  background:
+    radial-gradient(circle at 12% 18%, rgb(24 62 164 / 0.05), transparent 42%),
+    radial-gradient(circle at 88% 80%, rgb(24 62 164 / 0.03), transparent 40%),
+    #ffffff;
+  box-shadow: 0 1px 2px rgb(15 23 42 / 0.04);
+}
+
+.organogram-shell--public .organogram-hint {
+  color: #64748b;
+}
+
+@media (max-width: 640px) {
+  .organogram-shell--public .organogram-chart {
+    min-height: 22rem;
+    height: min(60vh, 32rem);
+  }
+}
+
 .organogram-chart svg {
   width: 100% !important;
   height: 100% !important;
@@ -183,6 +218,7 @@
   cursor: pointer;
 }
 
+.staff-tab-btn.active,
 .staff-tab-btn.is-active {
   background: #fff;
   color: #183ea4;
@@ -190,7 +226,52 @@
   box-shadow: 0 1px 2px rgb(15 23 42 / 0.06);
 }
 
-.staff-tab-btn:hover:not(.is-active) {
+.staff-tab-btn:hover:not(.active):not(.is-active) {
   color: #0f172a;
   background: rgb(255 255 255 / 0.6);
+}
+
+/* Toolbar icon actions — same size, same chrome; .active when that panel is open */
+.ki-toolbar-end .ki-icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  padding: 0;
+  border-radius: 0.375rem;
+  border: 1px solid #d1d5db;
+  background: #fff;
+  color: #374151;
+  cursor: pointer;
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+
+.ki-toolbar-end .ki-icon-btn:hover {
+  background: #f9fafb;
+  border-color: #9ca3af;
+  color: #111827;
+}
+
+.ki-toolbar-end .ki-icon-btn:focus {
+  outline: none;
+  box-shadow: 0 0 0 2px #fff, 0 0 0 4px #183ea4;
+}
+
+.ki-toolbar-end .ki-icon-btn.active {
+  background: #183ea4;
+  border-color: #183ea4;
+  color: #fff;
+}
+
+.ki-toolbar-end .ki-icon-btn.active:hover {
+  background: #132f7c;
+  border-color: #132f7c;
+  color: #fff;
+}
+
+.ki-toolbar-end .ki-icon-btn svg {
+  width: 1.25rem;
+  height: 1.25rem;
+  flex-shrink: 0;
 }

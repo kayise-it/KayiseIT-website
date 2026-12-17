@@ -16,7 +16,7 @@
             <div class="grid {{ $gridClass }} gap-5 my-4 justify-center">
             @foreach($services as $service)
             @php $slug = str_replace(' ','-', strtolower($service->name)) @endphp
-            <a href="/contact" style="text-decoration: none;" class="bg-white p-3 flex items-center justify-center overflow-hidden rounded-lg">
+            <a href="{{ route('service.show', $service->slug) }}" style="text-decoration: none;" class="bg-white p-3 flex items-center justify-center overflow-hidden rounded-lg">
                 <div>
                     <div class="flex justify-center">
                         <div class="service-icon">

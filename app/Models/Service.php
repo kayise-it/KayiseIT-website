@@ -39,6 +39,11 @@ class Service extends Model
         return $this->hasMany(ServiceTier::class);
     }
 
+    public function proposals(): HasMany
+    {
+        return $this->hasMany(ServiceProposal::class)->latest();
+    }
+
     public function publicSlug(): string
     {
         return str_replace('_', '-', $this->slug);

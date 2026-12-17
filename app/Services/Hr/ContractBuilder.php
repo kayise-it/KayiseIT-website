@@ -40,6 +40,7 @@ class ContractBuilder
             'end_date' => 'End date (or "not applicable")',
             'probation_months' => 'Probation months',
             'monthly_salary' => 'Gross monthly salary (R)',
+            'pay_day' => 'Pay day (for example the 25th day of each month)',
             'hourly_rate' => 'Hourly rate (R)',
             'hours_per_week' => 'Ordinary hours per week',
             'monthly_hours' => 'Ordinary hours per month',
@@ -77,7 +78,7 @@ class ContractBuilder
             'company_address' => $company['address'],
             'signatory_name' => $company['signatory_name'],
             'employee_name' => $employee?->full_name ?? '',
-            'employee_id_number' => $employee?->ID_number ?: '____________',
+            'employee_id_number' => $employee?->identityNumber() ?: '____________',
             'employee_address' => $employee?->address ?: '____________',
             'job_title' => $contract->job_title_name,
             'contract_type' => $contract->typeLabel(),
@@ -85,6 +86,7 @@ class ContractBuilder
             'end_date' => $contract->end_date ? $contract->end_date->format('j F Y') : 'not applicable',
             'probation_months' => (string) (int) $contract->probation_months,
             'monthly_salary' => 'R'.number_format($salary, 2),
+            'pay_day' => \App\Models\ContractDefault::current()->payDayLabel(),
             'hourly_rate' => 'R'.number_format($monthlyHours > 0 ? $salary / $monthlyHours : 0, 2),
             'hours_per_week' => rtrim(rtrim(number_format($hours, 2), '0'), '.'),
             'monthly_hours' => rtrim(rtrim(number_format($monthlyHours, 2), '0'), '.'),
@@ -188,14 +190,14 @@ class ContractBuilder
             $html .= '</section>';
         }
 
-        $html .= $this->signatureBlock($contract);
-
         foreach ($schedules as $i => $c) {
             $html .= '<section class="schedule">';
             $html .= '<h2>SCHEDULE '.($i + 1).'</h2><h3 class="schedule-title">'.e(mb_strtoupper($this->fill($c['title'], $vars, $refs))).'</h3>';
             $html .= $this->renderBody($c['body'], '', $vars, $refs);
             $html .= '</section>';
         }
+
+        $html .= $this->signatureBlock($contract);
 
         return $this->header($contract, $vars).$html;
     }
@@ -241,7 +243,7 @@ class ContractBuilder
             : '<p>Signature: ______________________________</p><p>Date: ______________________________</p>';
 
         return '<div class="sig"><p><strong>The Employee</strong></p>'.$sig
-            .'<p>Name: '.e($c->employee?->full_name).'</p><p>ID number: '.e($c->employee?->ID_number ?: '—').'</p></div>';
+            .'<p>Name: '.e($c->employee?->full_name).'</p><p>ID number: '.e($c->employee?->identityNumber() ?: '—').'</p></div>';
     }
 
     protected function signatureImage(EmployeeContract $c): string

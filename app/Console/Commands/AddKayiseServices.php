@@ -3,109 +3,150 @@
 namespace App\Console\Commands;
 
 use App\Models\Service;
+use App\Models\ServicePackage;
+use App\Models\ServicePackageFeature;
+use App\Models\ServiceTier;
+use App\Models\ServiceTierPage;
+use App\Models\Subservice;
+use App\Support\KayiseOffers;
 use Illuminate\Console\Command;
+use Illuminate\Support\Facades\DB;
 
 class AddKayiseServices extends Command
 {
-    protected $signature = 'kayise:add-services';
-    protected $description = 'Add KAYISE IT services to the database';
+    protected $signature = 'kayise:add-services {--prune : Remove services that are not in KayiseOffers}';
 
-    public function handle()
+    protected $description = 'Sync KAYISE IT commercial offers and packages from KayiseOffers';
+
+    public function handle(): int
     {
-        $services = [
-            [
-                'name' => 'Software Development',
-                'slug' => 'software_development',
-                'description' => 'Custom software solutions tailored to your business needs. We develop enterprise applications, APIs, and integration solutions that drive efficiency and growth.',
-                'price' => 0.00,
-                'icon' => 'software.svg',
-                'service_id' => 'S001',
-                'service_type' => 'dynamic',
-            ],
-            [
-                'name' => 'Web Development',
-                'slug' => 'web_development',
-                'description' => 'Our company specializes in creating contemporary and adaptable websites. You can view our available packages listed below.',
-                'price' => 0.00,
-                'icon' => 'web.svg',
-                'service_id' => 'S002',
-                'service_type' => 'dynamic',
-            ],
-            [
-                'name' => 'IT Consulting',
-                'slug' => 'it_consulting',
-                'description' => 'Strategic IT consulting services to help your business optimize technology infrastructure, plan digital transformation, and maximize operational efficiency.',
-                'price' => 0.00,
-                'icon' => 'tele.svg',
-                'service_id' => 'S003',
-                'service_type' => 'dynamic',
-            ],
-            [
-                'name' => 'Tech Support',
-                'slug' => 'tech_support',
-                'description' => 'We offer support to companies and customers when they have problems using tech equipment, software, and/or services.',
-                'price' => 0.00,
-                'icon' => 'tech.svg',
-                'service_id' => 'S004',
-                'service_type' => 'dynamic',
-            ],
-            [
-                'name' => '4IR Skills Training',
-                'slug' => '4ir_skills_training',
-                'description' => 'We provide 4th Industrial Revolution skills training programmes',
-                'price' => 0.00,
-                'icon' => '4ir.svg',
-                'service_id' => 'S005',
-                'service_type' => 'dynamic',
-            ],
-            [
-                'name' => 'Cloud Hosting Services',
-                'slug' => 'cloud_hosting_services',
-                'description' => 'Comprehensive cloud hosting solutions on Microsoft Azure, Amazon AWS, and other leading platforms. We help you migrate, manage, and optimize your cloud infrastructure.',
-                'price' => 0.00,
-                'icon' => 'saas.svg',
-                'service_id' => 'S006',
-                'service_type' => 'dynamic',
-            ],
-            [
-                'name' => 'Data Backup & Recovery',
-                'slug' => 'data_backup_recovery',
-                'description' => 'Professional data backup, recovery, and cleaning services. We protect your critical data with automated backups and provide fast recovery solutions when disaster strikes.',
-                'price' => 0.00,
-                'icon' => 'brand.svg',
-                'service_id' => 'S007',
-                'service_type' => 'dynamic',
-            ],
-            [
-                'name' => 'Networking',
-                'slug' => 'networking',
-                'description' => 'Complete networking solutions including network design, installation, configuration, and maintenance. We ensure reliable connectivity and optimal performance for your business.',
-                'price' => 0.00,
-                'icon' => 'tele.svg',
-                'service_id' => 'S008',
-                'service_type' => 'dynamic',
-            ],
-        ];
+        $keepIds = KayiseOffers::keepServiceIds();
+        $synced = 0;
 
-        $added = 0;
-        $skipped = 0;
+        DB::transaction(function () use ($keepIds, &$synced) {
+            foreach (KayiseOffers::definitions() as $offer) {
+                $service = Service::query()
+                    ->where('service_id', $offer['service_id'])
+                    ->orWhere('slug', $offer['slug'])
+                    ->first();
 
-        foreach ($services as $serviceData) {
-            $existingService = Service::where('slug', $serviceData['slug'])
-                ->orWhere('service_id', $serviceData['service_id'])
-                ->first();
-            
-            if (!$existingService) {
-                Service::create($serviceData);
-                $this->info("✓ Added: {$serviceData['name']}");
-                $added++;
-            } else {
-                $this->line("⊘ Skipped: {$serviceData['name']} (already exists)");
-                $skipped++;
+                if (! $service) {
+                    $service = new Service;
+                    $service->service_id = $offer['service_id'];
+                }
+
+                $service->fill([
+                    'service_id' => $offer['service_id'],
+                    'name' => $offer['name'],
+                    'slug' => $offer['slug'],
+                    'description' => $offer['description'],
+                    'icon' => $offer['icon'],
+                    'service_type' => 'dynamic',
+                    'price' => 0,
+                ]);
+                $service->save();
+
+                $this->syncTiersAndPackages($service, $offer);
+                $synced++;
+                $this->info("✓ Synced: {$offer['name']}");
+            }
+
+            if ($this->option('prune')) {
+                $retired = Service::query()
+                    ->whereNotIn('service_id', $keepIds)
+                    ->get();
+
+                foreach ($retired as $old) {
+                    Subservice::where('service_id', $old->service_id)->delete();
+                    $this->line("⊘ Removed: {$old->name} ({$old->service_id})");
+                    $old->delete();
+                }
+            }
+        });
+
+        $this->info("Completed. Synced {$synced} offers.".($this->option('prune') ? ' Pruned retired services.' : ''));
+
+        return self::SUCCESS;
+    }
+
+    /**
+     * @param  array<string, mixed>  $offer
+     */
+    protected function syncTiersAndPackages(Service $service, array $offer): void
+    {
+        $body = $offer['description']."\n\nBest for: ".$offer['best_for']."\nRevenue model: ".$offer['revenue_model'];
+
+        $small = ServiceTier::updateOrCreate(
+            ['service_id' => $service->id, 'tier_key' => ServiceTier::TIER_SMALL],
+            ['label' => 'Small business', 'pricing_mode' => ServiceTier::MODE_QUOTE]
+        );
+        ServiceTierPage::updateOrCreate(
+            ['service_tier_id' => $small->id],
+            [
+                'meta_title' => $offer['name'].' for small business | KAYISE IT',
+                'meta_description' => $offer['description'],
+                'hero_heading' => $offer['name'],
+                'hero_subheading' => $offer['best_for'],
+                'body' => $body,
+                'primary_cta_label' => 'Request this service',
+                'primary_cta_href' => url('/contact'),
+            ]
+        );
+
+        $medium = ServiceTier::updateOrCreate(
+            ['service_id' => $service->id, 'tier_key' => ServiceTier::TIER_MEDIUM],
+            ['label' => 'Growing teams', 'pricing_mode' => ServiceTier::MODE_PACKAGES]
+        );
+        ServiceTierPage::updateOrCreate(
+            ['service_tier_id' => $medium->id],
+            [
+                'meta_title' => $offer['name'].' packages | KAYISE IT',
+                'meta_description' => $offer['description'],
+                'hero_heading' => $offer['name'],
+                'hero_subheading' => 'Packages aligned to how you buy: project, retainer or programme.',
+                'body' => $body,
+                'primary_cta_label' => 'View packages',
+                'primary_cta_href' => '#packages',
+            ]
+        );
+
+        ServicePackage::where('service_tier_id', $medium->id)->delete();
+        foreach ($offer['packages'] as $i => $pkg) {
+            $package = ServicePackage::create([
+                'service_tier_id' => $medium->id,
+                'name' => $pkg['name'],
+                'price' => $pkg['price'] ?? 0,
+                'description' => $pkg['description'] ?? null,
+                'sort_order' => $i,
+            ]);
+            $featureLabels = \App\Support\KayiseOffers::featureLabelsForPackage($pkg);
+            foreach ($featureLabels as $fi => $feature) {
+                if ($feature === '') {
+                    continue;
+                }
+                ServicePackageFeature::create([
+                    'service_package_id' => $package->id,
+                    'feature' => $feature,
+                    'sort_order' => $fi,
+                ]);
             }
         }
 
-        $this->info("\nCompleted! Added: {$added}, Skipped: {$skipped}");
-        return 0;
+        $enterprise = ServiceTier::updateOrCreate(
+            ['service_id' => $service->id, 'tier_key' => ServiceTier::TIER_ENTERPRISE],
+            ['label' => 'Enterprise', 'pricing_mode' => ServiceTier::MODE_QUOTE]
+        );
+        ServiceTierPage::updateOrCreate(
+            ['service_tier_id' => $enterprise->id],
+            [
+                'meta_title' => $offer['name'].' — Enterprise | KAYISE IT',
+                'meta_description' => $offer['description'],
+                'hero_heading' => $offer['name'].' — Enterprise',
+                'hero_subheading' => 'Institutional contracts, multi-site delivery and custom programmes.',
+                'body' => $body,
+                'primary_cta_label' => 'Request a quote',
+                'primary_cta_href' => url('/contact'),
+            ]
+        );
     }
 }

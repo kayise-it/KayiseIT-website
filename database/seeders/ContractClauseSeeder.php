@@ -61,7 +61,8 @@ In this Agreement, unless the context indicates otherwise:
 - "Effective Date" means {effective_date};
 - "End Date" means {end_date};
 - "Financial Year" means the Company's financial year, which runs from 1 March to the last day of February;
-- "KIT System" means the Company's customer, project and management systems, including KAYISE OS, or any replacement system the Company designates in writing;
+- "KIT System" means the Company's customer, project and management systems, including the employee profile and KAYISE OS, or any replacement system the Company designates in writing;
+- "KAYISE OS" means the Company's work desk. On a company Windows PC or Mac it includes Kayise Endpoint, which checks in about every 30 seconds with the machine name, the company email used to unlock it, and whether the network gate is on. It does not record apps, websites, keystrokes, screenshots, location, files on the device, or messages in other apps;
 - "LRA" means the Labour Relations Act 66 of 1995;
 - "POPIA" means the Protection of Personal Information Act 4 of 2013.
 
@@ -114,7 +115,7 @@ The Employee shall perform the roles and responsibilities set out in {schedule:r
 
 The Employee shall serve the Company faithfully and diligently, devote the Employee's working hours to the Company's business, and comply with all lawful and reasonable instructions and policies of the Company.
 
-The Employee helps the Company win work. That includes bringing a customer, growing an existing customer, and proposing a new product, service or offer the Company can sell. How that contribution is recognised is set out in {clause:progression} and {clause:commission_share}.
+The Company wants sales from every position. The Employee helps the Company win work. That includes bringing a customer, growing an existing customer, and proposing a new product, service or offer the Company can sell. The Employee shall bring those sales at the target rate. Commission on those sales, and the loss that may follow if the target rate is not met, are set out in {clause:commission_share}. Pay review is set out in {clause:progression}.
 
 Before the Employee takes an error in the Employee's own work to management, the Employee completes the three checks in {clause:work_check}. Repeating that breach after a warning can end the employment.
 TXT],
@@ -142,6 +143,23 @@ The Employee shall submit a short weekly report to {reports_to} by 15:00 every F
 All figures in a report must be drawn from the KIT System. Any difference between a report and the KIT System must be explained in the report.
 
 Timely and accurate reporting is a condition of this Agreement. A late, incomplete or inaccurate report is dealt with under {schedule:discipline}. A falsified report constitutes serious misconduct.
+
+The weekly report does not replace the monthly report required by {clause:monthly_report}.
+TXT],
+            ['key' => 'monthly_report', 'sort' => 72, 'title' => 'Monthly reports', 'body' => <<<'TXT'
+The Company requires a monthly report from the Employee. This is a condition of this Agreement.
+
+By 15:00 on the third working day of each month, the Employee shall submit a written monthly report to {reports_to} by email, covering the previous month. The report includes:
+- the work completed in that month, measured against the duties and targets in {schedule:roles};
+- the work planned for the coming month;
+- the results for the month, with every figure drawn from the KIT System, and an explanation of any difference between the report and the KIT System; and
+- obstacles, risks and the support the Employee needs from the Company.
+
+Where another clause, or {schedule:roles}, sets a different due date or a more specific form, the Employee follows that date and that form. A report that meets it satisfies this clause. The Employee does not submit a second monthly report.
+
+The Company and the Employee discuss the report at the monthly review under {schedule:performance}.
+
+A late, missing, incomplete or inaccurate monthly report is dealt with under {schedule:discipline}. A falsified report is serious misconduct.
 TXT],
             ['key' => 'authority', 'sort' => 80, 'title' => 'Limits of authority', 'body' => <<<'TXT'
 Only the CEO may bind the Company. The Employee may not, without the CEO's prior written approval:
@@ -187,24 +205,61 @@ TXT],
 A change in the basic salary or the program fee is dealt with in {clause:progression}.
 TXT],
             ['key' => 'commission_share', 'sort' => 118, 'title' => 'Commission', 'body' => <<<'TXT'
-Every employee can earn commission on top of the basic salary or program fee. Commission is never deducted from that basic pay.
+The Company wants sales, and it pays commission for those sales. Commission is paid on top of the basic salary or program fee, and it is never deducted from that basic pay.
+
+The Employee shall bring sales at the target rate. The target rate is the sales target in {schedule:roles}. Where that schedule does not set a sales target, the target rate is the monthly sales target the CEO gives the Employee in writing.
+
+Failure to bring sales at the target rate may result in loss. That loss may be the commission the Employee would have earned on the sales that were not brought. It may also be the loss of the position, where the failure is dealt with under {schedule:performance}. The basic salary or program fee is not reduced because the target rate was missed, and the employment does not end for that reason unless the procedure in {schedule:performance} has been followed.
 
 The Employee earns commission when a customer pays the Company for work the Employee introduced, or for a product, service or offer the Employee proposed and the Company agreed in writing to sell. Introducing work includes a new customer, further work from an existing customer, and a new idea the Company adopts.
 
-Gross profit means the invoice value excluding VAT, less the direct cost of that offering on the Company's price list. Commission is 4% of the gross profit on the paid sale. It is paid with the next pay cycle after the customer pays, together with a short statement of the sale and the amount.
+The purpose of this commission is to reward sales, so that employees want to bring them, while the Company keeps enough of the margin to grow.
 
-Where another clause or schedule of this Agreement sets a commission for the Employee's ordinary sales, that clause or schedule is used for those sales. This clause is used for a new product, service or offer the Employee proposes. The same sale is not commissioned twice.
+Commission is calculated on the verified gross profit of each deal, and on nothing else. Gross profit means the client payments the Company has received for that deal, excluding VAT, less the direct delivery costs, refunds, discounts, chargebacks and project-specific expenses of that deal.
 
-If the customer receives a refund or credit note, or cancels, within 90 days after payment, the commission on that portion is reversed against later commission only. The Employee consents to that reversal under section 34 of the BCEA. It is never taken from the basic salary or the program fee.
+A deal is the work in one approved quotation, statement of work or contract. Related invoices, phases and a renewal of that same contract are one deal.
+
+Commission becomes payable only when the client has paid and the funds have cleared, the direct costs have been captured and verified, and the deal is recorded in the Commission Register. Each cleared payment fills the bands below in order, on the gross profit collected so far on that deal. Commission is calculated each month and paid with the following month's salary, with a short statement of each deal and the amount.
+
+The bands are marginal. Each rate applies only to the gross profit inside that band. Gross profit already earned in a lower band keeps that rate when the deal grows.
+
+| Gross profit collected on the deal | Rate on that portion |
+| First R20,000 | 15% |
+| R20,001 to R45,000 | 10% |
+| R45,001 to R250,000 | 12% |
+| Above R250,000 | The rate written on the quotation |
+
+A deal with R45,000 of gross profit earns R5,500. That is 15% of the first R20,000 (R3,000) plus 10% of the next R25,000 (R2,500). A deal with R100,000 of gross profit earns R12,100. A deal with R250,000 of gross profit earns R30,100.
+
+On gross profit above R250,000, the CEO writes one of these rates on the quotation before the quotation or the contract is issued:
+
+| How the deal was won | Rate above R250,000 |
+| The Employee originated, negotiated and closed the deal | 5% |
+| The Employee led the deal, with support from the Company | 4% |
+| The Company or the Director brought the deal, or the deal is strategic | 3% |
+
+A recurring contract earns commission on the verified gross profit of the first 12 months. From month 13, commission is paid only on the increase in that month's gross profit above the average monthly gross profit of those first 12 months. That increase continues in the same bands.
+
+The Company and the Employee shall keep a Commission Register spreadsheet. It is the record used to track, audit and approve commission. If a deal is not recorded and approved in that register, commission on it is not payable.
+
+Where the Employee leads a deal and another salesperson materially assists, the commission on that deal is split 60% to the Employee and 40% to the salesperson who assisted. Where one person brings and closes the deal, that person earns the full commission. The CEO approves every split in writing before it is paid.
+
+Where another clause or schedule of this Agreement adds rules for the Employee's ordinary sales, those rules apply together with these rates. This clause is also used for a new product, service or offer the Employee proposes. The same sale is not commissioned twice.
+
+If the customer receives a refund or credit note, or the deal is cancelled, unpaid or charged back, the commission on that portion is reversed against unpaid commission and later commission only. The Employee consents to that reversal under section 34 of the BCEA. It is never taken from the basic salary or the program fee.
+
+Where the Employee brings at least R45,000 of verified gross profit in each of two consecutive calendar months, the Director reviews the basic salary or program fee. Any increase is confirmed in writing and takes effect on the date stated in that record. Basic pay stays at or above the floor in {clause:statutory_floor}.
+
+A change to these rates applies only to a deal quoted after the change is agreed in writing. It is not applied to a deal already quoted.
 TXT],
             ['key' => 'progression', 'sort' => 125, 'title' => 'Progression', 'body' => <<<'TXT'
-The Company is growing, and pay is reviewed as it grows. The Company will review the Employee's pay at least once in each Financial Year. Where the Company's results support an increase, and the Employee has contributed to those results, the Company will increase the basic salary or the program fee and record the increase in writing. The increase takes effect on the date stated in that record.
+The Company is growing, and pay is reviewed as it grows. The Company will review the Employee's pay at least once in each Financial Year. A review after two consecutive months of at least R45,000 verified gross profit is dealt with in {clause:commission_share}. Where the Company's results support an increase, and the Employee has contributed to those results, the Company will increase the basic salary or the program fee and record the increase in writing. The increase takes effect on the date stated in that record.
 
 Contribution includes the Employee's own duties and the Employee's part in winning work under {clause:duties}. A new idea counts when the Employee puts it to the CEO and the Company agrees in writing to sell it. Commission on that work is paid under {clause:commission_share}.
 
 The Company does not reduce the basic salary or the program fee because a month was quiet, because commission was low, or because an idea was not adopted. If the results do not support an increase, the review says so in writing and the basic pay stays as it is.
 
-Basic pay stays at or above the floor in {clause:statutory_floor}, whatever the review decides. Missing a sales idea is not, on its own, a reason to dismiss. Repeated failure to meet the standards of the role is dealt with under {schedule:performance}.
+Basic pay stays at or above the floor in {clause:statutory_floor}, whatever the review decides. Failure to bring sales at the target rate may result in loss, as {clause:commission_share} provides. Repeated failure to meet the standards of the role is dealt with under {schedule:performance}.
 TXT],
             ['key' => 'bonuses', 'sort' => 120, 'title' => 'Bonuses', 'body' => <<<'TXT'
 The Company may, in its discretion, pay a once-off bonus for the Employee's contribution to a grant, tender, partnership or project. Any such bonus is agreed in writing for that matter only and creates no entitlement to any future bonus.
@@ -232,7 +287,7 @@ When using their own vehicle, the Employee must hold a valid driver's licence an
 Other business expenses are reimbursed only if approved in advance and claimed within 30 days with a valid tax invoice or receipt.
 TXT],
             ['key' => 'leave', 'sort' => 150, 'title' => 'Leave and public holidays', 'body' => <<<'TXT'
-Annual leave: the Employee is entitled to {annual_leave_days} working days of paid annual leave in each 12-month leave cycle, accruing monthly. Leave is taken at times agreed in advance and is recorded in the Company's leave register. The Company may require the Employee to take up to five days of annual leave during its December closing period. Accrued annual leave not taken is paid out on termination of employment.
+Annual leave: the Employee is entitled to {annual_leave_days} working days of paid annual leave in each 12-month leave cycle, accruing monthly. Leave is requested on the employee profile in the KIT System, at times agreed in advance. That profile is the Company's leave register. The Company may require the Employee to take up to five days of annual leave during its December closing period. Accrued annual leave not taken is paid out on termination of employment.
 
 Sick leave: the Employee is entitled to 30 days of paid sick leave in each 36-month cycle. During the first six months of service, the Employee is entitled to one day of paid sick leave for every 26 days worked.
 
@@ -249,14 +304,23 @@ TXT],
             ['key' => 'systems', 'sort' => 160, 'title' => 'Company systems and monitoring', 'body' => <<<'TXT'
 The Employee shall use the Company's systems for all work, and in particular shall:
 - record work, contacts, meetings and outcomes in the KIT System by the end of each working day;
-- use the KAYISE IT email address for all written communication with customers and partners; and
-- use Trello for tasks and Google Drive for documents, as the Company directs.
+- use the KAYISE IT email address for all written communication with customers and partners;
+- use the KIT System for tasks and Google Drive for documents, as the Company directs;
+- request leave, and keep the other staff records the Company provides there, on the employee profile in the KIT System.
 
 The Employee shall not keep customer information only on a personal device or personal account. Where the Employee communicates with a customer on WhatsApp, the substance of the communication is recorded in the KIT System on the same day.
 
-The Company's email, systems, devices and accounts, including KAYISE OS, are provided for business purposes. The Employee consents to the Company monitoring, accessing and keeping records of them for legitimate business purposes, including performance measurement, security and the investigation of misconduct. The Company does not monitor the Employee's private communications on personal devices.
+The Company will install KAYISE OS on each company device it issues to the Employee. On a company Windows PC or Mac, that install includes Kayise Endpoint. The Employee must leave KAYISE OS and Kayise Endpoint installed and switched on, and must not bypass the network gate.
 
-No decision about the Employee's remuneration, discipline or employment is made on the basis of monitoring data alone. A person reviews the facts, and the Employee is given an opportunity to respond, before any such decision is made.
+The Employee may use the desk only after the owner has allowed the Employee's work email. Sign-in is by a code sent to that email. On a company Windows PC or Mac where the network gate is on, the Employee must unlock the machine with that company email. Until then, outbound internet other than the Company's allowlist stays blocked.
+
+KAYISE OS keeps these records: the Employee's desk sign-in; actions the Employee takes in the desk, written to the desk audit log; and, while Kayise Endpoint is running, a check-in about every 30 seconds with the machine name, the company email used to unlock it, and whether the network gate is on. Only the owner can see the machine list.
+
+The owner uses those records, together with the quotes, invoices, payments and commission entries in KAYISE OS, when deciding to hire, to end employment, to promote, to demote, and to pay commission. Commission is calculated from the signed gross profit on a quote or invoice and from the cash collected, using the Company's commission rates. The owner makes the decision.
+
+A desk session ends when the owner removes the Employee's access, or after 30 days with no use. Removing access ends the Employee's desk sessions.
+
+KAYISE OS does not record apps used, websites visited, keystrokes, screenshots, location, files stored on the device, or messages in other apps.
 TXT],
             ['key' => 'equal_treatment', 'sort' => 165, 'title' => 'Equal treatment', 'body' => <<<'TXT'
 The Company will not unfairly discriminate against the Employee on a ground listed in section 6 of the Employment Equity Act 55 of 1998, including race, gender, sex, pregnancy, marital status, family responsibility, ethnic or social origin, colour, sexual orientation, age, disability, religion, HIV status, conscience, belief, political opinion, culture, language, birth, or any other arbitrary ground.
@@ -393,7 +457,7 @@ TXT],
             ['key' => 'acknowledgement', 'sort' => 910, 'title' => 'Acknowledgement by the Employee', 'body' => <<<'TXT'
 The Employee confirms that:
 - this Agreement was made available with the opportunity to obtain advice before acceptance;
-- its terms, including the duration, the roles and responsibilities, the targets, the reporting requirements and the ways in which the employment may end, were explained and are understood;
+- its terms, including the duration, the roles and responsibilities, the targets, the reporting requirements, including the monthly report in {clause:monthly_report}, and the ways in which the employment may end, were explained and are understood;
 - the duty in {clause:work_check}, to check the Employee's own work three times before taking an error to management, was explained, and the Employee understands that repeating that breach after a warning can end the employment;
 - the Employee agrees to the deductions in {clause:deductions} and consents to the monitoring in {clause:systems}; and
 - the Employee has received a copy of this Agreement.
@@ -403,7 +467,7 @@ TXT],
 
             // ── Common schedules ──
             ['key' => 'performance', 'section' => 'schedule', 'sort' => 500, 'title' => 'Performance management procedure', 'body' => <<<'TXT'
-Monthly review: in the first week of each month, {reports_to} and the Employee hold a review meeting at which they discuss the Employee's reports, compare results with {schedule:roles}, and record what is going well, what must improve and the agreed actions. Both confirm the record, and the Employee receives a copy.
+Monthly review: in the first week of each month, {reports_to} and the Employee hold a review meeting at which they discuss the monthly report required by {clause:monthly_report} and the Employee's other reports, compare results with {schedule:roles}, and record what is going well, what must improve and the agreed actions. Both confirm the record, and the Employee receives a copy.
 
 Probation review: at the end of probation, the Company confirms one of the following outcomes in writing:
 - confirmation, where the required standards were met;
@@ -424,7 +488,7 @@ TXT],
 The sanction depends on the seriousness of the offence and whether it is repeated. The following list is a guide and not a closed list, and the circumstances of each case are considered.
 
 | Offence | First offence | Second offence | Third offence |
-| Late arrival, failure to update the KIT System, or a late or incomplete report | Verbal warning | Written warning | Final written warning |
+| Late arrival, failure to update the KIT System, or a late, missing or incomplete weekly or monthly report | Verbal warning | Written warning | Final written warning |
 | Absence without notifying the Company | Written warning | Final written warning | Dismissal |
 | Failure to follow a lawful and reasonable instruction | Written warning | Final written warning | Dismissal |
 | Taking an error in the Employee's own work to management without the three checks in {clause:work_check} | Verbal warning | Written warning | Dismissal |
@@ -481,7 +545,7 @@ This checklist is completed on every termination, whatever the reason, and the s
 | Introductions to key customers and partners by email | Employee | Before last day |
 | Laptop, telephone, access card, samples and documents returned | Employee | Last day |
 | Company and customer information deleted from personal devices and accounts, confirmed in writing | Employee | Last day |
-| Access to email, KIT System, Trello, Google Drive and KAYISE OS closed; passwords changed | CEO | Last day |
+| Access to email, KIT System, Google Drive and KAYISE OS closed; passwords changed | CEO | Last day |
 | Leave balance confirmed and leave clearance issued | CEO | Last day |
 | Final pay calculated and paid | CEO and bookkeeper | Within 7 days |
 | Certificate of service, UI-19 and IRP5 issued | CEO | Within 7 days |
@@ -513,7 +577,7 @@ TXT],
         return [
             'business-developer' => [
                 ['key' => 'bd_reporting', 'sort' => 75, 'title' => 'Monthly business development reporting', 'body' => <<<'TXT'
-By no later than the third working day of each month, the Employee shall submit to the CEO, by email, a monthly business development report in the form and with the content set out in {schedule:bd_report}, covering the previous month and the Financial Year to date.
+By no later than the third working day of each month, the Employee shall submit to the CEO, by email, a monthly business development report in the form and with the content set out in {schedule:bd_report}, covering the previous month and the Financial Year to date. That report is the monthly report required by {clause:monthly_report}. The Employee does not submit a second monthly report.
 
 The purpose of the report is to enable the Company to track whether it is meeting its overall goal for the Financial Year. The CEO sets that goal in writing at the start of each Financial Year.
 TXT],
@@ -595,32 +659,35 @@ TXT,
                     'key' => 'commission', 'section' => 'schedule', 'sort' => 30,
                     'title' => 'Commission and lead rules',
                     'body' => <<<'TXT'
-Definitions: "Gross profit" means the invoice value excluding VAT, less the direct cost shown for that offering on the Price List. "Paid sale" means a sale for which the Company has received payment in full. "New customer" means a customer that has not bought from the Company in the 12 months before the Employee registered it in the KIT System. "House account" means a customer or prospect on the house-account list issued by the CEO.
+Definitions: "Gross profit" means the client payments the Company has received for that deal, excluding VAT, less the direct delivery costs, refunds, discounts, chargebacks and project-specific expenses of that deal. "Paid sale" means a sale for which the Company has received payment in full and the funds have cleared. "New customer" means a customer that has not bought from the Company in the 12 months before the Employee registered it in the KIT System. "House account" means a customer or prospect on the house-account list issued by the CEO. "Commission Register" means the Commission Register spreadsheet kept under {clause:commission_share}. A deal is the work in one approved quotation, statement of work or contract. Related invoices, phases and a renewal of that same contract are one deal.
 
 Lead registration: a lead belongs to the Employee once registered in the KIT System with a named contact person and the date of first contact, provided that no other person at the Company registered it in the preceding 90 days. A registration remains valid for 90 days and continues for as long as genuine activity is recorded on the lead at least every 30 days. Disputes about ownership of a lead are decided by the CEO in writing.
 
 No commission is paid on house accounts (unless the CEO assigns one to the Employee in writing), on SETA or other grant funding, on tenders, or on any sale concluded below the approved price without prior written approval.
 
-Shared transactions: where the CEO or another employee performs a substantial part of the work on a transaction, the split of commission is agreed in writing when the transaction is registered. If no split is agreed, the Employee earns 50% of the commission on that transaction.
+Shared transactions: where the Employee leads a deal and another salesperson materially assists, the commission is split 60% to the Employee and 40% to the salesperson who assisted. Where one person brings and closes the deal, that person earns the full commission. The CEO approves every split in writing before it is paid.
 
-Commission is calculated monthly on the gross profit from paid sales in that month, at the following rates on each portion:
+Commission is calculated on the verified gross profit collected on each deal. Each cleared payment fills the bands below in order. Each rate applies only to the gross profit inside that band. Gross profit already earned in a lower band keeps that rate when the deal grows. These are the same rates as {clause:commission_share}.
 
-| Gross profit from paid sales in the month | Rate on that portion |
-| R0 to R25,000 | 4% |
-| R25,001 to R50,000 | 7% |
-| Above R50,000 | 10% |
+| Gross profit collected on the deal | Rate on that portion |
+| First R20,000 | 15% |
+| R20,001 to R45,000 | 10% |
+| R45,001 to R250,000 | 12% |
+| Above R250,000 | The rate written on the quotation |
 
-By way of example, gross profit of R30,000 in a month earns commission of R1,350, being 4% of R25,000 (R1,000) plus 7% of R5,000 (R350).
+By way of example, gross profit of R45,000 earns commission of R5,500, being 15% of the first R20,000 (R3,000) plus 10% of the next R25,000 (R2,500). Gross profit of R100,000 earns R12,100. Gross profit of R250,000 earns R30,100.
 
-New-customer bonus: the Company pays a bonus of R300 for each new customer once that customer's first invoice has been paid in full.
+On gross profit above R250,000, the CEO writes one of these rates on the quotation before the quotation or the contract is issued. The Employee originated, negotiated and closed the deal: 5%. The Employee led the deal, with support from the Company: 4%. The Company or the Director brought the deal, or the deal is strategic: 3%.
+
+A recurring contract earns commission on the verified gross profit of the first 12 months. From month 13, commission is paid only on the increase in that month's gross profit above the average monthly gross profit of those first 12 months. That increase continues in the same bands.
 
 Discounts: the Employee may grant a discount of up to 5% off the Price List. Any greater discount requires the CEO's written approval before it is offered. Every discount reduces the gross profit on which commission is calculated.
 
-Commission reversal: if a customer receives a refund or credit note, or cancels, within 90 days after payment, the commission on that portion is reversed and deducted from the Employee's next commission payment only, never from the basic salary. The Employee consents to this deduction in terms of section 34 of the BCEA.
+Commission reversal: if a customer receives a refund or credit note, or the deal is cancelled, unpaid or charged back, the commission on that portion is reversed and deducted from unpaid commission and the Employee's later commission only, never from the basic salary. The Employee consents to this deduction in terms of section 34 of the BCEA.
 
-Payment: commission on sales paid during a month is paid with the following month's salary, together with a statement listing each sale, its gross profit and the commission earned. After the employment ends, the Employee remains entitled to commission on transactions for which a signed order was received before the last working day, provided that the customer pays within 90 days after that day.
+Payment: commission is calculated each month and paid with the following month's salary, once the client's payment has cleared, the direct costs have been verified, and the deal is recorded in the Commission Register, together with a statement listing each deal, its gross profit and the commission earned. After the employment ends, the Employee remains entitled to commission on transactions for which a signed order was received before the last working day, provided that the customer pays within 90 days after that day and the deal is recorded and approved in the Commission Register.
 
-Commission is included in the calculation of leave pay and UIF contributions. The rates and rules in this Schedule are reviewed quarterly; changes apply only to future months, must be agreed in writing and are never applied retrospectively.
+Commission is included in the calculation of leave pay and UIF contributions. A change to these rates applies only to a deal quoted after the change is agreed in writing. It is not applied to a deal already quoted.
 TXT,
                 ],
             ],
@@ -655,7 +722,7 @@ TXT,
                 'the Project Manager plans, delivers and closes customer projects on time, within budget and to the agreed scope, and keeps the CEO and customers informed of progress and risks.',
                 [
                     'Planning' => ['prepare project plans, timelines, budgets and resource schedules for approval', 'agree scope, milestones and acceptance criteria with customers in writing'],
-                    'Delivery' => ['coordinate staff, facilitators and subcontractors', 'track progress in Trello and the KIT System and hold weekly status meetings', 'manage changes to scope through written change requests', 'identify risks and issues early and escalate them to the CEO'],
+                    'Delivery' => ['coordinate staff, facilitators and subcontractors', 'track progress in the KIT System and hold weekly status meetings', 'manage changes to scope through written change requests', 'identify risks and issues early and escalate them to the CEO'],
                     'Close-out' => ['obtain signed customer acceptance', 'confirm invoicing milestones with the bookkeeper', 'prepare a close-out report with lessons learnt'],
                 ],
                 "Targets:\n\n| Measure | Target |\n| Milestones delivered on time | 90% |\n| Projects within approved budget | 95% |\n| Weekly status report | Every Friday |"

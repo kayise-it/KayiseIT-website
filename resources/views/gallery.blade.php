@@ -7,15 +7,7 @@
         <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/glightbox@3.3.0/dist/css/glightbox.min.css">
         <style>
             .gallery-lightbox-links {
-                position: absolute;
-                width: 1px;
-                height: 1px;
-                padding: 0;
-                margin: -1px;
-                overflow: hidden;
-                clip: rect(0, 0, 0, 0);
-                white-space: nowrap;
-                border: 0;
+                display: none !important;
             }
             .glightbox-clean .gslide-description {
                 background: rgba(0, 0, 0, 0.55);
@@ -41,7 +33,7 @@
 
     <div class="container mx-auto ki-page">
         @if (!empty($galleries))
-            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
                 @foreach ($galleries as $gallery)
                     <button
                         type="button"
@@ -76,7 +68,7 @@
                 @endforeach
             </div>
 
-            <div class="gallery-lightbox-links" aria-hidden="true">
+            <div class="gallery-lightbox-links" hidden aria-hidden="true">
                 @foreach ($galleries as $gallery)
                     @foreach ($gallery['photos'] as $index => $photo)
                         @continue(empty($photo['path']))
@@ -85,9 +77,8 @@
                             class="glightbox"
                             data-gallery="gallery-{{ $gallery['gallery_id'] }}"
                             data-glightbox="title: {{ e($gallery['name']) }}; description: {{ $index + 1 }} / {{ count($gallery['photos']) }}"
-                        >
-                            {{ $gallery['name'] }} photo {{ $index + 1 }}
-                        </a>
+                            aria-label="{{ $gallery['name'] }} photo {{ $index + 1 }}"
+                        ></a>
                     @endforeach
                 @endforeach
             </div>
@@ -97,6 +88,11 @@
             </div>
         @endif
     </div>
+
+    <x-cta.block
+        template="photo-float"
+        primary-href="{{ route('contact') }}"
+    />
 
     @push('scripts')
         <script src="https://cdn.jsdelivr.net/npm/glightbox@3.3.0/dist/js/glightbox.min.js"></script>

@@ -2,6 +2,7 @@
 
 namespace App\Support;
 
+use App\Models\ContractDefault;
 use App\Models\Employee;
 use App\Models\EmployeeContract;
 use Illuminate\Support\Carbon;
@@ -410,7 +411,9 @@ class LabourLaw
             return "The Employee is paid {$money} for each program the Company assigns and the Employee completes. This is a program fee, not a monthly salary. It is paid by electronic transfer within seven days after the program ends.\n\n".self::salaryTable($breakdown, 'each time a program fee is paid')."\n\n".self::salaryNotes()."\n\nNo program fee is paid for a period in which the Company assigns no program.\n\nBefore each program the Company and the Employee agree in writing the dates, the hours and the work. Hours on a program do not exceed {$hoursLabel} hours a week unless the CEO agrees a higher number in writing for that program. A higher number is still paid at not less than the national minimum wage for the hours worked.";
         }
 
-        return "The Company shall pay the Employee a gross salary of {$money} a month ({$hoursLabel} hours a week, {$hourlyLabel} an hour) from {$start} to {$end}. It is paid by electronic transfer into the Employee's nominated bank account on or before the 25th day of each month or, if that day is not a working day, on the preceding working day.\n\n".self::salaryTable($breakdown, 'each month')."\n\n".self::salaryNotes();
+        $timing = ContractDefault::current()->paymentTiming();
+
+        return "The Company shall pay the Employee a gross salary of {$money} a month ({$hoursLabel} hours a week, {$hourlyLabel} an hour) from {$start} to {$end}. It is paid by electronic transfer into the Employee's nominated bank account {$timing}.\n\n".self::salaryTable($breakdown, 'each month')."\n\n".self::salaryNotes();
     }
 
     /**

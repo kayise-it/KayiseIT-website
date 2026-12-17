@@ -4,6 +4,8 @@ namespace App\Providers;
 
 use App\Mail\Transport\MultipartGraphTransport;
 use App\Models\SiteSetting;
+use App\Services\NavMenuService;
+use App\Support\BrandKit;
 use App\Support\CompanyProfile;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\View;
@@ -46,6 +48,23 @@ class AppServiceProvider extends ServiceProvider
 
         CompanyProfile::apply();
 
+        try {
+            config([
+                'company.brand_green' => BrandKit::color('footer_green'),
+                'company.header_green' => BrandKit::color('header_green'),
+            ]);
+        } catch (\Throwable) {
+            // Brand kit tables may not exist yet during early migrate/bootstrap.
+        }
+
+        if ($this->app->environment('local') && ! $this->app->runningUnitTests()) {
+            try {
+                \App\Support\UiUxGuide::syncIfStale();
+            } catch (\Throwable) {
+                // The guidebook is a local writing aid. A failed rewrite must not take the site down.
+            }
+        }
+
         View::composer('*', function ($view) {
             if (! array_key_exists('company', $view->getData())) {
                 $view->with('company', config('company'));
@@ -53,6 +72,24 @@ class AppServiceProvider extends ServiceProvider
         });
 
         $this->ensureBladeCompiledPathIsWritable();
+
+        View::composer([
+            'layouts.footer',
+            'about',
+            '_about',
+        ], function ($view) {
+            if (array_key_exists('showProgrammes', $view->getData())) {
+                return;
+            }
+
+            try {
+                $showProgrammes = app(NavMenuService::class)->publicProgrammesAvailable();
+            } catch (\Throwable $e) {
+                $showProgrammes = false;
+            }
+
+            $view->with('showProgrammes', $showProgrammes);
+        });
 
         View::composer('layouts.app', function ($view) {
             $showWhatsappFloating = true;
@@ -82,7 +119,9 @@ class AppServiceProvider extends ServiceProvider
         });
 
         $this->app->booted(function () {
-            MultipartGraphTransport::register();
+            if (class_exists(MultipartGraphTransport::class)) {
+                MultipartGraphTransport::register();
+            }
         });
     }
 

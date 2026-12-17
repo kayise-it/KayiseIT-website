@@ -29,7 +29,7 @@ Career-mapping (`occupations` / `specializations` / `career_steps` / `modules`) 
 |-----------|------|------|
 | Inbound CRM | `/api/v1/integrations/customer-crm/*` | M2M (`CUSTOMER_CRM_M2M_*`) |
 | Outbound invoices | Kit `/api/v1/integrations/partner/*` | `KIT_ACCOUNTING_M2M_TOKEN` |
-| Outbound learners | LMIS `/api/v1/integrations/partner/learners` | `LMIS_M2M_TOKEN` (env; never browser) |
+| Outbound learners | LMIS `GET/POST /api/v1/integrations/partner/learners` | `LMIS_M2M_TOKEN` (env; never browser). Accept→create contract: [LMIS_PARTNER_LEARNERS.md](LMIS_PARTNER_LEARNERS.md) |
 | Outbound academy | LMIS `/api/v1/integrations/partner/academy-courses` | `LMIS_M2M_TOKEN` |
 | Outbound programmes | LMIS `/api/v1/integrations/partner/programmes` | `LMIS_M2M_TOKEN` |
 | Staff CRM | `/api/v1/customer-crm/*` | Sanctum |

@@ -7,7 +7,7 @@
 <!-- Physical Address -->
 <div class="mb-4">
     <label for="phone" class="block text-sm font-bold text-black font-bold mb-2">Contact Number:</label>
-    <input type="text" id="phone" name="phone" required class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:border-blue-500">
+    <x-phone-input id="phone" name="phone" required />
 </div>
 <div class="grid grid-cols-4 gap-4">
     <!-- ID Number -->

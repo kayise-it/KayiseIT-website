@@ -10,11 +10,15 @@ class TrainingSkillsController extends Controller
 {
     /**
      * Public Training & Skills page — Academy courses from LMIS (SoT).
+     * Hidden (404) when LMIS has no courses to publish.
      */
     public function __invoke(LmisClient $lmis)
     {
+        $courses = $this->coursesFromLmis($lmis);
+        abort_if($courses->isEmpty(), 404);
+
         return view('training-skills', [
-            'courses' => $this->coursesFromLmis($lmis),
+            'courses' => $courses,
         ]);
     }
 

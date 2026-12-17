@@ -127,26 +127,6 @@
                         Internships
                     </a>
 
-                    <!-- Invoices -->
-                    <a href="#" @click.prevent="activeTab = 'invoices'" 
-                       :class="activeTab === 'invoices' ? 'bg-blue-50 text-blue-700' : 'text-gray-700 hover:bg-gray-50'"
-                       class="flex items-center px-3 py-2 text-sm font-medium rounded-lg transition-all duration-200 group no-underline">
-                        <svg class="w-5 h-5 mr-3" :class="activeTab === 'invoices' ? 'text-blue-700' : 'text-gray-400 group-hover:text-gray-600'" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 17V7m0 10a2 2 0 01-2 2H5a2 2 0 01-2-2V7a2 2 0 012-2h2a2 2 0 012 2m0 10a2 2 0 002 2h2a2 2 0 002-2M9 7a2 2 0 012-2h2a2 2 0 012 2m0 10V7m0 10a2 2 0 002 2h2a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v2a2 2 0 002 2z"></path>
-                        </svg>
-                        Invoices
-                    </a>
-
-                    <!-- Quotations -->
-                    <a href="#" @click.prevent="activeTab = 'quotations'" 
-                       :class="activeTab === 'quotations' ? 'bg-blue-50 text-blue-700' : 'text-gray-700 hover:bg-gray-50'"
-                       class="flex items-center px-3 py-2 text-sm font-medium rounded-lg transition-all duration-200 group no-underline">
-                        <svg class="w-5 h-5 mr-3" :class="activeTab === 'quotations' ? 'text-blue-700' : 'text-gray-400 group-hover:text-gray-600'" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 21h10a2 2 0 002-2V9.414a1 1 0 00-.293-.707l-5.414-5.414A1 1 0 0012.586 3H7a2 2 0 00-2 2v14a2 2 0 002 2z"></path>
-                        </svg>
-                        Quotations
-                    </a>
-
                     <!-- Case Studies -->
                     <a href="#" @click.prevent="activeTab = 'case-studies'" 
                        :class="activeTab === 'case-studies' ? 'bg-blue-50 text-blue-700' : 'text-gray-700 hover:bg-gray-50'"
@@ -295,16 +275,6 @@
                 @include('admin.applications')
             </div>
 
-                    <!-- Invoices Content -->
-                    <div x-show="activeTab === 'invoices'" class="space-y-6">
-                @include('admin.invoices')
-            </div>
-
-                    <!-- Quotations Content -->
-                    <div x-show="activeTab === 'quotations'" class="space-y-6">
-                @include('admin.quotations')
-            </div>
-
                     <!-- Career Mapping Content -->
                     <div x-show="activeTab === 'careermapping'" class="space-y-6">
                 @include('admin.dashboard.careermapping_dashboard')
@@ -445,8 +415,6 @@
                         services: 'Services',
                         internships: 'Internships',
                         applications: 'Applications',
-                        invoices: 'Invoices',
-                        quotations: 'Quotations',
                         careermapping: 'Career Mapping',
                         blogs: 'Blogs',
                         'case-studies': 'Case Studies',

@@ -1245,6 +1245,82 @@ footer .footer-content .link-boxes .box {
   color: #ffffff;
   background-color: rgba(255, 255, 255, 0.08);
 }
+
+/* Cascading dropdown items — staggered reveal on hover open */
+@keyframes kayise-nav-cascade {
+  from {
+    opacity: 0;
+    transform: translateY(-8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+#main-navbar .kayise-nav-cascade-panel {
+  padding-top: 0;   /* --ki-space-2 */
+  padding-bottom: 0;
+}
+
+#main-navbar .kayise-nav-cascade-panel .kayise-nav-cascade-item {
+  opacity: 0;
+  animation: kayise-nav-cascade 0.28s ease forwards;
+  animation-delay: calc(var(--nav-cascade-i, 0) * 55ms);
+}
+
+#main-navbar .kayise-nav-cascade-panel .kayise-nav-cascade-item > a {
+  display: block;
+  white-space: normal;
+  line-height: 1.35;
+  padding: 16px 24px; /* room to breathe — 8px grid */
+}
+
+#main-navbar .kayise-nav-canvas-option {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  padding: 12px 16px;
+  font-size: 0.875rem;
+  font-weight: 500;
+  line-height: 1.35;
+  color: #0f172a;
+  cursor: pointer;
+}
+#main-navbar .kayise-nav-canvas-option input {
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  accent-color: var(--ki-blue, #183ea4);
+}
+#main-navbar .kayise-nav-canvas-option--master {
+  font-weight: 600;
+  border-bottom: 1px solid rgba(15, 23, 42, 0.12);
+}
+#main-navbar .kayise-nav-canvas-option:has(input:disabled) {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+#kayise-mobile-nav .kayise-nav-canvas-option {
+  color: rgba(255, 255, 255, 0.92);
+}
+#kayise-mobile-nav .kayise-nav-canvas-option--master {
+  border-bottom-color: rgba(255, 255, 255, 0.16);
+}
+
+#kayise-mobile-nav .kayise-nav-cascade-item {
+  opacity: 0;
+  animation: kayise-nav-cascade 0.28s ease forwards;
+  animation-delay: calc(var(--nav-cascade-i, 0) * 45ms);
+  padding-top: 4px;
+  padding-bottom: 4px;
+}
+
+#kayise-mobile-nav .kayise-nav-cascade-item.kayise-nav-link-mobile {
+  padding-top: 12px;
+  padding-bottom: 12px;
+}
 #main-navbar .kayise-nav-desktop .kayise-nav-link.is-active,
 #main-navbar .kayise-nav-desktop .kayise-nav-trigger.is-active {
   color: #ffffff;

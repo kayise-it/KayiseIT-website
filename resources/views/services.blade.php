@@ -2,31 +2,31 @@
   <!-- Meta tags -->
   @section('meta')
   @php
-  $metaTitle = "Drone Building, ICT & 4IR Skills Training in South Africa | KAYISE IT Services";
-  $metaDescription = "KAYISE IT offers drone building training, ICT skills training, 4IR technology training, cyber security training, Microsoft Office productivity training, website development, and IT consulting for schools, TVET colleges, and businesses.";
-  $metaKeywords = "drone building course South Africa, 4IR skills training, ICT training for TVET colleges, cyber security training South Africa, Microsoft Office training, website development services, IT consulting South Africa";
+  $metaTitle = "Digital Systems, Managed ICT, Skills & KAYISE Products | KAYISE IT";
+  $metaDescription = \App\Support\KayiseOffers::MESSAGE;
+  $metaKeywords = "digital systems, automation, managed ICT, cybersecurity, digital skills, KAYISE OS, KIT Accounting, TVET WIL, Microsoft 365, South Africa, Nelspruit";
   @endphp
   @endsection
   
   <!-- Hero Section -->
   <x-page-header
-      title="Training and Technology Services"
-      subtitle="Practical Skills, Real Digital Impact"
-      description="From drone building course programs in South Africa to ICT training for TVET colleges, KAYISE IT delivers practical training and digital services that help institutions and businesses grow."
+      title="Our offers"
+      subtitle="Systems. Technology. People. Products."
+      description="{{ \App\Support\KayiseOffers::MESSAGE }}"
       hero-id="services-hero"
       background-image="images/banner/businessAnalyst.png"
       height="h-screen">
       
       <!-- CTA Buttons -->
       <div class="flex flex-col sm:flex-row gap-4 justify-center">
-          <a href="{{ route('contact') }}" class="ki-btn ki-btn-on-dark">Schedule a consultation</a>
-          <a href="#featured-services" class="ki-btn ki-btn-on-dark ki-btn-ghost">Explore services</a>
+          <a href="#featured-services" class="ki-btn ki-btn-on-dark">Request a quote</a>
+          <a href="#featured-services" class="ki-btn ki-btn-on-dark ki-btn-ghost">Explore offers</a>
       </div>
   </x-page-header>
 
   <!-- Professional Stats Counter -->
   <section class="py-16 bg-gray-900">
-      <div class="container mx-auto px-4 max-w-7xl">
+      <div class="ki-shell">
           <div class="grid grid-cols-2 lg:grid-cols-4 gap-10">
               <div class="ki-stat">
                   <div class="ki-stat-value">200+</div>
@@ -50,76 +50,39 @@
 
   <!-- SPECIALIZED SERVICES: Core Service Offerings -->
   <section class="py-20 bg-gray-50" id="featured-services">
-    <div class="container mx-auto px-4 max-w-7xl">
+    <div class="ki-shell">
       <!-- Section Header -->
       <div class="text-center mb-16">
-        <span class="ki-kicker">Training and digital work</span>
-        <h2 class="text-4xl font-bold text-gray-900 mb-4">Skills training and digital services</h2>
-        <p class="text-lg text-gray-600 max-w-3xl mx-auto">Hands-on programmes for schools, TVET colleges, government programmes, and private organisations across South Africa.</p>
+        <span class="ki-kicker">Our services</span>
+        <h2 class="text-4xl font-bold text-gray-900 mb-4">How we work with clients</h2>
+        <p class="text-lg text-gray-600 max-w-3xl mx-auto">Software, managed technology, and skills programmes for organisations that need the work done.</p>
       </div>
 
       @php
-        $featuredServices = [
-          [
-            'index' => '01',
-            'title' => 'Drone Building Training',
-            'href' => route('services.seo.drone-building'),
-            'body' => 'Learners assemble, test, and understand drones with practical STEM methods suited to schools and TVET colleges.',
-            'items' => ['STEM-focused practical sessions', 'Electronics and component basics', 'School and TVET-ready delivery', 'Instructor-led training support'],
-          ],
-          [
-            'index' => '02',
-            'title' => 'ICT Skills Training',
-            'href' => route('services.seo.ict-training'),
-            'body' => 'Computer literacy and digital tools for students and staff who need job-ready confidence in a lab or classroom.',
-            'items' => ['Computer literacy and digital tools', 'Practical classroom and lab sessions', 'Curriculum support for institutions', 'Assessment and progress reporting'],
-          ],
-          [
-            'index' => '03',
-            'title' => '4IR Technology Training',
-            'href' => route('services.seo.4ir-training'),
-            'body' => 'Practical grounding in emerging technologies for learners and workplace teams preparing for Industry 4.0 work.',
-            'items' => ['Industry 4.0 fundamentals', 'Innovation and digital readiness', 'Workforce upskilling programmes', 'Public and private sector training'],
-          ],
-          [
-            'index' => '04',
-            'title' => 'Cyber Security Training',
-            'href' => route('services.seo.cyber-security-training'),
-            'body' => 'Awareness and practical habits that help schools, offices, and training sites protect data and spot common threats.',
-            'items' => ['Cyber safety awareness', 'Password and data protection', 'Phishing and threat prevention', 'Practical security protocols'],
-          ],
-          [
-            'index' => '05',
-            'title' => 'Microsoft Office Productivity Training',
-            'href' => route('services.seo.ms-office-training'),
-            'body' => 'Word, Excel, PowerPoint, and Outlook modules from beginner through workplace reporting workflows.',
-            'items' => ['Beginner to advanced modules', 'Reporting and document workflows', 'Data handling and spreadsheets', 'Productivity best practices'],
-          ],
-          [
-            'index' => '06',
-            'title' => 'Website Development',
-            'href' => route('services.seo.website-development'),
-            'body' => 'Business and institutional websites that are fast, mobile-friendly, and structured for search and enquiries.',
-            'items' => ['Business and institutional websites', 'SEO-ready page structure', 'Content and conversion support', 'Ongoing website support'],
-          ],
-          [
-            'index' => '07',
-            'title' => 'IT Consulting',
-            'href' => route('services.seo.it-consulting'),
-            'body' => 'Advice on technology choices, ICT rollout, and digital planning for schools, TVETs, and businesses.',
-            'items' => ['Technology planning and advisory', 'ICT implementation support', 'School and TVET digital strategy', 'Business process improvement'],
-          ],
-        ];
+        $featuredServices = collect(\App\Support\KayiseOffers::definitions())->values()->map(function ($offer, $i) {
+            return [
+                'index' => str_pad((string) ($i + 1), 2, '0', STR_PAD_LEFT),
+                'title' => $offer['name'],
+                'serviceId' => $offer['service_id'],
+                'href' => route('service.show', $offer['slug']),
+                'body' => $offer['description'],
+                'items' => $offer['includes'],
+            ];
+        });
       @endphp
-      <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 mb-16">
+      <div class="ki-content-grid mb-16">
         @foreach($featuredServices as $featuredService)
           <x-ki-feature-card
               :index="$featuredService['index']"
               :title="$featuredService['title']"
-              :items="$featuredService['items']"
-              :href="$featuredService['href']"
-              link-text="Read about this service">
+              :items="$featuredService['items']">
             {{ $featuredService['body'] }}
+            <x-slot:footer>
+              <div class="mt-4 flex flex-wrap gap-3">
+                <a href="{{ $featuredService['href'] }}" class="ki-btn">View packages</a>
+                <button type="button" class="ki-btn ki-btn-ghost" data-quote-request data-service="{{ $featuredService['serviceId'] }}" data-service-name="{{ $featuredService['title'] }}">Request a quote</button>
+              </div>
+            </x-slot>
           </x-ki-feature-card>
         @endforeach
       </div>
@@ -127,13 +90,13 @@
       <!-- Service Selection Outcome -->
       <div class="border border-[#d5dde8] bg-white p-8 mb-16">
         <div class="text-center">
-          <h3 class="text-2xl font-bold text-gray-900 mb-4">Need Training or Technology Support?</h3>
+          <h3 class="text-2xl font-bold text-gray-900 mb-4">Need systems, ICT support, or a skills programme?</h3>
           <p class="text-lg text-gray-600 mb-6 max-w-3xl mx-auto">
-            Speak to KAYISE IT about drone building training, 4IR skills training, cyber security awareness, Microsoft Office productivity, website development, and IT consulting.
+            Tell us whether you need software delivery, a managed ICT retainer, or a funded talent programme — we will scope the right package.
           </p>
           <div class="flex flex-col sm:flex-row gap-4 justify-center">
-            <x-front-end-btn linking="contact" color="blue" showme="" name="Schedule Consultation" />
-            <x-front-end-btn linking="#cta-section" color="white" showme="" name="View Portfolio" />
+            <a href="#featured-services" class="ki-btn">Request a quote</a>
+            <x-front-end-btn linking="#cta-section" color="white" showme="" name="How we engage" />
           </div>
         </div>
       </div>
@@ -145,7 +108,7 @@
 
   <!-- ENTERPRISE VALUE SECTION -->
   <section class="bg-gray-900 text-white py-20">
-    <div class="container mx-auto px-4 max-w-7xl">
+    <div class="ki-shell">
       <div class="grid grid-cols-1 lg:grid-cols-2 gap-16 items-center">
         <div>
           <h2 class="text-4xl font-bold mb-6">Why Choose KAYISE IT for Your Technology Needs?</h2>
@@ -208,7 +171,7 @@
             </div>
           </div>
           <div class="mt-6">
-            <x-front-end-btn linking="contact" color="white" showme="" name="Discuss ROI Analysis" />
+            <a href="#featured-services" class="ki-btn ki-btn-on-dark">Request a quote</a>
           </div>
         </div>
       </div>
@@ -217,11 +180,11 @@
 
   <!-- CALL-TO-ACTION SECTION -->
   <section class="py-20" style="background-color: #f0f4ff;" id="cta-section">
-    <div class="container mx-auto px-4 max-w-7xl">
+    <div class="ki-shell">
       <div class="text-center">
-        <h2 class="text-4xl font-bold text-gray-900 mb-6">Ready to Accelerate Your Digital Transformation?</h2>
+        <h2 class="text-4xl font-bold text-gray-900 mb-6">Ready to start with the right offer?</h2>
         <p class="text-lg text-gray-600 mb-8 max-w-3xl mx-auto">
-          Schedule a consultation with our technology experts and discover how we can enhance your business operations with innovative IT solutions.
+          Tell us whether you need systems and automation, managed ICT, or a skills and talent programme — we will send a scoped proposal.
         </p>
         
         <div class="grid grid-cols-1 md:grid-cols-3 gap-8 mb-12">
@@ -243,7 +206,7 @@
         </div>
 
         <div class="flex flex-col sm:flex-row gap-4 justify-center">
-          <x-front-end-btn linking="contact" color="blue" showme="" name="Start Your Consultation" />
+          <a href="#featured-services" class="ki-btn">Request a quote</a>
           <x-front-end-btn linking="about" color="white" showme="" name="Learn About Our Process" />
         </div>
       </div>
@@ -254,4 +217,5 @@
   <section id="our-clients">
     <x-clients></x-clients>
   </section>
+  <x-quote-request service-id="S001" service-name="Digital Systems & Automation" />
 </x-app-layout>

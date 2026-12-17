@@ -8,9 +8,7 @@ use App\Http\Controllers\Api\V1\BlogController as ApiBlogController;
 use App\Http\Controllers\Api\V1\CaseStudyController as ApiCaseStudyController;
 use App\Http\Controllers\Api\V1\ClientApiController;
 use App\Http\Controllers\Api\V1\HealthController as ApiHealthController;
-use App\Http\Controllers\Api\V1\InvoiceController as ApiInvoiceController;
 use App\Http\Controllers\Api\V1\ProgramController as ApiProgramController;
-use App\Http\Controllers\Api\V1\QuotationApiController;
 use App\Http\Controllers\Api\V1\ServiceController as ApiServiceController;
 use App\Http\Controllers\Api\V1\StaffController as ApiStaffController;
 use App\Http\Controllers\Api\V1\UserController as ApiUserController;
@@ -81,14 +79,14 @@ Route::get('/chatbot/opportunities', function (LmisProgrammeCatalog $catalog) {
         return response()->json([
             'has_opportunities' => false,
             'names' => [],
-            'response' => 'There are currently no open opportunities right now. Please check our Opportunities page again soon for new openings.'
+            'response' => 'There are currently no open programmes right now. Please check our Programmes page again soon for new openings.'
         ]);
     }
 
     return response()->json([
         'has_opportunities' => true,
         'names' => $programs->all(),
-        'response' => 'Yes, we currently have open opportunities: ' . $programs->implode(', ') . '. Visit the Opportunities page to view details and apply.'
+        'response' => 'Yes, we currently have open programmes: ' . $programs->implode(', ') . '. Visit the Programmes page to view details and apply.'
     ]);
 });
 
@@ -137,12 +135,6 @@ Route::prefix('v1')->name('api.v1.')->group(function () {
 
         Route::get('/announcements', [AnnouncementApiController::class, 'index'])->name('announcements.index');
         Route::get('/announcements/{id}', [AnnouncementApiController::class, 'show'])->whereNumber('id')->name('announcements.show');
-
-        Route::get('/invoices', [ApiInvoiceController::class, 'index'])->name('invoices.index');
-        Route::get('/invoices/{id}', [ApiInvoiceController::class, 'show'])->whereNumber('id')->name('invoices.show');
-
-        Route::get('/quotations', [QuotationApiController::class, 'index'])->name('quotations.index');
-        Route::get('/quotations/{id}', [QuotationApiController::class, 'show'])->whereNumber('id')->name('quotations.show');
     });
 });
 

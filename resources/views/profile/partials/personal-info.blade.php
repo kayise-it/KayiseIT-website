@@ -14,9 +14,7 @@
 
             <div>
                 <label for="pi-phone" class="block text-sm font-bold text-gray-700 mb-1.5">Contact Number</label>
-                <input type="tel" id="pi-phone" name="phone" value="{{ old('phone', $user->phone) }}"
-                    placeholder="e.g. 073 123 4567"
-                    class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:border-blue-500">
+                <x-phone-input id="pi-phone" name="phone" :value="old('phone', $user->phone)" />
             </div>
 
             <div>

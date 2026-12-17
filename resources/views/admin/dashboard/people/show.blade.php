@@ -38,8 +38,66 @@
 
             <dl class="grid grid-cols-1 md:grid-cols-2 gap-6">
                 <div>
-                    <dt class="text-sm font-medium text-gray-500">ID Number</dt>
-                    <dd class="mt-1 text-sm text-gray-900">{{ $person->id_number }}</dd>
+                    <dt class="text-sm font-medium text-gray-500">Created</dt>
+                    <dd class="mt-1 text-sm text-gray-900">{{ $person->created_at?->format('M d, Y H:i') ?? '—' }}</dd>
+                </div>
+                <div>
+                    <dt class="text-sm font-medium text-gray-500">Submitted by</dt>
+                    <dd class="mt-1 text-sm text-gray-900">
+                        {{ $person->creator_label }}
+                        @if($person->user?->email)
+                            <div class="text-xs text-gray-500">{{ $person->user->email }}</div>
+                        @endif
+                    </dd>
+                </div>
+                <div>
+                    <dt class="text-sm font-medium text-gray-500">Program</dt>
+                    <dd class="mt-1 text-sm text-gray-900">{{ $person->program?->name ?? '—' }}</dd>
+                </div>
+                @if($person->isApplication())
+                    <div>
+                        <dt class="text-sm font-medium text-gray-500">Application ID</dt>
+                        <dd class="mt-1 text-sm text-gray-900">{{ $person->app_id ?? '—' }}</dd>
+                    </div>
+                    <div>
+                        <dt class="text-sm font-medium text-gray-500">LMIS transfer</dt>
+                        <dd class="mt-1 text-sm text-gray-900">
+                            @php
+                                $transferLabel = $person->lmis_transfer_status_label;
+                                $transferClass = match ($transferLabel) {
+                                    'Transferred' => 'bg-green-100 text-green-800',
+                                    'Queued' => 'bg-yellow-100 text-yellow-800',
+                                    'Failed' => 'bg-red-100 text-red-800',
+                                    default => 'bg-gray-100 text-gray-700',
+                                };
+                            @endphp
+                            <span class="px-2 inline-flex text-xs leading-5 font-semibold rounded-full {{ $transferClass }}">
+                                {{ $transferLabel }}
+                            </span>
+                            @if($person->hasLmisTransfer())
+                                <div class="mt-2 text-sm">
+                                    <span class="text-gray-500">Learner ID:</span>
+                                    <a href="{{ route('dashboard.interns-learners.view', $person->lmis_learner_id) }}" class="text-kb-600 hover:text-kb-800">
+                                        {{ $person->lmis_learner_id }}
+                                    </a>
+                                    @if($person->lmis_transferred_at)
+                                        <div class="text-xs text-gray-500">{{ $person->lmis_transferred_at->format('M d, Y H:i') }}</div>
+                                    @endif
+                                    @if(filled(config('lmis.web_url')))
+                                        <div class="mt-1">
+                                            <a href="{{ rtrim(config('lmis.web_url'), '/').'/students/'.$person->lmis_learner_id }}"
+                                               target="_blank" rel="noopener noreferrer"
+                                               class="text-xs text-kb-600 hover:text-kb-800">Open in LMIS</a>
+                                        </div>
+                                    @endif
+                                </div>
+                            @endif
+                        </dd>
+                    </div>
+                @endif
+
+                <div class="md:col-span-2 border-t border-gray-100 pt-4 mt-2">
+                    <p class="text-xs font-semibold uppercase tracking-wide text-gray-400 mb-3">Contact</p>
                 </div>
                 <div>
                     <dt class="text-sm font-medium text-gray-500">Email</dt>
@@ -49,12 +107,12 @@
                     <dt class="text-sm font-medium text-gray-500">Cellphone</dt>
                     <dd class="mt-1 text-sm text-gray-900">{{ $person->cellphone ?? '—' }}</dd>
                 </div>
-                <div>
-                    <dt class="text-sm font-medium text-gray-500">Program</dt>
-                    <dd class="mt-1 text-sm text-gray-900">{{ $person->program?->name ?? '—' }}</dd>
-                </div>
 
                 @if($person->isEnquiry())
+                    <div>
+                        <dt class="text-sm font-medium text-gray-500">ID Number</dt>
+                        <dd class="mt-1 text-sm text-gray-900">{{ $person->id_number }}</dd>
+                    </div>
                     <div>
                         <dt class="text-sm font-medium text-gray-500">Country</dt>
                         <dd class="mt-1 text-sm text-gray-900">{{ $person->country }}</dd>
@@ -78,9 +136,12 @@
                         <dd class="mt-1 text-sm text-gray-900">{{ ucfirst($person->source) }}</dd>
                     </div>
                 @else
+                    <div class="md:col-span-2 border-t border-gray-100 pt-4 mt-2">
+                        <p class="text-xs font-semibold uppercase tracking-wide text-gray-400 mb-3">Personal details (minimised)</p>
+                    </div>
                     <div>
-                        <dt class="text-sm font-medium text-gray-500">Application ID</dt>
-                        <dd class="mt-1 text-sm text-gray-900">{{ $person->app_id ?? '—' }}</dd>
+                        <dt class="text-sm font-medium text-gray-500">ID Number</dt>
+                        <dd class="mt-1 text-sm text-gray-900 font-mono">{{ $person->masked_id_number }}</dd>
                     </div>
                     <div>
                         <dt class="text-sm font-medium text-gray-500">Age</dt>
@@ -98,17 +159,9 @@
                         <dt class="text-sm font-medium text-gray-500">Program Partner</dt>
                         <dd class="mt-1 text-sm text-gray-900">{{ $person->program_partner ?? '—' }}</dd>
                     </div>
-                    <div class="md:col-span-2">
-                        <dt class="text-sm font-medium text-gray-500">Address</dt>
-                        <dd class="mt-1 text-sm text-gray-900">{{ $person->address ?? '—' }}</dd>
-                    </div>
                     <div>
-                        <dt class="text-sm font-medium text-gray-500">High School</dt>
-                        <dd class="mt-1 text-sm text-gray-900">{{ $person->high_school ?? '—' }}</dd>
-                    </div>
-                    <div>
-                        <dt class="text-sm font-medium text-gray-500">Year of Completion</dt>
-                        <dd class="mt-1 text-sm text-gray-900">{{ $person->year_of_completion ?? '—' }}</dd>
+                        <dt class="text-sm font-medium text-gray-500">Province</dt>
+                        <dd class="mt-1 text-sm text-gray-900">{{ $person->province ?? '—' }}</dd>
                     </div>
                     <div>
                         <dt class="text-sm font-medium text-gray-500">Qualification</dt>
@@ -134,11 +187,6 @@
                         </dd>
                     </div>
                 @endif
-
-                <div>
-                    <dt class="text-sm font-medium text-gray-500">Registered</dt>
-                    <dd class="mt-1 text-sm text-gray-900">{{ $person->created_at->format('M d, Y H:i') }}</dd>
-                </div>
             </dl>
         </div>
 
@@ -172,7 +220,12 @@
                     <h3 class="text-lg font-semibold text-gray-900 mb-2">Admin Response</h3>
                     <p class="text-sm text-gray-700">{{ $person->admin_message }}</p>
                     @if($person->responded_at)
-                        <p class="text-xs text-gray-500 mt-2">Responded {{ $person->responded_at->format('M d, Y H:i') }}</p>
+                        <p class="text-xs text-gray-500 mt-2">
+                            Responded {{ $person->responded_at->format('M d, Y H:i') }}
+                            @if($person->responder)
+                                by {{ trim(($person->responder->name ?? '').' '.($person->responder->surname ?? '')) ?: $person->responder->email }}
+                            @endif
+                        </p>
                     @endif
                 </div>
             @endif

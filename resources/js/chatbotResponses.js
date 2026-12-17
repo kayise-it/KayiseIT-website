@@ -19,7 +19,7 @@ export const kayiseChatbotResponses = [
       "computer productivity"
     ],
     response:
-      "KAYISE IT offers drone building training, ICT skills training, 4IR technology training, cyber security training, Microsoft Office productivity training, website development, and IT consulting."
+      "KAYISE IT focuses on three offers: Digital Systems & Automation, Managed ICT & Cybersecurity, and Digital Skills & Talent Programmes. We build digital systems, manage business technology, and develop the people needed for the digital economy."
   },
   {
     intent: "drone_training",
@@ -32,7 +32,21 @@ export const kayiseChatbotResponses = [
       "build a drone course"
     ],
     response:
-      "Yes. KAYISE IT offers practical drone building training in South Africa. The course includes hands-on assembly, testing, and STEM-based learning for schools and institutions."
+      "Drone and STEM workshops sit under our Digital Skills & Talent Programmes. Ask about institutional talent programmes if you need training for schools or TVET colleges."
+  },
+  {
+    intent: "managed_ict",
+    questions: [
+      "do you offer managed ict support",
+      "managed ict",
+      "managed it",
+      "helpdesk",
+      "microsoft 365",
+      "google workspace",
+      "cybersecurity support"
+    ],
+    response:
+      "Yes. Managed ICT & Cybersecurity covers Microsoft 365 or Google Workspace, cloud admin, network and devices, backups, MFA, and remote helpdesk on a monthly retainer."
   },
   {
     intent: "school_ict_training",
@@ -77,7 +91,7 @@ export const kayiseChatbotResponses = [
       "build a drone"
     ],
     response:
-      "Our Training & Skills programs include:\n1. ICT Skills Training: computer literacy, internet skills, and digital communication.\n2. Build a Drone Course: hands-on drone assembly, testing, and STEM learning.\n3. Microsoft Office Training: Word, Excel, PowerPoint, and Outlook.\n4. Computer Productivity: file management, collaboration tools, and digital workflow habits.\n5. Cyber Security Training: online safety, password protection, and data security.\n6. Entrepreneurship Training: business thinking, opportunity identification, and startup skills.\nThese programs are designed for schools, TVET colleges, and institutions. You can view full details on the Training & Skills page."
+      "Our Digital Skills & Talent Programmes include:\n1. Digital Literacy & Productivity: job-ready digital skills for learners and workplace teams.\n2. Software Development Training: practical coding and 4IR skills with mentor support.\n3. Institutional Talent Programmes: ICT internships, TVET WIL, learner management and reporting.\nThese are designed for corporates, government, universities, SETAs, NGOs and development organisations. View Digital Skills & Talent Programmes under Services."
   },
   {
     intent: "website_and_consulting",
@@ -85,10 +99,12 @@ export const kayiseChatbotResponses = [
       "website development",
       "build website",
       "it consulting",
-      "technology consulting"
+      "technology consulting",
+      "digital systems",
+      "automation"
     ],
     response:
-      "We provide professional website development and IT consulting to help organizations improve digital visibility, operations, and technology planning."
+      "Digital Systems & Automation covers custom websites, portals and business systems, workflow automation, dashboards, integrations, and maintenance — typically as once-off projects with optional monthly care."
   },
   {
     intent: "partnership",
@@ -162,7 +178,7 @@ export const kayiseChatbotResponses = [
       "jobs"
     ],
     response:
-      "Please check the Opportunities page for current programs and openings. You can also use the Contact page to ask about available opportunities and eligibility."
+      "Please check the Programmes page for current programmes and openings. You can also use the Contact page to ask about available programmes and eligibility."
   },
   {
     intent: "blogs_and_gallery",
@@ -294,7 +310,7 @@ async function getLiveOpportunitiesResponse() {
     });
 
     if (!res.ok) {
-      return 'Please check the Opportunities page for current programs and openings. You can also use the Contact page to ask about available opportunities and eligibility.';
+      return 'Please check the Programmes page for current programmes and openings. You can also use the Contact page to ask about available programmes and eligibility.';
     }
 
     const data = await res.json();
@@ -302,9 +318,9 @@ async function getLiveOpportunitiesResponse() {
       return data.response;
     }
 
-    return 'Please check the Opportunities page for current programs and openings. You can also use the Contact page to ask about available opportunities and eligibility.';
+    return 'Please check the Programmes page for current programmes and openings. You can also use the Contact page to ask about available programmes and eligibility.';
   } catch (error) {
-    return 'Please check the Opportunities page for current programs and openings. You can also use the Contact page to ask about available opportunities and eligibility.';
+    return 'Please check the Programmes page for current programmes and openings. You can also use the Contact page to ask about available programmes and eligibility.';
   }
 }
 

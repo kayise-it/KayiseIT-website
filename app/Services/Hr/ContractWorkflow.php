@@ -3,6 +3,7 @@
 namespace App\Services\Hr;
 
 use App\Mail\HrNotificationMail;
+use App\Models\ContractDefault;
 use App\Models\ContractSignatureSession;
 use App\Models\EmployeeContract;
 use App\Models\HrAuditLog;
@@ -94,6 +95,7 @@ class ContractWorkflow
         $start = now()->addMonthNoOverflow()->startOfMonth();
         $manager = $employee->manager;
 
+        $shared = ContractDefault::current();
         $contract = $employee->contracts()->create([
             'job_title_id' => $employee->job_title_id,
             'job_title_name' => $titleName,
@@ -104,19 +106,66 @@ class ContractWorkflow
             'pay_basis' => 'monthly',
             'effective_date' => $start,
             'end_date' => $start->copy()->addMonths(12)->subDay(),
-            'probation_months' => $isIntern ? 1 : 3,
+            'probation_months' => $isIntern ? 1 : (int) $shared->probation_months,
             'monthly_salary' => null,
-            'hours_per_week' => 40,
-            'work_hours' => 'Monday to Friday, 08:00 to 17:00, with an unpaid meal interval of one hour',
-            'work_location' => "the Company's offices in ".config('contracts.company.city'),
+            'hours_per_week' => $shared->hours_per_week,
+            'work_hours' => $shared->work_hours,
+            'work_location' => $shared->work_location,
             'reports_to' => $manager ? 'the '.($manager->job_title ?: 'line manager').' ('.$manager->full_name.')' : 'the CEO',
-            'annual_leave_days' => 15,
+            'annual_leave_days' => (int) $shared->annual_leave_days,
             'status' => EmployeeContract::STATUS_DRAFT,
             'created_by' => $by?->id,
         ]);
         $this->audit($contract, 'created', 'Draft '.$contract->reference.' generated automatically ('.$source.').', $by ?? 'system');
 
         return $contract;
+    }
+
+    /**
+     * Write the shared hours, place of work and leave onto every draft.
+     * Pay day is read when a draft is previewed or sent. Issued contracts stay as they were.
+     */
+    public function applyCommonTerms(ContractDefault $defaults, ?User $actor): int
+    {
+        $next = [
+            'hours_per_week' => number_format((float) $defaults->hours_per_week, 1, '.', ''),
+            'work_hours' => trim((string) $defaults->work_hours),
+            'work_location' => trim((string) $defaults->work_location),
+            'annual_leave_days' => (int) $defaults->annual_leave_days,
+        ];
+
+        $updated = 0;
+        EmployeeContract::query()
+            ->where('status', EmployeeContract::STATUS_DRAFT)
+            ->whereNull('archived_at')
+            ->orderBy('id')
+            ->each(function (EmployeeContract $contract) use ($next, $actor, &$updated) {
+                $current = [
+                    'hours_per_week' => number_format((float) $contract->hours_per_week, 1, '.', ''),
+                    'work_hours' => trim((string) $contract->work_hours),
+                    'work_location' => trim((string) $contract->work_location),
+                    'annual_leave_days' => (int) $contract->annual_leave_days,
+                ];
+                $hadSnapshot = is_array($contract->law_snapshot) && $contract->law_snapshot !== [];
+                if ($current === $next && ! $hadSnapshot) {
+                    return;
+                }
+
+                $changed = array_keys(array_filter(
+                    $next,
+                    fn ($value, $key) => (string) $current[$key] !== (string) $value,
+                    ARRAY_FILTER_USE_BOTH
+                ));
+                $contract->law_snapshot = null;
+                $contract->fill($next)->save();
+                $detail = $changed === []
+                    ? 'Pay day will be read from the staff contract settings.'
+                    : 'Common terms updated from staff contract settings ('.implode(', ', $changed).').';
+                $this->audit($contract, 'updated', $detail, $actor);
+                $updated++;
+            });
+
+        return $updated;
     }
 
     public function findByToken(string $token): ?EmployeeContract

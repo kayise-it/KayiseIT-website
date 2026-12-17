@@ -35,7 +35,7 @@
                     {{ $company['name'] }} is offering you the position of <strong>{{ $contract->job_title_name }}</strong>.
                     Please read the full contract below, then accept or decline it at the bottom of this page.
                 </p>
-                <p class="mt-3 inline-flex items-center gap-2 rounded-md bg-amber-50 border border-amber-200 px-3 py-2 text-sm text-amber-900">
+                <p class="mt-3 inline-flex items-center gap-2 rounded-md bg-amber-50 border border-amber-200 px-3 py-2 text-[10px] text-amber-900">
                     Respond by <strong>{{ $contract->expires_at->timezone(config('app.timezone'))->format('l j F Y, H:i') }}</strong>
                     (<span data-deadline="{{ $contract->expires_at->toIso8601String() }}">{{ $contract->expires_at->diffForHumans(['parts' => 2]) }}</span>).
                     If you don't respond by then, the offer lapses and we'll take it that you're not interested.
@@ -43,7 +43,7 @@
             @elseif($contract->status === 'accepted')
                 <p class="mt-2 text-green-700">You accepted this contract on {{ $contract->responded_at->format('j F Y \a\t H:i') }}. A copy was emailed to you.</p>
                 @if(($signedIn ?? false) && $contract->isFullySigned())
-                    <a href="{{ route('dashboard.my-contract.pdf', $contract) }}" class="mt-3 inline-block px-4 py-2 rounded-md bg-green-700 text-white text-sm font-medium hover:bg-green-800">Download signed PDF</a>
+                    <a href="{{ route('dashboard.my-contract.pdf', $contract) }}" class="mt-3 inline-block px-4 py-2 rounded-md bg-green-700 text-white text-[10px] font-medium hover:bg-green-800">Download signed PDF</a>
                 @endif
             @elseif($contract->status === 'declined')
                 <p class="mt-2 text-slate-700">You declined this contract on {{ $contract->responded_at?->format('j F Y') }}.</p>

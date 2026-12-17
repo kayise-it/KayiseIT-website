@@ -9,6 +9,7 @@
 
     $authUser = auth()->user();
     $isAdmin = $authUser && method_exists($authUser, 'isDashboardAdmin') && $authUser->isDashboardAdmin();
+    $isSuperAdmin = $authUser && method_exists($authUser, 'isSuperAdmin') && $authUser->isSuperAdmin();
     $canClients = $authUser && method_exists($authUser, 'canAccessClients') && $authUser->canAccessClients();
     $canPrograms = $authUser && method_exists($authUser, 'hasAnyStaffPermission')
         && $authUser->hasAnyStaffPermission(['programs.read', 'programs.create', 'programs.update', 'programs.approve']);
@@ -29,13 +30,16 @@
     $canBlogs = $allows('blogs.manage');
     $canCaseStudies = $allows('case-studies.manage');
     $canDownsizer = $allows('content.downsizer');
+    $canCta = $allows('content.cta');
+    $canMedia = $allows('media.manage');
     $canBrand = $allows('brand.read');
-    $canContent = $canSocial || $canGallery || $canCarousel || $canAnnouncements || $canBlogs || $canCaseStudies || $canDownsizer;
+    $canContent = $canSocial || $canGallery || $canCarousel || $canAnnouncements || $canBlogs || $canCaseStudies || $canDownsizer || $canCta || $canMedia;
 
     $isPeople = request()->routeIs('dashboard.clients*', 'dashboard.leads*', 'admin.dashboard.staff', 'dashboard.staff*', 'dashboard.people*', 'dashboard.partners*', 'dashboard.interns-learners*');
-    $isContent = request()->routeIs('dashboard.gallery', 'gallery*', 'admin.dashboard.carousel*', 'admin.dashboard.announcements*', 'dashboard.blogs*', 'dashboard.case-studies*', 'dashboard.social*', 'dashboard.downsizer*');
-    $isTraining = request()->routeIs('dashboard.services*', 'dashboard.programs*', 'dashboard.academy*', 'dashboard.careermapping*');
-    $isBusiness = request()->routeIs('dashboard.invoices*', 'dashboard.quotations*', 'dashboard.products*');
+    $isContent = request()->routeIs('dashboard.gallery', 'gallery*', 'admin.dashboard.carousel*', 'admin.dashboard.announcements*', 'dashboard.blogs*', 'dashboard.case-studies*', 'dashboard.social*', 'dashboard.downsizer*', 'dashboard.cta*', 'dashboard.media*');
+    $isTraining = request()->routeIs('dashboard.programs*', 'dashboard.academy*', 'dashboard.careermapping*');
+    $isBusiness = request()->routeIs('dashboard.products*');
+    $isServices = request()->routeIs('dashboard.services*');
 @endphp
 
 <div class="flex flex-col gap-1">
@@ -125,6 +129,12 @@
                 Gallery
             </a>
             @endif
+            @if($canMedia && \Illuminate\Support\Facades\Route::has('dashboard.media'))
+            <a href="{{ route('dashboard.media') }}"
+               class="{{ $navItem }} {{ request()->routeIs('dashboard.media*') ? $navActive : $navIdle }}">
+                Media
+            </a>
+            @endif
             @if($canSocial)
             <a href="{{ route('dashboard.social') }}"
                class="{{ $navItem }} {{ request()->routeIs('dashboard.social*') ? $navActive : $navIdle }}">
@@ -161,8 +171,24 @@
                 Image Downsizer
             </a>
             @endif
+            @if($canCta)
+            <a href="{{ route('dashboard.cta') }}"
+               class="{{ $navItem }} {{ request()->routeIs('dashboard.cta*') ? $navActive : $navIdle }}">
+                CTA toolkit
+            </a>
+            @endif
         </div>
     </div>
+    @endif
+
+    @if($isAdmin)
+    <a href="{{ route('dashboard.services') }}"
+       class="{{ $navItem }} {{ $isServices ? $navActive : $navIdle }}">
+        <svg class="{{ $icon }} {{ $isServices ? $iconActive : $iconIdle }}" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10"></path>
+        </svg>
+        Services
+    </a>
     @endif
 
     @if($isAdmin || $canPrograms)
@@ -180,12 +206,6 @@
             </svg>
         </button>
         <div x-show="open" x-cloak class="mt-1 ml-4 pl-3 border-l border-gray-200 flex flex-col gap-1">
-            @if($isAdmin)
-            <a href="{{ route('dashboard.services') }}"
-               class="{{ $navItem }} {{ request()->routeIs('dashboard.services*') ? $navActive : $navIdle }}">
-                Services
-            </a>
-            @endif
             @if($canPrograms)
             <a href="{{ route('dashboard.programs') }}"
                class="{{ $navItem }} {{ request()->routeIs('dashboard.programs*') ? $navActive : $navIdle }}">
@@ -222,14 +242,6 @@
             </svg>
         </button>
         <div x-show="open" x-cloak class="mt-1 ml-4 pl-3 border-l border-gray-200 flex flex-col gap-1">
-            <a href="{{ route('dashboard.invoices') }}"
-               class="{{ $navItem }} {{ request()->routeIs('dashboard.invoices*') ? $navActive : $navIdle }}">
-                Invoices
-            </a>
-            <a href="{{ route('dashboard.quotations') }}"
-               class="{{ $navItem }} {{ request()->routeIs('dashboard.quotations*') ? $navActive : $navIdle }}">
-                Quotations
-            </a>
             <a href="{{ route('dashboard.products') }}"
                class="{{ $navItem }} {{ request()->routeIs('dashboard.products*') ? $navActive : $navIdle }}">
                 In-House Products
@@ -249,7 +261,34 @@
     </a>
     @endif
 
+    @if($isSuperAdmin && \Illuminate\Support\Facades\Route::has('dashboard.visitors'))
+    <a href="{{ route('dashboard.visitors') }}"
+       class="{{ $navItem }} {{ request()->routeIs('dashboard.visitors') ? $navActive : $navIdle }}">
+        <svg class="{{ $icon }} {{ request()->routeIs('dashboard.visitors') ? $iconActive : $iconIdle }}" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"></path>
+        </svg>
+        Visitors
+    </a>
+    @endif
+
+    @if($isSuperAdmin && \Illuminate\Support\Facades\Route::has('dashboard.kayiseit'))
+    <a href="{{ route('dashboard.kayiseit') }}"
+       class="{{ $navItem }} {{ request()->routeIs('dashboard.kayiseit*') ? $navActive : $navIdle }}">
+        <svg class="{{ $icon }} {{ request()->routeIs('dashboard.kayiseit*') ? $iconActive : $iconIdle }}" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path>
+        </svg>
+        KAYISEIT file
+    </a>
+    @endif
+
     @if($canSiteSettings)
+    <a href="{{ route('dashboard.nav-menu') }}"
+       class="{{ $navItem }} {{ request()->routeIs('dashboard.nav-menu*') ? $navActive : $navIdle }}">
+        <svg class="{{ $icon }} {{ request()->routeIs('dashboard.nav-menu*') ? $iconActive : $iconIdle }}" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"></path>
+        </svg>
+        Nav Menu
+    </a>
     <a href="{{ route('dashboard.settings') }}"
        class="{{ $navItem }} {{ request()->routeIs('dashboard.settings') ? $navActive : $navIdle }}">
         <svg class="{{ $icon }} {{ request()->routeIs('dashboard.settings') ? $iconActive : $iconIdle }}" fill="none" stroke="currentColor" viewBox="0 0 24 24">

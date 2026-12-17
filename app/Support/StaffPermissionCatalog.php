@@ -92,6 +92,16 @@ class StaffPermissionCatalog
                 'description' => 'Reduce photos to web-safe sizes and download them',
                 'module' => 'Content',
             ],
+            'content.cta' => [
+                'display_name' => 'Use CTA toolkit',
+                'description' => 'Browse and select research-backed call-to-action templates',
+                'module' => 'Content',
+            ],
+            'media.manage' => [
+                'display_name' => 'Manage media',
+                'description' => 'Upload, browse, and remove shared media library files',
+                'module' => 'Media',
+            ],
             'carousel.manage' => [
                 'display_name' => 'Manage carousel',
                 'description' => 'Create and edit homepage carousel slides',
@@ -192,7 +202,7 @@ class StaffPermissionCatalog
 
         $grant = array_values(array_intersect(
             array_diff(array_keys(self::all()), $before),
-            ['brand.read', 'brand.manage']
+            ['brand.read', 'brand.manage', 'content.cta', 'media.manage']
         ));
 
         if ($grant === []) {

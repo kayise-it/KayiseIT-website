@@ -4,9 +4,11 @@ namespace App\Http\Controllers;
 
 use App\Helpers\ImageOptimizer;
 use App\Models\Occupations;
+use App\Models\SiteSetting;
 use App\Models\Specializations;
 use App\Models\CareerSteps;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Str;
 
 class OccupationsController extends Controller
@@ -61,6 +63,8 @@ class OccupationsController extends Controller
 
     public function showoccupations()
     {
+        abort_unless(SiteSetting::careerMappingVisible(), 404);
+
         $occupations = Occupations::published()
             ->orderBy('display_order')
             ->orderBy('occupation_name')
@@ -71,6 +75,8 @@ class OccupationsController extends Controller
 
     public function showCareerBySlug(string $slug)
     {
+        abort_unless(SiteSetting::careerMappingVisible(), 404);
+
         $occupations = Occupations::published()
             ->where('slug', $slug)
             ->with(['specializations.careerSteps.modules'])
@@ -88,6 +94,8 @@ class OccupationsController extends Controller
 
     public function redirectLegacyOccupation($occup_id)
     {
+        abort_unless(SiteSetting::careerMappingVisible(), 404);
+
         $occupation = Occupations::findOrFail($occup_id);
 
         if ($occupation->slug) {
@@ -95,6 +103,23 @@ class OccupationsController extends Controller
         }
 
         return redirect()->route('career-mapping');
+    }
+
+    public function toggleFrontend()
+    {
+        $settings = SiteSetting::current();
+        $settings->show_career_mapping = ! (bool) $settings->show_career_mapping;
+        $settings->save();
+
+        Cache::forget('sitemap.xml');
+
+        return response()->json([
+            'success' => true,
+            'show_career_mapping' => (bool) $settings->show_career_mapping,
+            'message' => $settings->show_career_mapping
+                ? 'Career Mapping will be shown on the website'
+                : 'Career Mapping will be hidden on the website',
+        ]);
     }
 
     public function showviewoccupations(Request $request, $occup_id)

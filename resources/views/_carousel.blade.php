@@ -223,7 +223,17 @@
                 $showKicker = filled($kicker) && $template !== 'campaign';
                 $showHeadline = filled($headline) || $template === 'classic';
                 $showSupport = filled($support);
-                $aria = $headline ?: $kicker ?: 'Homepage slide';
+                if ($index === 0 && filled($heroSentence ?? null)) {
+                    $kicker = '';
+                    $headline = '';
+                    $support = $heroSentence;
+                    $showKicker = false;
+                    $showHeadline = false;
+                    $showSupport = true;
+                    $ctaHref = $fallbackCta;
+                    $ctaLabel = filled($heroCta ?? null) ? $heroCta : 'See automation services';
+                }
+                $aria = $support ?: $headline ?: $kicker ?: 'Homepage slide';
             @endphp
             <article
                 class="home-carousel-slide is-{{ $template }} {{ $isActive ? 'is-active' : '' }}"
@@ -254,10 +264,8 @@
             <article class="home-carousel-slide is-classic is-active" style="background-image: url('{{ asset('images/KayiseIT-Team.jpg') }}');">
                 <div class="home-carousel-copy">
                     <div>
-                        <p class="home-carousel-kicker">KAYISE IT</p>
-                        <h1 class="home-carousel-title">Welcome on board</h1>
-                        <p class="home-carousel-subtitle">Your trusted partner in digital transformation</p>
-                        <a class="home-carousel-cta" href="{{ $fallbackCta }}">Explore services</a>
+                        <h1 class="home-carousel-title">{{ $heroSentence ?? 'KAYISE IT automates the whole operation with custom software, hardware, and super agents, including hardware built in your office.' }}</h1>
+                        <a class="home-carousel-cta" href="{{ $fallbackCta }}">{{ $heroCta ?? 'See automation services' }}</a>
                     </div>
                 </div>
             </article>

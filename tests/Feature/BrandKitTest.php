@@ -115,6 +115,29 @@ class BrandKitTest extends TestCase
         $this->get(route('brand.font.file', ['file' => basename($file->path)]))->assertOk();
     }
 
+    public function test_theme_colours_update_live_css_and_letterhead(): void
+    {
+        $admin = $this->admin();
+
+        $this->actingAs($admin)->post(route('dashboard.brand.colors.update'), [
+            'colors' => [
+                'navy' => '#111111',
+                'blue' => '#2244AA',
+                'green' => '#336633',
+                'bright_green' => '#33CC66',
+                'page' => '#FFFFFF',
+                'text' => '#222222',
+                'footer_green' => '#00AA44',
+                'header_green' => '#66BB55',
+            ],
+        ])->assertRedirect(route('dashboard.brand'));
+
+        $this->assertSame('#2244AA', \App\Support\BrandKit::color('blue'));
+        $this->assertSame('#00AA44', \App\Support\Letterhead::company()['brand_green']);
+        $this->assertSame('#66BB55', \App\Support\Letterhead::company()['header_green']);
+        $this->assertStringContainsString('--ki-blue:#2244AA', \App\Support\BrandKit::themeCss());
+    }
+
     public function test_svg_logo_is_stored_without_script_and_used_as_the_icon(): void
     {
         $admin = $this->admin();
@@ -141,6 +164,12 @@ SVG;
         $this->actingAs($admin)->get(route('dashboard.brand'))
             ->assertOk()
             ->assertSee('Icon only')
+            ->assertSee('White main logo')
+            ->assertSee('White side by side')
+            ->assertSee('White icon only')
+            ->assertSee('Text only')
+            ->assertSee('White text only')
+            ->assertDontSee('Symbol above the name. Used on the large page hero.', false)
             ->assertSee($logo->path, false);
 
         $this->assertSame(asset($logo->path), \App\Support\BrandKit::favicon()['href']);

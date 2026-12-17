@@ -47,7 +47,7 @@
 @endif
 
 <section id="programmes" class="py-20 bg-gray-50 scroll-mt-20">
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+    <div class="ki-shell">
 
         @if($hasAny)
             <div class="text-center mb-12">
@@ -57,7 +57,7 @@
                 </p>
             </div>
 
-            <div class="grid sm:grid-cols-2 lg:grid-cols-3 gap-6">
+            <div class="ki-content-grid">
                 @foreach($enquiryPrograms as $program)
                     @include('programs._card', ['program' => $program, 'mode' => 'enquire'])
                 @endforeach

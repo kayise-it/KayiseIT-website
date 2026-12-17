@@ -26,20 +26,20 @@
                     <input type="email" id="email" name="email" class="mt-1 p-2 w-full border rounded-md">
                 </div>
                 <div class="mb-4">
-                    <label for="phone" class="block text-sm font-medium text-gray-600">Grade</label>
-                    <input type="tel" id="phone" name="phone" class="mt-1 p-2 w-full border rounded-md">
+                    <label for="grade" class="block text-sm font-medium text-gray-600">Grade</label>
+                    <input type="text" id="grade" name="grade" class="mt-1 p-2 w-full border rounded-md">
                 </div>
                 <div class="mb-4">
-                    <label for="phone" class="block text-sm font-medium text-gray-600">School Name</label>
-                    <input type="tel" id="phone" name="phone" class="mt-1 p-2 w-full border rounded-md">
+                    <label for="school" class="block text-sm font-medium text-gray-600">School Name</label>
+                    <input type="text" id="school" name="school" class="mt-1 p-2 w-full border rounded-md">
                 </div>
                 <div class="mb-4">
-                    <label for="phone" class="block text-sm font-medium text-gray-600">Phone Number</label>
-                    <input type="tel" id="phone" name="phone" class="mt-1 p-2 w-full border rounded-md">
+                    <label for="applicant-phone" class="block text-sm font-medium text-gray-600">Phone Number</label>
+                    <x-phone-input id="applicant-phone" name="applicant_phone" class="mt-1" />
                 </div>
                 <div class="mb-4">
-                    <label for="phone" class="block text-sm font-medium text-gray-600">Email Address</label>
-                    <input type="tel" id="phone" name="phone" class="mt-1 p-2 w-full border rounded-md">
+                    <label for="applicant-email" class="block text-sm font-medium text-gray-600">Email Address</label>
+                    <input type="email" id="applicant-email" name="applicant_email" class="mt-1 p-2 w-full border rounded-md">
                 </div>
                 <div class="mb-4">
                     <label for="address" class="block text-sm font-medium text-gray-600">Address</label>
@@ -62,12 +62,12 @@
                     <input type="email" id="email" name="email" class="mt-1 p-2 w-full border rounded-md">
                 </div>
                 <div class="mb-4">
-                    <label for="phone" class="block text-sm font-medium text-gray-600">Phone number</label>
-                    <input type="tel" id="phone" name="phone" class="mt-1 p-2 w-full border rounded-md">
+                    <label for="guardian-phone" class="block text-sm font-medium text-gray-600">Phone number</label>
+                    <x-phone-input id="guardian-phone" name="guardian_phone" class="mt-1" />
                 </div>
                 <div class="mb-4">
-                    <label for="phone" class="block text-sm font-medium text-gray-600">Email</label>
-                    <input type="tel" id="phone" name="phone" class="mt-1 p-2 w-full border rounded-md">
+                    <label for="guardian-email" class="block text-sm font-medium text-gray-600">Email</label>
+                    <input type="email" id="guardian-email" name="guardian_email" class="mt-1 p-2 w-full border rounded-md">
                 </div>
                 <div class="mb-4">
                     <label for="address" class="block text-sm font-medium text-gray-600">Address</label>
@@ -91,12 +91,12 @@
                     <input type="email" id="email" name="email" class="mt-1 p-2 w-full border rounded-md">
                 </div>
                 <div class="mb-4">
-                    <label for="phone" class="block text-sm font-medium text-gray-600">Grade</label>
-                    <input type="tel" id="phone" name="phone" class="mt-1 p-2 w-full border rounded-md">
+                    <label for="grade" class="block text-sm font-medium text-gray-600">Grade</label>
+                    <input type="text" id="grade" name="grade" class="mt-1 p-2 w-full border rounded-md">
                 </div>
                 <div class="mb-4">
-                    <label for="phone" class="block text-sm font-medium text-gray-600">School Name</label>
-                    <input type="tel" id="phone" name="phone" class="mt-1 p-2 w-full border rounded-md">
+                    <label for="school" class="block text-sm font-medium text-gray-600">School Name</label>
+                    <input type="text" id="school" name="school" class="mt-1 p-2 w-full border rounded-md">
                 </div>
                 <div class="mb-4">
                     <label for="address" class="block text-sm font-medium text-gray-600">Address</label>

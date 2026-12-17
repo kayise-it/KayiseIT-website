@@ -128,6 +128,8 @@ class Letterhead
         $company['logo_screen_url'] = BrandKit::logoUrl('main') ?? $company['logo_url'];
         $company['watermark_url'] = BrandKit::logoUrl('watermark')
             ?? asset($company['watermark_public'] ?? 'images/letterhead/kayise-watermark.png');
+        $company['brand_green'] = BrandKit::color('footer_green');
+        $company['header_green'] = BrandKit::color('header_green');
 
         return $company;
     }

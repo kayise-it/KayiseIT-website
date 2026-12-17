@@ -96,9 +96,7 @@
 
         <div>
             <label for="phone" class="block text-sm font-medium text-gray-700">Phone *</label>
-            <input type="text" name="phone" id="phone" required
-                   class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 sm:text-sm @error('phone') border-red-500 @enderror"
-                   value="{{ old('phone', $employee->phone ?? '') }}">
+            <x-phone-input name="phone" id="phone" :value="old('phone', $employee->phone ?? '')" required class="mt-1" />
             @error('phone')
                 <p class="mt-1 text-sm text-red-600">{{ $message }}</p>
             @enderror

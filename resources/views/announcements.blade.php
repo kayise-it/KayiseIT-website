@@ -20,10 +20,10 @@
 
   <!-- Announcements Section -->
   <section class="bg-gray-50 py-20">
-    <div class="container mx-auto px-4 max-w-7xl">
+    <div class="ki-shell">
       @if($announcements->count() > 0)
         <!-- Announcements Grid -->
-        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8 mb-12">
+        <div class="ki-content-grid mb-12">
           @foreach($announcements as $announcement)
             @php
               $cardLink = $announcement->link ?? '#';

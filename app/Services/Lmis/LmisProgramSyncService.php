@@ -32,6 +32,7 @@ class LmisProgramSyncService
     {
         $processed = 0;
         $candidates = LmisSyncOutbox::query()
+            ->where('entity_type', LmisSyncOutbox::ENTITY_PROGRAM)
             ->where('status', LmisSyncOutbox::STATUS_PENDING)
             ->orderBy('id')
             ->limit($limit * 3)
@@ -60,6 +61,12 @@ class LmisProgramSyncService
         }
 
         if (! $ignoreBackoff && ! $this->isDue($row)) {
+            return;
+        }
+
+        if ($row->entity_type === LmisSyncOutbox::ENTITY_LEARNER) {
+            app(LmisLearnerSyncService::class)->flushOne($row, $ignoreBackoff);
+
             return;
         }
 

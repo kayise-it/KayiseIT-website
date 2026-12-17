@@ -7,6 +7,7 @@ use App\Mail\ApplicationRejected;
 use App\Mail\RegistrationConfirmation;
 use App\Models\InternshipApplication;
 use App\Models\Person;
+use App\Services\Lmis\LmisLearnerSyncService;
 use App\Services\Lmis\LmisProgrammeCatalog;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
@@ -22,7 +23,7 @@ class PeopleController extends Controller
 
     public function index(Request $request)
     {
-        $query = Person::query()->orderByDesc('created_at');
+        $query = Person::query()->with('user')->orderByDesc('created_at');
 
         if ($request->filled('type') && in_array($request->type, ['enquiry', 'application'], true)) {
             $query->where('record_type', $request->type);
@@ -31,6 +32,72 @@ class PeopleController extends Controller
         $people = $query->paginate(15)->withQueryString();
 
         return view('admin.dashboard.people.index', compact('people'));
+    }
+
+    public function exportJson(Request $request)
+    {
+        $query = Person::query()->orderByDesc('created_at');
+
+        if ($request->filled('type') && in_array($request->type, ['enquiry', 'application'], true)) {
+            $query->where('record_type', $request->type);
+        }
+
+        $payload = $query->get()->map(fn (Person $person) => [
+            'id' => $person->id,
+            'record_type' => $person->record_type,
+            'record_type_label' => $person->record_type_label,
+            'app_id' => $person->app_id,
+            'legacy_application_id' => $person->legacy_application_id,
+            'user_id' => $person->user_id,
+            'name' => $person->name,
+            'surname' => $person->surname,
+            'full_name' => $person->full_name,
+            'id_number' => $person->id_number,
+            'email' => $person->email,
+            'cellphone' => $person->cellphone,
+            'age' => $person->age,
+            'address' => $person->address,
+            'country' => $person->country,
+            'province' => $person->province,
+            'location_type' => $person->location_type,
+            'location_name' => $person->location_name,
+            'lmis_programme_id' => $person->lmis_programme_id,
+            'programme' => $person->program->name ?? null,
+            'source' => $person->source,
+            'high_school' => $person->high_school,
+            'year_of_completion' => $person->year_of_completion,
+            'qualification' => $person->qualification,
+            'year_obtained' => $person->year_obtained,
+            'institution' => $person->institution,
+            'app_type' => $person->app_type,
+            'field' => $person->field,
+            'program_partner' => $person->program_partner,
+            'status' => $person->status,
+            'cv_path' => $person->cv_path,
+            'id_copy_path' => $person->id_copy_path,
+            'qualification_copy_path' => $person->qualification_copy_path,
+            'proof_of_payment_path' => $person->proof_of_payment_path,
+            'custom_fields' => $person->custom_fields,
+            'admin_message' => $person->admin_message,
+            'responded_at' => optional($person->responded_at)?->toDateTimeString(),
+            'responded_by' => $person->responded_by,
+            'created_at' => optional($person->created_at)?->toDateTimeString(),
+            'updated_at' => optional($person->updated_at)?->toDateTimeString(),
+        ])->values();
+
+        $filename = 'people-'.now()->format('Y-m-d-His').'.json';
+
+        return response()->streamDownload(
+            function () use ($payload) {
+                echo json_encode([
+                    'exported_at' => now()->toIso8601String(),
+                    'count' => $payload->count(),
+                    'people' => $payload,
+                ], JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+            },
+            $filename,
+            ['Content-Type' => 'application/json']
+        );
     }
 
     public function create()
@@ -54,7 +121,7 @@ class PeopleController extends Controller
 
     public function show(Person $person)
     {
-        $person->load('user');
+        $person->load(['user', 'responder']);
 
         return view('admin.dashboard.people.show', compact('person'));
     }
@@ -90,7 +157,7 @@ class PeopleController extends Controller
         return redirect()->route('dashboard.people')->with('success', 'Record deleted successfully.');
     }
 
-    public function accept(Request $request, Person $person)
+    public function accept(Request $request, Person $person, LmisLearnerSyncService $learnerSync)
     {
         abort_unless($person->isApplication(), 404);
 
@@ -107,7 +174,19 @@ class PeopleController extends Controller
         $application = InternshipApplication::findOrFail($person->id);
         Mail::to($person->email)->send(new ApplicationAccepted($application, $request->admin_message));
 
-        return redirect()->back()->with('success', 'Application accepted and email sent to the applicant.');
+        $transfer = $learnerSync->queueAndFlush($person);
+        $message = 'Application accepted and email sent to the applicant.';
+        $message .= match ($transfer['result']) {
+            LmisLearnerSyncService::RESULT_SYNCED => ' Learner created in LMIS'
+                .($transfer['learner_id'] ? ' ('.$transfer['learner_id'].').' : '.'),
+            LmisLearnerSyncService::RESULT_FAILED => ' LMIS transfer failed; queued for retry'
+                .(filled($transfer['outbox']->last_error ?? null)
+                    ? ' ('.$transfer['outbox']->last_error.').'
+                    : '.'),
+            default => ' Learner queued for LMIS transfer (will retry automatically).',
+        };
+
+        return redirect()->back()->with('success', $message);
     }
 
     public function reject(Request $request, Person $person)

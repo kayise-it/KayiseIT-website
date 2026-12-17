@@ -93,7 +93,7 @@
                             <p class="profile-sidebar-copy">
                                 Ready to join a programme? Browse current opportunities and submit your application.
                             </p>
-                            <a href="{{ route('opportunities') }}" class="btn-primary w-full justify-center">
+                            <a href="{{ route('programs') }}" class="btn-primary w-full justify-center">
                                 View opportunities
                             </a>
                         </div>

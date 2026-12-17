@@ -4,20 +4,22 @@
     $latest = $contracts->first();
     $types = config('contracts.types');
     $hoursWindow = (int) config('contracts.response_window_hours', 72);
+    $contractSendTo = config('contracts.test_recipient') ?: ($employee->personal_email ?: $employee->email);
     $titleOptions = $jobTitles ?? \App\Models\JobTitle::active()->orderBy('name')->get();
     $manager = $employee->manager;
+    $shared = \App\Models\ContractDefault::current();
     $defaults = [
         'job_title_id' => $employee->job_title_id,
         'contract_type' => $latest->contract_type ?? 'fixed_term',
         'effective_date' => now()->addMonthNoOverflow()->startOfMonth()->toDateString(),
         'end_date' => now()->addMonthNoOverflow()->startOfMonth()->addMonths(9)->subDay()->toDateString(),
-        'probation_months' => $latest->probation_months ?? 3,
+        'probation_months' => $latest->probation_months ?? $shared->probation_months,
         'monthly_salary' => $latest->monthly_salary ?? '',
-        'hours_per_week' => $latest->hours_per_week ?? 40,
-        'work_hours' => $latest->work_hours ?? 'Monday to Friday, 08:00 to 17:00, with an unpaid meal interval of one hour',
-        'work_location' => $latest->work_location ?? "the Company's offices in Mbombela",
+        'hours_per_week' => $latest->hours_per_week ?? $shared->hours_per_week,
+        'work_hours' => $latest->work_hours ?? $shared->work_hours,
+        'work_location' => $latest->work_location ?? $shared->work_location,
         'reports_to' => $latest->reports_to ?? ($manager ? 'the '.($manager->job_title ?: 'line manager').' ('.$manager->full_name.')' : 'the CEO'),
-        'annual_leave_days' => $latest->annual_leave_days ?? 15,
+        'annual_leave_days' => $latest->annual_leave_days ?? $shared->annual_leave_days,
         'fixed_term_reason' => $latest->fixed_term_reason ?? '',
         'registered_learnership' => (bool) ($latest->registered_learnership ?? false),
         'pay_basis' => $latest->pay_basis ?? 'monthly',
@@ -37,7 +39,7 @@
     $viewer = auth()->user();
     $isOwnFile = $viewer && $viewer->employee && (int) $viewer->employee->id === (int) $employee->id;
     $awaitingOwnSignature = $isOwnFile && $current && $current->isAwaitingResponse();
-    $needsId = filled($employee->ID_number);
+    $needsId = filled($employee->identityNumber());
 @endphp
 
 <div class="space-y-6">
@@ -257,7 +259,7 @@
                             <span class="px-3 py-1.5 text-sm rounded-md bg-amber-50 text-amber-800 border border-amber-200">Add {{ implode(' and ', $missing) }} to approve</span>
                         @else
                         <form method="POST" action="{{ route('dashboard.contracts.send', $contract) }}"
-                              onsubmit="return confirm('Approve {{ $contract->reference }} on behalf of the Company and email it to {{ $employee->personal_email ?: $employee->email }}? The text is locked from this point and the {{ $hoursWindow }}-hour response window starts.');">
+                              onsubmit="return confirm('Approve {{ $contract->reference }} on behalf of the Company and email it to {{ $contractSendTo }}? The text is locked from this point and the {{ $hoursWindow }}-hour response window starts.');">
                             @csrf
                             <button class="px-3 py-1.5 text-sm rounded-md text-white bg-kb-100 hover:bg-kb-200">Approve &amp; send</button>
                         </form>

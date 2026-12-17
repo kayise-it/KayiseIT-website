@@ -130,11 +130,18 @@
     <script>
     (function() {
         const heroId = @json($heroId);
+        const hero = document.getElementById(heroId);
         const canvas = document.getElementById(@json($starfieldId));
-        if (!canvas) return;
+        if (!canvas || !hero) return;
         const ctx = canvas.getContext('2d');
+        const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
         let stars = [];
-        let width = 0, height = 0, cx = 0, cy = 0;
+        let width = 0, height = 0;
+        let running = true;
+        let lookX = 0, lookY = 0;
+        let velX = 0, velY = 0;
+        let wantX = 0, wantY = 0;
+        let pointerInside = false;
 
         function resize() {
             const cssW = canvas.parentElement.clientWidth;
@@ -145,8 +152,8 @@
             canvas.width = Math.floor(cssW * dpr);
             canvas.height = Math.floor(cssH * dpr);
             ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-            width = cssW; height = cssH; cx = width / 2; cy = height / 2;
-            const target = Math.max(400, Math.floor(width * height * 0.00020));
+            width = cssW; height = cssH;
+            const target = Math.max(450, Math.floor(width * height * 0.00022));
             if (stars.length < target) {
                 for (let i = stars.length; i < target; i++) stars[i] = spawn();
             } else {
@@ -154,45 +161,115 @@
             }
         }
 
-        function spawn() {
+        function spawn(near) {
             const angle = Math.random() * Math.PI * 2;
-            const radius = Math.random() * Math.max(width, height) * 0.65;
-            return { x: Math.cos(angle) * radius, y: Math.sin(angle) * radius, z: Math.random() * 800 + 200, s: Math.random() * 1.5 + 0.5 };
+            const radius = Math.random() * Math.max(width, height) * 0.7;
+            return {
+                x: Math.cos(angle) * radius,
+                y: Math.sin(angle) * radius,
+                z: near ? (Math.random() * 200 + 700) : (Math.random() * 800 + 200),
+                s: Math.random() * 1.5 + 0.5,
+                px: null,
+                py: null
+            };
+        }
+
+        function setWantFromEvent(e) {
+            const rect = hero.getBoundingClientRect();
+            if (rect.width <= 0 || rect.height <= 0) return;
+            const nx = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+            const ny = ((e.clientY - rect.top) / rect.height) * 2 - 1;
+            wantX = Math.max(-1, Math.min(1, nx));
+            wantY = Math.max(-1, Math.min(1, ny));
+            pointerInside = true;
+        }
+
+        function glideCamera(dt) {
+            if (!pointerInside) {
+                wantX *= Math.exp(-dt * 0.35);
+                wantY *= Math.exp(-dt * 0.35);
+            }
+            const ax = (wantX - lookX) * 1.6 - velX * 4.8;
+            const ay = (wantY - lookY) * 1.6 - velY * 4.8;
+            velX += ax * dt;
+            velY += ay * dt;
+            lookX += velX * dt;
+            lookY += velY * dt;
+            lookX = Math.max(-1, Math.min(1, lookX));
+            lookY = Math.max(-1, Math.min(1, lookY));
         }
 
         function updateAndDraw(dt) {
+            if (!reduceMotion) glideCamera(dt);
+            const originX = width * (0.5 + lookX * 0.34);
+            const originY = height * (0.5 + lookY * 0.28);
             ctx.clearRect(0, 0, width, height);
-            ctx.fillStyle = '#fff';
-            const speed = 40;
+            const speed = reduceMotion ? 0 : 48;
+            const driftX = reduceMotion ? 0 : lookX * 28;
+            const driftY = reduceMotion ? 0 : lookY * 22;
             for (let i = 0; i < stars.length; i++) {
                 const st = stars[i];
                 st.z -= speed * dt;
-                if (st.z <= 1) { stars[i] = spawn(); continue; }
-                const f = 200 / st.z;
-                const sx = cx + st.x * f;
-                const sy = cy + st.y * f;
-                const r = Math.max(0.7, st.s * (1.2 - st.z / 1000));
-                const a = Math.min(1, 1.1 - st.z / 1000);
-                if (sx < -50 || sx > width + 50 || sy < -50 || sy > height + 50) { stars[i] = spawn(); continue; }
+                st.x -= driftX * dt * (1.2 - st.z / 1200);
+                st.y -= driftY * dt * (1.2 - st.z / 1200);
+                if (st.z <= 1) { stars[i] = spawn(true); continue; }
+                const f = 220 / st.z;
+                const sx = originX + st.x * f;
+                const sy = originY + st.y * f;
+                const r = Math.max(0.6, st.s * (1.25 - st.z / 1000));
+                const a = Math.min(1, 1.15 - st.z / 1000);
+                if (sx < -60 || sx > width + 60 || sy < -60 || sy > height + 60) {
+                    stars[i] = spawn(true);
+                    continue;
+                }
                 ctx.globalAlpha = a;
+                ctx.strokeStyle = '#fff';
+                ctx.fillStyle = '#fff';
+                if (st.px != null && st.z < 520) {
+                    const trail = Math.min(18, Math.hypot(sx - st.px, sy - st.py));
+                    if (trail > 1.2) {
+                        ctx.lineWidth = Math.max(0.6, r * 0.85);
+                        ctx.beginPath();
+                        ctx.moveTo(st.px, st.py);
+                        ctx.lineTo(sx, sy);
+                        ctx.stroke();
+                    }
+                }
                 ctx.beginPath();
                 ctx.arc(sx, sy, r, 0, Math.PI * 2);
                 ctx.fill();
+                st.px = sx;
+                st.py = sy;
             }
             ctx.globalAlpha = 1;
         }
 
         let last = performance.now();
         function frame(now) {
+            if (!running) return;
             const dt = Math.min(0.05, (now - last) / 1000);
             last = now;
             updateAndDraw(dt);
-            requestAnimationFrame(frame);
+            if (!reduceMotion) requestAnimationFrame(frame);
         }
 
-        window.addEventListener('resize', resize);
+        if (!reduceMotion) {
+            hero.addEventListener('pointermove', setWantFromEvent, { passive: true });
+            hero.addEventListener('pointerenter', setWantFromEvent, { passive: true });
+            hero.addEventListener('pointerleave', function () { pointerInside = false; });
+        }
+        window.addEventListener('resize', function () { resize(); updateAndDraw(0); });
         resize();
-        requestAnimationFrame(frame);
+        updateAndDraw(0);
+        if (!reduceMotion) requestAnimationFrame(frame);
+        document.addEventListener('visibilitychange', function () {
+            if (document.hidden) { running = false; return; }
+            if (!running) {
+                running = true;
+                last = performance.now();
+                if (!reduceMotion) requestAnimationFrame(frame);
+            }
+        });
 
         const slides = document.querySelectorAll('#' + @json($textCarouselId) + ' .slide');
         const bgSlides = document.querySelectorAll('#' + heroId + ' .slide-bg');

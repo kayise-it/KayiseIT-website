@@ -8,7 +8,7 @@
         height="h-96" />
 
     <section class="bg-white py-16">
-        <div class="container mx-auto px-4 max-w-7xl">
+        <div class="ki-shell">
             @if($availableTypes->count() > 1)
                 <nav class="ki-case-filters" aria-label="Filter case studies by service">
                     <a
@@ -44,7 +44,7 @@
             @endif
 
             @if($caseStudies->count() > 0)
-                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 {{ $featured ? 'mt-12' : '' }}">
+                <div class="ki-content-grid {{ $featured ? 'mt-12' : '' }}">
                     @foreach($caseStudies as $caseStudy)
                         <x-case-study-card :case-study="$caseStudy" />
                     @endforeach

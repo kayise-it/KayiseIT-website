@@ -144,7 +144,7 @@ class ContractResponseController extends Controller
             'acceptUrl' => $acceptUrl,
             'declineUrl' => $declineUrl,
             'signedIn' => $signedIn,
-            'needsId' => filled($contract->employee->ID_number),
+            'needsId' => filled($contract->employee->identityNumber()),
             'signSessionUrl' => $signSessionUrl,
             'signSaveUrl' => $signSaveUrl,
         ]);
@@ -156,7 +156,7 @@ class ContractResponseController extends Controller
 
         $data = $request->validate([
             'signed_name' => 'required|string|max:255',
-            'id_last4' => filled($employee->ID_number) ? 'required|digits:4' : 'nullable',
+            'id_last4' => filled($employee->identityNumber()) ? 'required|digits:4' : 'nullable',
             'agree' => 'accepted',
             'sign_token' => 'required|alpha_num|size:48',
         ], [
@@ -169,7 +169,7 @@ class ContractResponseController extends Controller
         if ($official === '' || ! $same) {
             return back()->withInput()->withErrors(['signed_name' => 'The name on this contract is '.$official.' and comes from the staff record.']);
         }
-        if (filled($employee->ID_number) && substr(preg_replace('/\D/', '', $employee->ID_number), -4) !== $data['id_last4']) {
+        if (filled($employee->identityNumber()) && substr(preg_replace('/\D/', '', $employee->identityNumber()), -4) !== $data['id_last4']) {
             $this->workflow->audit($contract, 'verification_failed', 'Acceptance attempt with incorrect ID digits.', 'employee');
 
             return back()->withInput()->withErrors(['id_last4' => 'Those digits do not match the ID number on file.']);

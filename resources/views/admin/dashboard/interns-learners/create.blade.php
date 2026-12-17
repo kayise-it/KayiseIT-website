@@ -51,8 +51,7 @@
 
                     <div>
                         <label class="block text-sm font-medium text-gray-700 mb-2">Phone</label>
-                        <input type="text" name="phone" value="{{ old('phone') }}"
-                               class="w-full rounded-md border-gray-300 shadow-sm focus:border-kb-500 focus:ring-kb-500">
+                        <x-phone-input name="phone" id="intern-phone" :value="old('phone')" />
                     </div>
 
                     <div>

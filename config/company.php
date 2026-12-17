@@ -23,6 +23,22 @@ return [
     // Single line used where a contract needs one address. From the header artwork.
     'address' => 'Office 2, Second Floor, Nelbro Building, 39B Brown Street, Nelspruit, 1200',
 
+    // Office list. First entry drives letterhead/footer; all feed Place of work.
+    // lat/lng/place_id come from Google Places when an address is selected in Settings.
+    'addresses' => [
+        [
+            'label' => 'Nelspruit',
+            'lines' => [
+                'Office 2, Second Floor, Nelbro Building,',
+                '39B Brown Street, Nelspruit,',
+                '1200',
+            ],
+            'lat' => null,
+            'lng' => null,
+            'place_id' => null,
+        ],
+    ],
+
     // Exact footer line from word/footer2.xml, including the space before the comma.
     'footer_address' => '39B Brown Street, Nelspruit , South Africa, 1200',
 

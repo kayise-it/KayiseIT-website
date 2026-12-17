@@ -40,6 +40,7 @@ class Kernel extends HttpKernel
         \Illuminate\Foundation\Http\Middleware\ValidatePostSize::class,
         \App\Http\Middleware\TrimStrings::class,
         \Illuminate\Foundation\Http\Middleware\ConvertEmptyStringsToNull::class,
+        \App\Http\Middleware\NormalizeInternationalPhones::class,
     ];
 
     /**
@@ -60,6 +61,7 @@ class Kernel extends HttpKernel
             \Illuminate\Http\Middleware\AddLinkHeadersForPreloadedAssets::class,
             \App\Http\Middleware\RequireInitialPassword::class,
             \App\Http\Middleware\RequireTwoFactor::class,
+            \App\Http\Middleware\TrackSiteVisitor::class,
         ],
 
         'api' => [

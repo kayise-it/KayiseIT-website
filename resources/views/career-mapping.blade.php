@@ -44,7 +44,7 @@
                     <p class="mt-2 text-gray-600">Tap a career to see qualifications, costs, and your next action.</p>
                 </div>
 
-                <div class="grid sm:grid-cols-2 lg:grid-cols-3 gap-6">
+                <div class="ki-content-grid">
                     @foreach ($occupations as $occupation)
                         <x-career.card :career="$occupation" />
                     @endforeach

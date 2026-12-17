@@ -63,7 +63,7 @@
 
                 <div id="form-phone" class="qr-form hidden">
                     <label for="phone-input" class="block text-sm font-medium text-gray-700 mb-2">Phone Number</label>
-                    <input type="tel" id="phone-input" placeholder="+1234567890" class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-green-500">
+                    <x-phone-input id="phone-input" name="qr_phone" />
                 </div>
 
                 <!-- Generate Button -->
@@ -200,12 +200,15 @@
                     break;
                     
                 case 'phone':
-                    content = document.getElementById('phone-input').value.trim();
+                    var phoneField = document.getElementById('phone-input');
+                    var phoneRoot = phoneField ? phoneField.closest('[data-ki-phone]') : null;
+                    if (phoneRoot && window.kiPhoneSync) window.kiPhoneSync(phoneRoot);
+                    content = phoneRoot ? phoneRoot.querySelector('[data-ki-value]').value.trim() : '';
                     if (!content) {
                         alert('Please enter a phone number');
                         return;
                     }
-                    content = 'tel:' + content;
+                    content = 'tel:' + content.replace(/\s/g, '');
                     break;
             }
             

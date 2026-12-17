@@ -3,13 +3,25 @@
 namespace App\Services;
 
 use App\Models\NavMenuItem;
+use App\Services\Lmis\LmisClient;
+use App\Services\Lmis\LmisProgrammeCatalog;
+use App\Support\KayiseOffers;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
 
 class NavMenuService
 {
+    private ?bool $publicProgrammes = null;
+
+    private ?bool $publicTrainingSkills = null;
+
+    private ?bool $publicToolkit = null;
+
+    private ?bool $publicCareerMapping = null;
+
     /**
      * Public pages that can be added to the menu from the admin builder.
      *
@@ -20,8 +32,7 @@ class NavMenuService
         $pages = [
             ['route_name' => 'home', 'label' => 'Home', 'active_key' => 'home', 'active_patterns' => 'home', 'url_hash' => '#hero-banner'],
             ['route_name' => 'about', 'label' => 'About', 'active_key' => 'about', 'active_patterns' => 'about'],
-            ['route_name' => 'programs', 'label' => 'Programs', 'active_key' => 'programs', 'active_patterns' => 'programs'],
-            ['route_name' => 'opportunities', 'label' => 'Opportunities', 'active_key' => 'opportunities', 'active_patterns' => 'opportunities'],
+            ['route_name' => 'programs', 'label' => 'Programs', 'active_key' => 'programs', 'active_patterns' => 'programs,opportunities'],
             ['route_name' => 'training-skills', 'label' => 'Training & Skills', 'active_key' => 'training-skills', 'active_patterns' => 'training-skills'],
             ['route_name' => 'career-mapping', 'label' => 'Career Mapping', 'active_key' => 'career-mapping', 'active_patterns' => 'career-mapping,careers.show,viewoccupations'],
             ['route_name' => 'toolkit', 'label' => 'Toolkit', 'active_key' => 'toolkit', 'active_patterns' => 'toolkit,toolkit.download'],
@@ -131,6 +142,178 @@ class NavMenuService
     }
 
     /**
+     * Ensure Services appears as a top-level dropdown of commercial offers.
+     */
+    public function ensureServicesNavItem(): void
+    {
+        if (! Schema::hasTable('nav_menu_items') || ! Route::has('services') || ! Route::has('service.show')) {
+            return;
+        }
+
+        $services = NavMenuItem::query()
+            ->whereNull('parent_id')
+            ->where(function ($query) {
+                $query->where('active_key', 'services')
+                    ->orWhere('route_name', 'services')
+                    ->orWhere('label', 'Services');
+            })
+            ->orderBy('id')
+            ->first();
+
+        $about = NavMenuItem::query()
+            ->whereNull('parent_id')
+            ->where('route_name', 'about')
+            ->first();
+
+        $desiredSort = $about !== null
+            ? ((int) $about->sort_order) + 1
+            : 2;
+
+        if ($services === null) {
+            NavMenuItem::query()
+                ->whereNull('parent_id')
+                ->where('sort_order', '>=', $desiredSort)
+                ->increment('sort_order');
+
+            $services = NavMenuItem::query()->create([
+                'parent_id' => null,
+                'label' => 'Services',
+                'type' => 'dropdown',
+                'route_name' => 'services',
+                'url' => null,
+                'url_hash' => null,
+                'active_key' => 'services',
+                'active_patterns' => 'services,services.*,service.show,show',
+                'badge_label' => null,
+                'title_attr' => null,
+                'sort_order' => $desiredSort,
+                'is_visible' => true,
+                'open_in_new_tab' => false,
+            ]);
+        } else {
+            $updates = [
+                'type' => 'dropdown',
+                'label' => 'Services',
+                'route_name' => 'services',
+                'active_key' => 'services',
+                'active_patterns' => 'services,services.*,service.show,show',
+                'is_visible' => true,
+            ];
+            if ((int) $services->sort_order !== $desiredSort) {
+                $updates['sort_order'] = $desiredSort;
+            }
+            $services->fill($updates)->save();
+        }
+
+        $desiredChildren = $this->servicesNavChildren();
+        $existingChildren = NavMenuItem::query()
+            ->where('parent_id', $services->id)
+            ->orderBy('sort_order')
+            ->get();
+
+        $keepIds = [];
+        foreach ($desiredChildren as $index => $child) {
+            $match = $existingChildren->first(function (NavMenuItem $item) use ($child) {
+                return ($item->active_key && $item->active_key === ($child['active_key'] ?? null))
+                    || ($item->url && $item->url === ($child['url'] ?? null))
+                    || ($item->label === ($child['label'] ?? null));
+            });
+
+            if ($match) {
+                $match->fill([
+                    'label' => $child['label'],
+                    'type' => 'link',
+                    'route_name' => $child['route_name'] ?? null,
+                    'url' => $child['url'] ?? null,
+                    'url_hash' => null,
+                    'active_key' => $child['active_key'] ?? null,
+                    'active_patterns' => $child['active_patterns'] ?? null,
+                    'sort_order' => $index,
+                    'is_visible' => true,
+                    'open_in_new_tab' => false,
+                ])->save();
+                $keepIds[] = $match->id;
+                continue;
+            }
+
+            $created = NavMenuItem::query()->create([
+                'parent_id' => $services->id,
+                'label' => $child['label'],
+                'type' => 'link',
+                'route_name' => $child['route_name'] ?? null,
+                'url' => $child['url'] ?? null,
+                'url_hash' => null,
+                'active_key' => $child['active_key'] ?? null,
+                'active_patterns' => $child['active_patterns'] ?? null,
+                'badge_label' => null,
+                'title_attr' => null,
+                'sort_order' => $index,
+                'is_visible' => true,
+                'open_in_new_tab' => false,
+            ]);
+            $keepIds[] = $created->id;
+        }
+
+        if ($keepIds !== []) {
+            NavMenuItem::query()
+                ->where('parent_id', $services->id)
+                ->whereNotIn('id', $keepIds)
+                ->delete();
+        }
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function servicesDropdownNode(): array
+    {
+        return [
+            'label' => __('Services'),
+            'type' => 'dropdown',
+            'route_name' => 'services',
+            'active_key' => 'services',
+            'active_patterns' => 'services,services.*,service.show,show',
+            'children' => $this->servicesNavChildren(),
+        ];
+    }
+
+    /**
+     * @return array<int, array<string, mixed>>
+     */
+    private function servicesNavChildren(): array
+    {
+        $children = [
+            [
+                'label' => __('All services'),
+                'type' => 'link',
+                'route_name' => 'services',
+                'active_key' => 'services-index',
+                'active_patterns' => 'services',
+                'children' => [],
+            ],
+        ];
+
+        foreach (KayiseOffers::definitions() as $offer) {
+            $slug = str_replace('_', '-', (string) ($offer['slug'] ?? ''));
+            if ($slug === '') {
+                continue;
+            }
+
+            $children[] = [
+                'label' => (string) ($offer['name'] ?? 'Service'),
+                'type' => 'link',
+                'route_name' => null,
+                'url' => url('/services/'.$slug),
+                'active_key' => 'service-'.$slug,
+                'active_patterns' => 'service.show,show',
+                'children' => [],
+            ];
+        }
+
+        return $children;
+    }
+
+    /**
      * Ensure the SMART Toolkit page is listed under Explore.
      */
     public function ensureToolkitNavItem(): void
@@ -224,6 +407,7 @@ class NavMenuService
                 'active_patterns' => 'about',
                 'children' => [],
             ],
+            $this->servicesDropdownNode(),
             [
                 'label' => __('Explore'),
                 'type' => 'dropdown',
@@ -235,15 +419,7 @@ class NavMenuService
                         'type' => 'link',
                         'route_name' => 'programs',
                         'active_key' => 'programs',
-                        'active_patterns' => 'programs',
-                        'children' => [],
-                    ],
-                    [
-                        'label' => __('Opportunities'),
-                        'type' => 'link',
-                        'route_name' => 'opportunities',
-                        'active_key' => 'opportunities',
-                        'active_patterns' => 'opportunities',
+                        'active_patterns' => 'programs,opportunities',
                         'children' => [],
                     ],
                     [
@@ -305,6 +481,7 @@ class NavMenuService
     public function getAdminTree(): array
     {
         $this->ensureDefaults();
+        $this->retireOpportunitiesNavItem();
 
         $items = NavMenuItem::query()
             ->whereNull('parent_id')
@@ -340,6 +517,8 @@ class NavMenuService
 
         $this->ensureDefaults();
         $this->ensureToolkitNavItem();
+        $this->ensureServicesNavItem();
+        $this->retireOpportunitiesNavItem();
 
         $roots = NavMenuItem::query()
             ->whereNull('parent_id')
@@ -407,6 +586,14 @@ class NavMenuService
     private function buildFallbackNode(array $node, Request $request, array &$activeRoutes): ?array
     {
         if (($node['type'] ?? 'link') === 'certification') {
+            return null;
+        }
+
+        if ($this->shouldHideUnavailableNavItem(
+            $node['route_name'] ?? null,
+            $node['active_key'] ?? null,
+            $node['url'] ?? null
+        )) {
             return null;
         }
 
@@ -510,6 +697,10 @@ class NavMenuService
             return null;
         }
 
+        if ($this->shouldHideUnavailableNavItem($item->route_name, $item->active_key, $item->url)) {
+            return null;
+        }
+
         $activeKey = $item->active_key ?? Str::slug($item->label);
         $isActive = $this->matchesActivePatterns($request, $item->active_patterns);
         $activeRoutes[$activeKey] = $isActive;
@@ -563,6 +754,153 @@ class NavMenuService
         }
 
         return $payload;
+    }
+
+    /**
+     * Opportunities was a second public page for the same programme catalogue.
+     */
+    public function retireOpportunitiesNavItem(): void
+    {
+        if (! Schema::hasTable('nav_menu_items')) {
+            return;
+        }
+
+        NavMenuItem::query()
+            ->where(function ($query) {
+                $query->where('route_name', 'opportunities')
+                    ->orWhere('active_key', 'opportunities');
+            })
+            ->delete();
+    }
+
+    private function shouldHideUnavailableNavItem(?string $routeName, ?string $activeKey, ?string $url): bool
+    {
+        if ($this->pointsAtPath($routeName, $activeKey, $url, 'opportunities')) {
+            return true;
+        }
+
+        if ($this->pointsAtPath($routeName, $activeKey, $url, 'programs')) {
+            return ! $this->publicProgrammesAvailable();
+        }
+
+        if ($this->pointsAtPath($routeName, $activeKey, $url, 'training-skills')) {
+            return ! $this->publicTrainingSkillsAvailable();
+        }
+
+        if ($this->pointsAtPath($routeName, $activeKey, $url, 'toolkit')) {
+            return ! $this->publicToolkitAvailable();
+        }
+
+        if ($this->pointsAtPath($routeName, $activeKey, $url, 'career-mapping')) {
+            return ! $this->publicCareerMappingAvailable();
+        }
+
+        return false;
+    }
+
+    public function publicProgrammesAvailable(): bool
+    {
+        if ($this->publicProgrammes !== null) {
+            return $this->publicProgrammes;
+        }
+
+        try {
+            $this->publicProgrammes = app(LmisProgrammeCatalog::class)->hasPublicProgrammes();
+        } catch (\Throwable) {
+            $this->publicProgrammes = false;
+        }
+
+        return $this->publicProgrammes;
+    }
+
+    /**
+     * Training & Skills page is powered by LMIS Academy courses.
+     * Cached briefly so the navbar does not call LMIS on every page view.
+     */
+    public function publicTrainingSkillsAvailable(): bool
+    {
+        if ($this->publicTrainingSkills !== null) {
+            return $this->publicTrainingSkills;
+        }
+
+        try {
+            $this->publicTrainingSkills = (bool) Cache::remember(
+                'lmis.nav.public_academy_courses',
+                now()->addSeconds(60),
+                function () {
+                    $lmis = app(LmisClient::class);
+                    if (! $lmis->isPartnerConfigured()) {
+                        return false;
+                    }
+
+                    return $lmis->listAcademyCourses() !== [];
+                }
+            );
+        } catch (\Throwable) {
+            $this->publicTrainingSkills = false;
+        }
+
+        return $this->publicTrainingSkills;
+    }
+
+    /**
+     * SMART Toolkit page only appears when the student workbook PDF is on disk.
+     */
+    public function publicToolkitAvailable(): bool
+    {
+        if ($this->publicToolkit !== null) {
+            return $this->publicToolkit;
+        }
+
+        $this->publicToolkit = is_file(self::toolkitWorkbookPath());
+
+        return $this->publicToolkit;
+    }
+
+    /**
+     * Career Mapping nav/pages are controlled from the dashboard toggle.
+     */
+    public function publicCareerMappingAvailable(): bool
+    {
+        if ($this->publicCareerMapping !== null) {
+            return $this->publicCareerMapping;
+        }
+
+        try {
+            $this->publicCareerMapping = \App\Models\SiteSetting::careerMappingVisible();
+        } catch (\Throwable) {
+            $this->publicCareerMapping = true;
+        }
+
+        return $this->publicCareerMapping;
+    }
+
+    public static function toolkitWorkbookPath(): string
+    {
+        return public_path('downloads/kayise-it-smart-toolkit-student-workbook.pdf');
+    }
+
+    public static function toolkitWorkbookFilename(): string
+    {
+        return 'KAYISE IT SMART Toolkit - Student Workbook.pdf';
+    }
+
+    private function pointsAtPath(?string $routeName, ?string $activeKey, ?string $url, string $slug): bool
+    {
+        if ($routeName === $slug || $activeKey === $slug) {
+            return true;
+        }
+
+        if ($url === null || $url === '') {
+            return false;
+        }
+
+        $path = parse_url($url, PHP_URL_PATH);
+        if (! is_string($path) || $path === '') {
+            $path = $url;
+        }
+
+        return trim($path, '/') === $slug;
     }
 
     private function resolveHref(NavMenuItem $item): ?string

@@ -60,7 +60,7 @@
                 <div class="rounded-lg border border-amber-200 bg-amber-50 p-6 text-center">
                     <p class="text-amber-900 font-medium mb-2">Select a programme to apply</p>
                     <p class="text-sm text-amber-800 mb-4">Choose an open programme from our opportunities page to load the correct application form.</p>
-                    <a href="{{ route('opportunities') }}" class="inline-flex items-center px-5 py-2.5 rounded-lg bg-blue-600 text-white text-sm font-semibold hover:bg-blue-700">
+                    <a href="{{ route('programs') }}" class="inline-flex items-center px-5 py-2.5 rounded-lg bg-blue-600 text-white text-sm font-semibold hover:bg-blue-700">
                         View opportunities
                     </a>
                 </div>

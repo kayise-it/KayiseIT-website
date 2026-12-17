@@ -8,6 +8,7 @@ use App\Http\Controllers\OptionsController;
 use App\Http\Controllers\AdminController;
 use App\Http\Controllers\ApplicationsController;
 use App\Http\Controllers\ServicesController;
+use App\Http\Controllers\ServiceProposalController;
 use App\Http\Controllers\ClientController;
 use App\Http\Controllers\StaffAccessController;
 use App\Http\Controllers\StaffProfileController;
@@ -30,9 +31,14 @@ use App\Http\Controllers\CarouselController;
 use App\Http\Controllers\GalleryController;
 use App\Http\Controllers\SocialPostController;
 use App\Http\Controllers\DownsizerController;
+use App\Http\Controllers\CtaToolkitController;
+use App\Http\Controllers\MediaLibraryController;
 use App\Http\Controllers\BrandBibleController;
 use App\Http\Controllers\BrandKitController;
+use App\Http\Controllers\KayiseitFileController;
+use App\Http\Controllers\VisitorStatsController;
 use App\Http\Controllers\PostCategoriesController;
+use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\UserController;
 use App\Models\Carousel;
@@ -40,6 +46,7 @@ use App\Models\SiteSetting;
 use App\Models\Blog;
 use App\Models\InternshipApplication;
 use App\Services\Lmis\LmisProgrammeCatalog;
+use App\Services\NavMenuService;
 use App\Models\PostCategories;
 use App\Http\Controllers\SubscriptionController;
 use App\Http\Controllers\CaseStudyController;
@@ -49,6 +56,7 @@ use App\Http\Controllers\AcademyCourseController;
 use App\Http\Controllers\TrainingSkillsController;
 use App\Http\Controllers\NavMenuController;
 use App\Http\Controllers\Hr\ContractClauseController;
+use App\Http\Controllers\Hr\ContractDefaultController;
 use App\Http\Controllers\Hr\ContractResponseController;
 use App\Http\Controllers\Hr\ContractSignatureController;
 use App\Http\Controllers\Hr\EmployeeContractController;
@@ -219,7 +227,7 @@ Route::get('services/it-consulting-south-africa', function () {
 
 Route::get('training-skills', TrainingSkillsController::class)->name('training-skills');
 
-Route::get('opportunities', [DashboardController::class, 'opportunities'])->name('opportunities');
+Route::redirect('opportunities', '/programs', 301)->name('opportunities');
 
 Route::get('programs', [App\Http\Controllers\PeopleController::class, 'publicIndex'])->name('programs');
 Route::post('programs/register', [App\Http\Controllers\PeopleController::class, 'publicStore'])->name('programs.register');
@@ -250,24 +258,25 @@ Route::get('privacy', function () {
     return view('privacy');
 })->name('privacy');
 
-// SMART student toolkit — QR codes point here and the workbook downloads on arrival
+// SMART student toolkit — QR codes point here and the workbook downloads on arrival.
+// Hidden (404 + nav) until the workbook PDF is present on disk.
 Route::get('toolkit', function () {
-    $filename = 'KAYISE IT SMART Toolkit - Student Workbook.pdf';
-    $path = public_path('downloads/kayise-it-smart-toolkit-student-workbook.pdf');
+    $path = NavMenuService::toolkitWorkbookPath();
+    abort_unless(is_file($path), 404);
+
+    $filename = NavMenuService::toolkitWorkbookFilename();
 
     return view('toolkit', [
-        'toolkitReady' => is_file($path),
         'toolkitFilename' => $filename,
         'downloadUrl' => route('toolkit.download'),
     ]);
 })->name('toolkit');
 
 Route::get('toolkit/download', function () {
-    $filename = 'KAYISE IT SMART Toolkit - Student Workbook.pdf';
-    $path = public_path('downloads/kayise-it-smart-toolkit-student-workbook.pdf');
+    $path = NavMenuService::toolkitWorkbookPath();
     abort_unless(is_file($path), 404);
 
-    return response()->download($path, $filename, [
+    return response()->download($path, NavMenuService::toolkitWorkbookFilename(), [
         'Content-Type' => 'application/pdf',
     ]);
 })->name('toolkit.download');
@@ -411,6 +420,7 @@ Route::group(['middleware' => ['auth']], function () {
 
     // Staff CRUD Routes
     Route::GET('/dashboard/staff', [AdminController::class, 'all_employees'])->name('admin.dashboard.staff');
+    Route::PUT('/dashboard/staff/contract-defaults', [ContractDefaultController::class, 'update'])->name('dashboard.staff.contract-defaults');
     Route::POST('/dashboard/staff/create', [AdminController::class, 'new_employee'])->name('dashboard.staff.create');
     Route::PUT('/dashboard/staff/organogram', [StaffOrganogramController::class, 'update'])->name('dashboard.staff.organogram');
     Route::GET('/dashboard/staff/{id}', [AdminController::class, 'view_employee'])->name('dashboard.staff.view');
@@ -471,6 +481,10 @@ Route::group(['middleware' => ['auth']], function () {
     Route::GET('/dashboard', [AdminController::class, 'index'])->name('dashboard');
     Route::GET('/dashboard/settings', [AdminController::class, 'settings'])->name('dashboard.settings');
     Route::POST('/dashboard/settings', [AdminController::class, 'updateSettings'])->name('dashboard.settings.update');
+    Route::GET('/dashboard/visitors', [VisitorStatsController::class, 'index'])->name('dashboard.visitors');
+    Route::GET('/dashboard/kayiseit', [KayiseitFileController::class, 'edit'])->name('dashboard.kayiseit');
+    Route::PUT('/dashboard/kayiseit', [KayiseitFileController::class, 'update'])->name('dashboard.kayiseit.update');
+    Route::POST('/dashboard/kayiseit/reset', [KayiseitFileController::class, 'reset'])->name('dashboard.kayiseit.reset');
     Route::POST('/dashboard/settings/lmis/test', [AdminController::class, 'testLmisConnection'])->name('dashboard.settings.lmis.test');
     Route::POST('/dashboard/settings/os-token', [\App\Http\Controllers\KayiseOsTokenController::class, 'store'])->name('dashboard.settings.os-token.store');
     Route::DELETE('/dashboard/settings/os-token/{token}', [\App\Http\Controllers\KayiseOsTokenController::class, 'destroy'])->whereNumber('token')->name('dashboard.settings.os-token.destroy');
@@ -479,10 +493,6 @@ Route::group(['middleware' => ['auth']], function () {
     Route::GET('/dashboard/nav-menu', [NavMenuController::class, 'index'])->name('dashboard.nav-menu');
     Route::POST('/dashboard/nav-menu', [NavMenuController::class, 'store'])->name('dashboard.nav-menu.store');
     Route::POST('/dashboard/nav-menu/reset', [NavMenuController::class, 'reset'])->name('dashboard.nav-menu.reset');
-    Route::GET('/dashboard/quotations', [AdminController::class, 'quotations'])->name('dashboard.quotations');
-    Route::GET('/dashboard/invoices', [AdminController::class, 'invoices'])->name('dashboard.invoices');
-    Route::GET('/dashboard/viewquotations/{id}', [AdminController::class, 'viewquotations'])->name('dashboard.viewquotations');
-    Route::GET('/dashboard/viewinvoice/{id}', [AdminController::class, 'viewinvoice'])->name('dashboard.viewinvoice');
     Route::GET('/dashboard/users', [AdminController::class, 'users'])->name('dashboard.users');
     Route::GET('/dashboard/viewuser/{id}', [AdminController::class, 'viewuser'])->name('dashboard.viewuser');
     Route::GET('/dashboard/viewapplications/{id}', function ($id) {
@@ -529,6 +539,7 @@ Route::group(['middleware' => ['auth']], function () {
 
     // People
     Route::GET('/dashboard/people', [PeopleController::class, 'index'])->name('dashboard.people');
+    Route::GET('/dashboard/people/export', [PeopleController::class, 'exportJson'])->name('dashboard.people.export');
     Route::GET('/dashboard/people/create', [PeopleController::class, 'create'])->name('dashboard.people.create');
     Route::POST('/dashboard/people/store', [PeopleController::class, 'store'])->name('dashboard.people.store');
     Route::GET('/dashboard/people/view/{person}', [PeopleController::class, 'show'])->name('dashboard.people.view');
@@ -605,121 +616,16 @@ Route::group(['middleware' => ['auth']], function () {
     // ==================== SERVICES CRUD ROUTES ====================
     Route::DELETE('/dashboard/services/deleteSelected', [AdminController::class, 'deleteSelectedServices'])->name('admin.dashboard.services.deleteSelected');
     
-    // Route to manually add KAYISE IT services to database
+    // Sync the three commercial offers (and prune retired services)
     Route::GET('/dashboard/services/add-all-services', function () {
-        $services = [
-            [
-                'name' => 'Software Development',
-                'slug' => 'software_development',
-                'description' => 'Custom software solutions tailored to your business needs. We develop enterprise applications, APIs, and integration solutions that drive efficiency and growth.',
-                'price' => 0.00,
-                'icon' => 'software.svg',
-                'service_id' => 'S001',
-                'service_type' => 'dynamic',
-            ],
-            [
-                'name' => 'Web Development',
-                'slug' => 'web_development',
-                'description' => 'Our company specializes in creating contemporary and adaptable websites. You can view our available packages listed below.',
-                'price' => 0.00,
-                'icon' => 'web.svg',
-                'service_id' => 'S002',
-                'service_type' => 'dynamic',
-            ],
-            [
-                'name' => 'IT Consulting',
-                'slug' => 'it_consulting',
-                'description' => 'Strategic IT consulting services to help your business optimize technology infrastructure, plan digital transformation, and maximize operational efficiency.',
-                'price' => 0.00,
-                'icon' => 'tele.svg',
-                'service_id' => 'S003',
-                'service_type' => 'dynamic',
-            ],
-            [
-                'name' => 'Tech Support',
-                'slug' => 'tech_support',
-                'description' => 'We offer support to companies and customers when they have problems using tech equipment, software, and/or services.',
-                'price' => 0.00,
-                'icon' => 'tech.svg',
-                'service_id' => 'S004',
-                'service_type' => 'dynamic',
-            ],
-            [
-                'name' => '4IR Skills Training',
-                'slug' => '4ir_skills_training',
-                'description' => 'We provide 4th Industrial Revolution skills training programmes',
-                'price' => 0.00,
-                'icon' => '4ir.svg',
-                'service_id' => 'S005',
-                'service_type' => 'dynamic',
-            ],
-            [
-                'name' => 'Cloud Hosting Services',
-                'slug' => 'cloud_hosting_services',
-                'description' => 'Comprehensive cloud hosting solutions on Microsoft Azure, Amazon AWS, and other leading platforms. We help you migrate, manage, and optimize your cloud infrastructure.',
-                'price' => 0.00,
-                'icon' => 'saas.svg',
-                'service_id' => 'S006',
-                'service_type' => 'dynamic',
-            ],
-            [
-                'name' => 'Data Backup & Recovery',
-                'slug' => 'data_backup_recovery',
-                'description' => 'Professional data backup, recovery, and cleaning services. We protect your critical data with automated backups and provide fast recovery solutions when disaster strikes.',
-                'price' => 0.00,
-                'icon' => 'brand.svg',
-                'service_id' => 'S007',
-                'service_type' => 'dynamic',
-            ],
-            [
-                'name' => 'Networking',
-                'slug' => 'networking',
-                'description' => 'Complete networking solutions including network design, installation, configuration, and maintenance. We ensure reliable connectivity and optimal performance for your business.',
-                'price' => 0.00,
-                'icon' => 'tele.svg',
-                'service_id' => 'S008',
-                'service_type' => 'dynamic',
-            ],
-        ];
-
-        $added = 0;
-        $skipped = 0;
-
-        foreach ($services as $serviceData) {
-            $exists = DB::table('services')
-                ->where('slug', $serviceData['slug'])
-                ->orWhere('service_id', $serviceData['service_id'])
-                ->exists();
-            
-            if (!$exists) {
-                DB::table('services')->insert([
-                    'name' => $serviceData['name'],
-                    'slug' => $serviceData['slug'],
-                    'description' => $serviceData['description'],
-                    'price' => $serviceData['price'],
-                    'icon' => $serviceData['icon'],
-                    'service_id' => $serviceData['service_id'],
-                    'service_type' => $serviceData['service_type'],
-                    'created_at' => now(),
-                    'updated_at' => now(),
-                ]);
-                $added++;
-            } else {
-                $skipped++;
-            }
-        }
+        Artisan::call('kayise:add-services', ['--prune' => true]);
 
         return redirect()->route('dashboard.services')
-            ->with('success', "Services inserted successfully! Added: {$added}, Skipped: {$skipped}");
+            ->with('success', trim(Artisan::output()) ?: 'Offers synced successfully.');
     })->name('dashboard.services.add-all');
 
-    Route::GET('/dashboard/quotations', [AdminController::class, 'quotations'])->name('dashboard.quotations');
-    Route::GET('/dashboard/invoices', [AdminController::class, 'invoices'])->name('dashboard.invoices');
-    Route::GET('/dashboard/viewquotations/{id}', [AdminController::class, 'viewquotations'])->name('dashboard.viewquotations');
-    Route::GET('/dashboard/viewinvoice/{id}', [AdminController::class, 'viewinvoice'])->name('dashboard.viewinvoice');
     Route::GET('/dashboard/users', [AdminController::class, 'users'])->name('dashboard.users');
     Route::GET('/dashboard/viewuser/{id}', [AdminController::class, 'viewuser'])->name('dashboard.viewuser');
-    Route::get('/quotations/{id}/send-invoice', [QuotationController::class, 'sendInvoice'])->name('quotations.send-invoice');
 
     //Gallery
     Route::GET('/dashboard/gallery', [GalleryController::class, 'index'])->name('dashboard.gallery');
@@ -748,6 +654,13 @@ Route::group(['middleware' => ['auth']], function () {
     Route::get('/dashboard/downsizer/{job}/zip', [DownsizerController::class, 'zip'])->name('dashboard.downsizer.zip');
     Route::delete('/dashboard/downsizer/{job}', [DownsizerController::class, 'destroy'])->name('dashboard.downsizer.destroy');
 
+    Route::get('/dashboard/cta', [CtaToolkitController::class, 'index'])->name('dashboard.cta');
+
+    Route::get('/dashboard/media', [MediaLibraryController::class, 'index'])->name('dashboard.media');
+    Route::get('/dashboard/media/list', [MediaLibraryController::class, 'list'])->name('dashboard.media.list');
+    Route::post('/dashboard/media', [MediaLibraryController::class, 'store'])->name('dashboard.media.store');
+    Route::delete('/dashboard/media', [MediaLibraryController::class, 'destroy'])->name('dashboard.media.destroy');
+
     Route::get('/dashboard/brand/letterhead', [BrandBibleController::class, 'letterhead'])->name('dashboard.brand.letterhead');
     Route::get('/dashboard/brand', [BrandBibleController::class, 'index'])->name('dashboard.brand');
     Route::post('/dashboard/brand', [BrandBibleController::class, 'store'])->name('dashboard.brand.store');
@@ -763,16 +676,11 @@ Route::group(['middleware' => ['auth']], function () {
     Route::get('/dashboard/brand/fonts/files/{file}', [BrandKitController::class, 'fontFile'])->name('dashboard.brand.fonts.file');
     Route::post('/dashboard/brand/logos', [BrandKitController::class, 'storeLogo'])->name('dashboard.brand.logos.store');
     Route::delete('/dashboard/brand/logos/{slot}', [BrandKitController::class, 'destroyLogo'])->name('dashboard.brand.logos.destroy');
-    //download quotation&invoice PDFs
-    Route::get('/dashboard/download_quotation/{id}', [QuotationController::class, 'quotationPDF'])->name('quotation.pdf');
-    Route::get('/dashboard/download_invoice/{id}', [QuotationController::class, 'invoicePDF'])->name('invoice.pdf');
-
+    Route::post('/dashboard/brand/colors', [BrandKitController::class, 'updateColors'])->name('dashboard.brand.colors.update');
     //update
     Route::put('/service/{id}', [ServicesController::class, 'updateService'])->name('service.update');
 
     //delete
-    Route::get('quotations/delete/{id}', [AdminController::class, 'remove'])->name('dashboard.remove');
-    Route::get('invoices/delete/{id}', [AdminController::class, 'removeinvoice'])->name('dashboard.removeinvoice');
     Route::get('users/delete/{id}', [AdminController::class, 'destroy'])->name('dashboard.destroy');
     Route::get('delete/{id}', [ServicesController::class, 'delete']);
     Route::put('/option/{id}', [OptionsController::class, 'destroyoption']);
@@ -787,6 +695,15 @@ Route::group(['middleware' => ['auth']], function () {
     Route::POST('/dashboard/services/deleteservice/{id}', [ServicesController::class, 'delete'])->name('dashboard.services.deleteservice');
     Route::DELETE('/dashboard/services/delete/{id}', [ServicesController::class, 'delete'])->name('dashboard.services.delete');
     Route::get('dashboard/services/addoptions/{id}', [OptionsController::class, 'options'])->name('addoptions');
+
+    // Service proposals (must be registered before services/{slug})
+    Route::GET('/dashboard/services/{service}/proposals/create', [ServiceProposalController::class, 'create'])->name('dashboard.services.proposals.create');
+    Route::POST('/dashboard/services/{service}/proposals', [ServiceProposalController::class, 'store'])->name('dashboard.services.proposals.store');
+    Route::GET('/dashboard/proposals/{proposal}', [ServiceProposalController::class, 'show'])->name('dashboard.services.proposals.show');
+    Route::GET('/dashboard/proposals/{proposal}/edit', [ServiceProposalController::class, 'edit'])->name('dashboard.services.proposals.edit');
+    Route::PUT('/dashboard/proposals/{proposal}', [ServiceProposalController::class, 'update'])->name('dashboard.services.proposals.update');
+    Route::GET('/dashboard/proposals/{proposal}/pdf', [ServiceProposalController::class, 'pdf'])->name('dashboard.services.proposals.pdf');
+
     Route::GET('/dashboard/services/{slug}', [AdminController::class, 'viewservice'])->name('dashboard.services.viewservice.slug');
 
     //Subservices
@@ -864,6 +781,8 @@ Route::group(['middleware' => ['auth']], function () {
         $pageTitle = 'Career Mapping';
         return view('admin.dashboard.careermapping.index', compact('occupations', 'isAdmin', 'pageTitle'));
     })->name('dashboard.careermapping');
+    Route::post('/dashboard/careermapping/toggle', [OccupationsController::class, 'toggleFrontend'])
+        ->name('dashboard.careermapping.toggle');
     Route::delete('/occupations/{occupation}', [OccupationsController::class, 'delete'])->name('occupations.delete');
     Route::GET('/dashboard/admin_viewoccupations/{occup_id}', [OccupationsController::class, 'showadmin_viewoccupations'])->name('dashboard.admin_viewoccupations');
     Route::get('/dashboard/careermapping/occupations/{occup_id}/edit', [OccupationsController::class, 'editOccupation'])->name('dashboard.occupations.edit');

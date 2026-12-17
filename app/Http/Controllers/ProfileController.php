@@ -49,7 +49,7 @@ class ProfileController extends Controller
     public function updatePersonalInfo(Request $request)
     {
         $request->validate([
-            'phone'                  => 'nullable|string|max:20',
+            'phone'                  => 'nullable|string|max:40',
             'id_number'              => 'nullable|string|max:20',
             'age'                    => 'nullable|integer|min:1|max:120',
             'address'                => 'nullable|string|max:500',

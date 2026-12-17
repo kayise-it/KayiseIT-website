@@ -28,7 +28,7 @@
                 </div>
             </div>
 
-            <a href="https://maps.app.goo.gl/PANTYMHfVkWBoKSp7" style="text-decoration: none; color: black" class="border-none rounded-md bg-slate-100">
+            <a href="{{ \App\Support\CompanyProfile::mapsUrl() }}" style="text-decoration: none; color: black" class="border-none rounded-md bg-slate-100">
                 <div class="flex justify-center p-2">
                     <div class="h-32 w-32 rounded-full bg-kg-700 flex items-center justify-center"><img class="w-12" src="{{ asset('images/icons/ad.png') }}"></div>
                 </div>

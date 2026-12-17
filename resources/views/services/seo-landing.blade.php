@@ -15,9 +15,7 @@
         background-image="images/banner/businessAnalyst.png"
         height="h-[65vh]">
         <div class="flex flex-col sm:flex-row gap-4 justify-center">
-            <a href="{{ route('contact') }}" class="inline-flex items-center px-6 py-3 rounded-full text-white font-semibold transition-all duration-300" style="background: #16A34A;">
-                Talk To Our Team
-            </a>
+            <button type="button" class="inline-flex items-center px-6 py-3 rounded-full text-white font-semibold transition-all duration-300" style="background: #16A34A;" data-quote-request>Request a quote</button>
             <a href="{{ route('services') }}" class="inline-flex items-center px-6 py-3 rounded-full text-white font-semibold ring-2 ring-white/30 hover:ring-white/60 transition-all duration-300 hover:bg-white/10">
                 View All Services
             </a>
@@ -41,9 +39,14 @@
                 <div class="rounded-xl bg-gray-900 text-white p-6">
                     <h3 class="text-xl font-semibold mb-2">Looking for {{ $seoPhrase }}?</h3>
                     <p class="text-gray-200 text-sm mb-4">KAYISE IT works with schools, TVET colleges, businesses, and public institutions to deliver practical, high-impact training and technology services.</p>
-                    <a href="{{ route('contact') }}" class="inline-flex items-center px-5 py-2.5 rounded-full text-white font-semibold" style="background: #16A34A;">Request A Consultation</a>
+                    <button type="button" class="inline-flex items-center px-5 py-2.5 rounded-full text-white font-semibold" style="background: #16A34A;" data-quote-request>Request a quote</button>
                 </div>
             </div>
         </div>
     </section>
+    @php
+        $phrase = strtolower($seoPhrase);
+        $quoteServiceId = str_contains($phrase, 'website') ? 'S001' : (str_contains($phrase, 'consulting') ? 'S002' : 'S003');
+    @endphp
+    <x-quote-request :service-id="$quoteServiceId" :service-name="$serviceTitle" />
 </x-app-layout>

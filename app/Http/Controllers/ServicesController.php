@@ -113,6 +113,15 @@ class ServicesController extends Controller
             abort(404, 'Service not found');
         }
 
+        $publicSlug = $service->publicSlug();
+        $requestedNorm = str_replace('_', '-', $slug);
+        if ($requestedNorm !== $publicSlug) {
+            return redirect()->route('service.show.tier', [
+                'slug' => $publicSlug,
+                'tier' => $tier,
+            ], 301);
+        }
+
         $serviceTier = $service->tiers()
             ->where('tier_key', $tier)
             ->with(['page', 'tierPrice', 'packages.features', 'addons'])
@@ -123,7 +132,6 @@ class ServicesController extends Controller
         }
 
         $servicesPayload = $this->buildPublicServicePayload($service);
-        $publicSlug = $service->publicSlug();
 
         return view('service-tier', [
             'service' => $service,
@@ -137,6 +145,13 @@ class ServicesController extends Controller
     protected function resolveServiceByUrlSlug(string $slug): ?Service
     {
         $underscore = str_replace('-', '_', $slug);
+
+        $redirects = \App\Support\KayiseOffers::slugRedirects();
+        if (isset($redirects[$slug]) || isset($redirects[$underscore])) {
+            $target = $redirects[$slug] ?? $redirects[$underscore];
+
+            return Service::query()->where('slug', $target)->first();
+        }
 
         return Service::query()
             ->where(function ($q) use ($slug, $underscore) {

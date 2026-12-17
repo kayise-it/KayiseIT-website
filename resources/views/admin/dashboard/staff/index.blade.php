@@ -2,10 +2,6 @@
 
 @section('page-title', 'Staff Dashboard')
 
-@push('styles')
-    <link rel="stylesheet" href="{{ asset('css/organogram.css') }}">
-@endpush
-
 @section('content')
     <div class="ki-page">
         @if(session('success'))
@@ -31,12 +27,7 @@
                             Team organogram
                         @endif
                     </p>
-                    @if(!empty($isAdmin))
-                        <p class="mt-1 text-sm text-gray-600">
-                            Unclaimed profiles sign in at
-                            <a href="{{ route('staff.claim') }}" class="text-kb-100 underline">{{ url('/staffClaim') }}</a>
-                        </p>
-                    @endif
+
                 </div>
             </div>
             <div class="ki-toolbar-end">
@@ -51,18 +42,19 @@
                     </button>
                 </div>
                 @if(!empty($isAdmin))
-                <button type="button" onclick="openInviteModal()" class="inline-flex items-center gap-2 px-4 py-2 bg-white border border-kb-100 rounded-md font-semibold text-xs text-kb-100 uppercase tracking-widest hover:bg-kb-50 focus:outline-none focus:ring-2 focus:ring-kb-100 focus:ring-offset-2 transition ease-in-out duration-150">
-                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                <x-icon-button id="staffInviteBtn" label="Email registration link" onclick="openInviteModal()">
+                    <svg fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"></path>
                     </svg>
-                    Email registration link
-                </button>
-                <button type="button" onclick="openCreateModal()" class="inline-flex items-center gap-2 px-4 py-2 bg-kb-100 border border-transparent rounded-md font-semibold text-xs text-white uppercase tracking-widest hover:bg-kb-200 focus:bg-kb-200 active:bg-kb-300 focus:outline-none focus:ring-2 focus:ring-kb-100 focus:ring-offset-2 transition ease-in-out duration-150">
-                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                </x-icon-button>
+                @if(!empty($canEditContracts) && $contractDefaults)
+                <x-staff-contract-defaults :defaults="$contractDefaults" :draft-count="$contractDraftCount" />
+                @endif
+                <x-icon-button id="staffCreateBtn" label="Add new staff" onclick="openCreateModal()">
+                    <svg fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"></path>
                     </svg>
-                    Add New Staff
-                </button>
+                </x-icon-button>
                 @endif
             </div>
         </div>
@@ -281,39 +273,19 @@
         @endif
 
         <div id="staffPanelOrganogram" class="ki-panel {{ !empty($isAdmin) ? 'hidden' : '' }}" role="tabpanel" @if(!empty($isAdmin)) hidden @endif>
-            <div class="organogram-shell">
-                <div class="ki-toolbar">
-                    <div class="ki-toolbar-start">
-                        <div class="min-w-0">
-                            <h2 class="text-lg font-semibold text-gray-900">Organogram</h2>
-                            <p class="organogram-hint" id="organogramHint">
-                                @if(!empty($isAdmin))
-                                    Click a person, then click their new manager. Use “Make top-level” to clear a manager. Zoom and pan the chart as needed.
-                                @else
-                                    Reporting structure for the team (view only). Zoom and pan to explore.
-                                @endif
-                            </p>
-                        </div>
-                    </div>
-                    <div class="ki-toolbar-end">
-                        <button type="button" id="organogramFitBtn" class="inline-flex items-center px-3 py-2 border border-gray-300 rounded-md text-xs font-semibold uppercase tracking-widest text-gray-700 bg-white hover:bg-gray-50">
-                            Fit
-                        </button>
-                        <button type="button" id="organogramExpandBtn" class="inline-flex items-center px-3 py-2 border border-gray-300 rounded-md text-xs font-semibold uppercase tracking-widest text-gray-700 bg-white hover:bg-gray-50">
-                            Expand all
-                        </button>
-                        @if(!empty($isAdmin))
-                        <button type="button" id="organogramPromoteBtn" class="inline-flex items-center px-3 py-2 border border-kb-100 rounded-md text-xs font-semibold uppercase tracking-widest text-kb-100 bg-white hover:bg-kb-50 disabled:opacity-50 disabled:cursor-not-allowed" disabled>
-                            Make top-level
-                        </button>
-                        @endif
-                        <span id="organogramStatus" class="organogram-saving" aria-live="polite"></span>
-                    </div>
-                </div>
-
-                <div id="organogramEmpty" class="organogram-empty hidden">No staff members yet. Add staff to build the organogram.</div>
-                <div id="organogramChart" class="organogram-chart" aria-label="Staff organogram chart"></div>
-            </div>
+            <x-organogram-canvas
+                instance-id="staff"
+                :employees="$organogramEmployees ?? []"
+                :editable="!empty($isAdmin)"
+                :save-url="route('dashboard.staff.organogram')"
+                :auto-init="false"
+                :show-toolbar="true"
+                title="Organogram"
+                :hint="!empty($isAdmin)
+                    ? 'Click a person, then click their new manager. Use “Make top-level” to clear a manager. Zoom and pan the chart as needed.'
+                    : 'Reporting structure for the team (view only). Zoom and pan to explore.'"
+                empty-message="No staff members yet. Add staff to build the organogram."
+            />
         </div>
     </div>
 
@@ -368,21 +340,7 @@
         </div>
     </div>
 
-    <script src="https://d3js.org/d3.v7.min.js"></script>
-    <script src="https://cdn.jsdelivr.net/npm/d3-flextree@2.1.2/build/d3-flextree.js"></script>
-    <script src="https://cdn.jsdelivr.net/npm/d3-org-chart@3"></script>
     <script>
-        const organogramSaveUrl = @json(route('dashboard.staff.organogram'));
-        const canEditOrganogram = @json(!empty($isAdmin));
-        const organogramCsrf = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '';
-        let organogramEmployees = @json($organogramEmployees ?? []);
-        let organogramSnapshot = null;
-        let organogramSaveTimer = null;
-        let organogramInitialized = false;
-        let organogramChart = null;
-        let organogramSelectedId = null;
-        const ORGANOGRAM_ROOT_ID = 'root';
-
         document.getElementById('select-all')?.addEventListener('change', function() {
             document.querySelectorAll('.staff-checkbox').forEach(checkbox => {
                 checkbox.checked = this.checked;
@@ -406,6 +364,15 @@
 
         document.getElementById('first_name')?.addEventListener('input', syncStaffWorkEmail);
 
+        function setStaffIconActive(buttonId, isActive) {
+            const btn = document.getElementById(buttonId);
+            if (!btn) {
+                return;
+            }
+            btn.classList.toggle('active', isActive);
+            btn.setAttribute('aria-pressed', isActive ? 'true' : 'false');
+        }
+
         function openCreateModal() {
             document.getElementById('modalTitle').textContent = 'Add New Staff Member';
             const form = document.getElementById('staffForm');
@@ -415,10 +382,13 @@
                 syncStaffWorkEmail();
             }
             document.getElementById('staffModal').classList.remove('hidden');
+            setStaffIconActive('staffInviteBtn', false);
+            setStaffIconActive('staffCreateBtn', true);
         }
 
         function closeModal() {
             document.getElementById('staffModal').classList.add('hidden');
+            setStaffIconActive('staffCreateBtn', false);
         }
 
         const inviteEmails = new Set();
@@ -429,11 +399,14 @@
             document.getElementById('emailChipInput').value = '';
             document.getElementById('inviteEmailError').classList.add('hidden');
             document.getElementById('inviteModal').classList.remove('hidden');
+            setStaffIconActive('staffCreateBtn', false);
+            setStaffIconActive('staffInviteBtn', true);
             document.getElementById('emailChipInput').focus();
         }
 
         function closeInviteModal() {
             document.getElementById('inviteModal').classList.add('hidden');
+            setStaffIconActive('staffInviteBtn', false);
         }
 
         function isValidEmail(email) {
@@ -725,7 +698,7 @@
             });
 
             if (tab === 'organogram') {
-                initOrganogram();
+                window.KayiseOrganogram?.init('staff');
             }
 
             try {
@@ -733,9 +706,15 @@
             } catch (e) {}
         }
 
+        window.setStaffTab = setStaffTab;
         document.getElementById('staffTabList')?.addEventListener('click', () => setStaffTab('list'));
         document.getElementById('staffTabOrganogram')?.addEventListener('click', () => setStaffTab('organogram'));
+    </script>
+@endsection
 
+{{-- After x-organogram-canvas mounts KayiseOrganogram --}}
+@push('scripts')
+    <script>
         (function bootStaffTab() {
             const params = new URLSearchParams(window.location.search);
             let tab = params.get('tab');
@@ -748,381 +727,7 @@
             if (!tab || !['list', 'organogram'].includes(tab)) {
                 tab = canList ? 'list' : 'organogram';
             }
-            setStaffTab(tab);
+            window.setStaffTab?.(tab);
         })();
-
-        function setOrganogramStatus(message, state) {
-            const el = document.getElementById('organogramStatus');
-            if (!el) return;
-            el.textContent = message || '';
-            el.classList.toggle('is-error', state === 'error');
-            el.classList.toggle('is-ok', state === 'ok');
-        }
-
-        function cloneEmployees(list) {
-            return JSON.parse(JSON.stringify(list));
-        }
-
-        function escapeHtml(value) {
-            return String(value ?? '')
-                .replace(/&/g, '&amp;')
-                .replace(/</g, '&lt;')
-                .replace(/>/g, '&gt;')
-                .replace(/"/g, '&quot;')
-                .replace(/'/g, '&#39;');
-        }
-
-        function getDescendantIds(employeeId, list) {
-            const ids = [];
-            const queue = list.filter(e => Number(e.manager_id) === Number(employeeId)).map(e => e.id);
-            while (queue.length) {
-                const id = queue.shift();
-                if (ids.includes(id)) continue;
-                ids.push(id);
-                list.filter(e => Number(e.manager_id) === Number(id)).forEach(e => queue.push(e.id));
-            }
-            return ids;
-        }
-
-        function wouldCreateCycle(employeeId, managerId, list) {
-            if (managerId === null || managerId === '' || managerId === ORGANOGRAM_ROOT_ID) return false;
-            if (Number(employeeId) === Number(managerId)) return true;
-            return getDescendantIds(employeeId, list).includes(Number(managerId));
-        }
-
-        function isRoot(employee) {
-            return employee.manager_id === null || employee.manager_id === '' || employee.manager_id === undefined;
-        }
-
-        function childrenOf(managerId) {
-            return organogramEmployees
-                .filter(e => {
-                    if (managerId === null || managerId === '' || managerId === ORGANOGRAM_ROOT_ID) return isRoot(e);
-                    return Number(e.manager_id) === Number(managerId);
-                })
-                .sort((a, b) => (a.sort_order - b.sort_order) || String(a.first_name).localeCompare(String(b.first_name)));
-        }
-
-        function employeeDisplayName(employee) {
-            return `${employee.first_name || ''} ${employee.last_name || ''}`.trim() || 'Staff';
-        }
-
-        function toChartData() {
-            const roots = childrenOf(null);
-            const ordered = [];
-            const walk = (managerId) => {
-                childrenOf(managerId).forEach((e) => {
-                    ordered.push(e);
-                    walk(e.id);
-                });
-            };
-            walk(null);
-
-            const people = (ordered.length ? ordered : organogramEmployees).map((e) => ({
-                id: String(e.id),
-                parentId: e.manager_id ? String(e.manager_id) : ORGANOGRAM_ROOT_ID,
-                name: employeeDisplayName(e),
-                title: e.job_title || 'No title',
-                image: e.profile_picture_url || '',
-                initials: e.initials || '?',
-                view_url: e.view_url || '',
-                isRoot: false,
-            }));
-
-            return [
-                {
-                    id: ORGANOGRAM_ROOT_ID,
-                    parentId: '',
-                    name: 'KAYISE IT',
-                    title: 'Organisation',
-                    image: '',
-                    initials: 'KI',
-                    view_url: '',
-                    isRoot: true,
-                },
-                ...people,
-            ];
-        }
-
-        function assignmentsFromEmployees() {
-            const assignments = [];
-            const visit = (managerId) => {
-                childrenOf(managerId).forEach((e, index) => {
-                    assignments.push({
-                        id: e.id,
-                        manager_id: managerId === null || managerId === ORGANOGRAM_ROOT_ID ? null : Number(managerId),
-                        sort_order: index,
-                    });
-                    visit(e.id);
-                });
-            };
-            visit(null);
-            const seen = new Set(assignments.map((a) => a.id));
-            organogramEmployees.forEach((e) => {
-                if (!seen.has(e.id)) {
-                    assignments.push({ id: e.id, manager_id: null, sort_order: 0 });
-                }
-            });
-            return assignments;
-        }
-
-        function persistOrganogram(assignments) {
-            setOrganogramStatus('Saving…');
-            return fetch(organogramSaveUrl, {
-                method: 'PUT',
-                headers: {
-                    'X-CSRF-TOKEN': organogramCsrf,
-                    'Accept': 'application/json',
-                    'Content-Type': 'application/json',
-                    'X-Requested-With': 'XMLHttpRequest'
-                },
-                body: JSON.stringify({ assignments })
-            })
-            .then(async (response) => {
-                const data = await response.json().catch(() => ({}));
-                if (!response.ok) {
-                    const message = data.message
-                        || (data.errors && Object.values(data.errors).flat().join(' '))
-                        || 'Could not save organogram.';
-                    throw new Error(message);
-                }
-                organogramSnapshot = cloneEmployees(organogramEmployees);
-                setOrganogramStatus('Saved', 'ok');
-                setTimeout(() => setOrganogramStatus(''), 2000);
-            })
-            .catch((err) => {
-                organogramEmployees = cloneEmployees(organogramSnapshot || organogramEmployees);
-                organogramSelectedId = null;
-                updatePromoteButton();
-                renderOrganogram();
-                setOrganogramStatus(err.message || 'Save failed', 'error');
-                if (window.Swal) {
-                    Swal.fire({ icon: 'error', title: 'Organogram', text: err.message || 'Save failed' });
-                } else {
-                    alert(err.message || 'Save failed');
-                }
-            });
-        }
-
-        function scheduleOrganogramSave() {
-            clearTimeout(organogramSaveTimer);
-            organogramSaveTimer = setTimeout(() => {
-                persistOrganogram(assignmentsFromEmployees());
-            }, 200);
-        }
-
-        function updatePromoteButton() {
-            const btn = document.getElementById('organogramPromoteBtn');
-            if (!btn) return;
-            const selected = organogramEmployees.find((e) => String(e.id) === String(organogramSelectedId));
-            btn.disabled = !selected || isRoot(selected);
-        }
-
-        function updateOrganogramHint() {
-            const hint = document.getElementById('organogramHint');
-            if (!hint || !canEditOrganogram) return;
-            if (!organogramSelectedId) {
-                hint.textContent = 'Click a person, then click their new manager. Use “Make top-level” to clear a manager. Zoom and pan the chart as needed.';
-                return;
-            }
-            const selected = organogramEmployees.find((e) => String(e.id) === String(organogramSelectedId));
-            const name = selected ? employeeDisplayName(selected) : 'Selected person';
-            hint.textContent = `${name} selected — click a manager to reassign, or use “Make top-level”. Click them again to clear selection.`;
-        }
-
-        function setManager(employeeId, managerId) {
-            if (!canEditOrganogram) return;
-
-            if (wouldCreateCycle(employeeId, managerId, organogramEmployees)) {
-                setOrganogramStatus('That move would create a reporting cycle.', 'error');
-                if (window.Swal) {
-                    Swal.fire({
-                        icon: 'warning',
-                        title: 'Invalid move',
-                        text: 'A person cannot report to themselves or to someone in their team.'
-                    });
-                }
-                return;
-            }
-
-            const employee = organogramEmployees.find((e) => Number(e.id) === Number(employeeId));
-            if (!employee) return;
-
-            const previousManager = employee.manager_id;
-            const nextManager = managerId === null || managerId === ORGANOGRAM_ROOT_ID ? null : Number(managerId);
-            if (Number(previousManager) === Number(nextManager) || (previousManager == null && nextManager == null)) {
-                organogramSelectedId = null;
-                updatePromoteButton();
-                updateOrganogramHint();
-                renderOrganogram(false);
-                return;
-            }
-
-            const siblings = childrenOf(nextManager);
-            employee.manager_id = nextManager;
-            employee.sort_order = siblings.length;
-            organogramSelectedId = null;
-            updatePromoteButton();
-            updateOrganogramHint();
-            renderOrganogram(false);
-            scheduleOrganogramSave();
-        }
-
-        function handleNodeClick(nodeId) {
-            const id = String(nodeId);
-            if (id === ORGANOGRAM_ROOT_ID) {
-                if (canEditOrganogram && organogramSelectedId) {
-                    setManager(organogramSelectedId, null);
-                }
-                return;
-            }
-
-            if (!canEditOrganogram) {
-                return;
-            }
-
-            if (!organogramSelectedId) {
-                organogramSelectedId = id;
-                updatePromoteButton();
-                updateOrganogramHint();
-                renderOrganogram(false);
-                return;
-            }
-
-            if (String(organogramSelectedId) === id) {
-                organogramSelectedId = null;
-                updatePromoteButton();
-                updateOrganogramHint();
-                renderOrganogram(false);
-                return;
-            }
-
-            setManager(organogramSelectedId, id);
-        }
-
-        function nodeContent(d) {
-            const data = d.data;
-            const selected = String(data.id) === String(organogramSelectedId);
-            const width = d.width || 240;
-            const height = d.height || 88;
-            const border = selected ? '2px solid #183ea4' : (data.isRoot ? '1px solid #183ea4' : '1px solid #e5e7eb');
-            const bg = data.isRoot ? '#183ea4' : '#ffffff';
-            const nameColor = data.isRoot ? '#ffffff' : '#0f172a';
-            const titleColor = data.isRoot ? 'rgba(255,255,255,0.85)' : '#64748b';
-            const shadow = selected
-                ? '0 0 0 3px rgba(24,62,164,0.2)'
-                : '0 1px 2px rgba(15,23,42,0.04)';
-
-            const avatar = data.isRoot
-                ? `<div style="flex-shrink:0;width:40px;height:40px;border-radius:9999px;background:rgba(255,255,255,0.18);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:600;font-size:12px;">${escapeHtml(data.initials)}</div>`
-                : (data.image
-                    ? `<img src="${escapeHtml(data.image)}" alt="" style="flex-shrink:0;width:40px;height:40px;border-radius:9999px;object-fit:cover;display:block;">`
-                    : `<div style="flex-shrink:0;width:40px;height:40px;border-radius:9999px;background:#f0f4ff;color:#183ea4;display:flex;align-items:center;justify-content:center;font-weight:600;font-size:12px;">${escapeHtml(data.initials)}</div>`);
-
-            const editLink = !data.isRoot && canEditOrganogram && data.view_url
-                ? `<a href="${escapeHtml(data.view_url)}" onclick="event.stopPropagation()" style="flex-shrink:0;color:#183ea4;font-size:12px;font-weight:600;text-decoration:none;">Edit</a>`
-                : '';
-
-            return `
-                <div style="box-sizing:border-box;width:${width}px;height:${height}px;padding:12px;display:flex;align-items:center;gap:12px;background:${bg};border:${border};border-radius:12px;box-shadow:${shadow};overflow:hidden;">
-                    ${avatar}
-                    <div style="min-width:0;flex:1;">
-                        <div style="font-size:14px;font-weight:600;color:${nameColor};white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.25;">${escapeHtml(data.name)}</div>
-                        <div style="font-size:12px;color:${titleColor};white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.25;margin-top:2px;">${escapeHtml(data.title)}</div>
-                    </div>
-                    ${editLink}
-                </div>
-            `;
-        }
-
-        function ensureOrganogramChart() {
-            if (organogramChart) return organogramChart;
-            const OrgChartCtor = (typeof d3 !== 'undefined' && d3.OrgChart) || window.OrgChart;
-            if (!OrgChartCtor) {
-                setOrganogramStatus('Chart library failed to load.', 'error');
-                return null;
-            }
-
-            const container = document.getElementById('organogramChart');
-            organogramChart = new OrgChartCtor()
-                .container(container)
-                .svgHeight(Math.max(container?.clientHeight || 520, 480))
-                .nodeId((d) => d.id)
-                .parentNodeId((d) => d.parentId || null)
-                .compact(false)
-                .layout('top')
-                .nodeWidth(() => 240)
-                .nodeHeight(() => 88)
-                .childrenMargin(() => 56)
-                .siblingsMargin(() => 24)
-                .neighbourMargin(() => 32)
-                .compactMarginBetween(() => 24)
-                .compactMarginPair(() => 40)
-                .initialExpandLevel(99)
-                .nodeContent(nodeContent)
-                .onNodeClick((node) => {
-                    const id = node && typeof node === 'object'
-                        ? (node.data?.id ?? node.id)
-                        : node;
-                    handleNodeClick(id);
-                });
-
-            return organogramChart;
-        }
-
-        function renderOrganogram(fit = true) {
-            const empty = document.getElementById('organogramEmpty');
-            const chartEl = document.getElementById('organogramChart');
-            if (!organogramEmployees.length) {
-                empty?.classList.remove('hidden');
-                chartEl?.classList.add('hidden');
-                return;
-            }
-            empty?.classList.add('hidden');
-            chartEl?.classList.remove('hidden');
-
-            const chart = ensureOrganogramChart();
-            if (!chart) return;
-
-            const data = toChartData();
-            data.forEach((d) => { d._expanded = true; });
-
-            chart
-                .svgHeight(Math.max(chartEl.clientHeight || 520, 480))
-                .data(data)
-                .render()
-                .expandAll();
-
-            if (fit) {
-                requestAnimationFrame(() => {
-                    try { chart.fit(); } catch (e) {}
-                });
-            }
-        }
-
-        function initOrganogram() {
-            if (!organogramInitialized) {
-                organogramSnapshot = cloneEmployees(organogramEmployees);
-                organogramInitialized = true;
-                document.getElementById('organogramFitBtn')?.addEventListener('click', () => {
-                    try { organogramChart?.fit(); } catch (e) {}
-                });
-                document.getElementById('organogramExpandBtn')?.addEventListener('click', () => {
-                    try {
-                        const data = organogramChart?.data() || [];
-                        data.forEach((d) => { d._expanded = true; });
-                        organogramChart?.data(data).render().expandAll().fit();
-                    } catch (e) {}
-                });
-                document.getElementById('organogramPromoteBtn')?.addEventListener('click', () => {
-                    if (!organogramSelectedId) return;
-                    setManager(organogramSelectedId, null);
-                });
-            }
-            updatePromoteButton();
-            updateOrganogramHint();
-            // Wait a tick so the panel is visible and has dimensions before fit
-            requestAnimationFrame(() => renderOrganogram(true));
-        }
     </script>
-@endsection
+@endpush

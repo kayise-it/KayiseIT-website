@@ -41,7 +41,7 @@
 
                 <div class="col-span-6 sm:col-span-3">
                     <label for="phone" class="block text-sm font-medium text-gray-700">Phone</label>
-                    <input type="text" name="phone" id="phone" autocomplete="tel" class="mt-1 focus:ring-indigo-500 focus:border-indigo-500 block w-full shadow-sm sm:text-sm border-gray-300 rounded-md @error('phone') border-red-500 @enderror" value="{{ old('phone') }}">
+                    <x-phone-input name="phone" id="phone" :value="old('phone')" class="mt-1" />
                     @error('phone')
                     <p class="text-red-500 text-sm">{{ $message }}</p>
                     @enderror

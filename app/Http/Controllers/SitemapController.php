@@ -7,6 +7,8 @@ use App\Models\CaseStudy;
 use App\Models\Occupations;
 use App\Models\Service;
 use App\Models\ServiceTier;
+use App\Services\Lmis\LmisProgrammeCatalog;
+use App\Services\NavMenuService;
 use Illuminate\Support\Facades\Cache;
 
 class SitemapController extends Controller
@@ -38,11 +40,11 @@ class SitemapController extends Controller
             ['url' => 'about', 'priority' => '0.8', 'changefreq' => 'monthly'],
             ['url' => 'contact', 'priority' => '0.8', 'changefreq' => 'monthly'],
             ['url' => 'services', 'priority' => '0.9', 'changefreq' => 'weekly'],
-            ['url' => 'training-skills', 'priority' => '0.8', 'changefreq' => 'weekly'],
+            ...($this->includeTrainingSkills() ? [['url' => 'training-skills', 'priority' => '0.8', 'changefreq' => 'weekly']] : []),
             ['url' => 'gallery', 'priority' => '0.7', 'changefreq' => 'weekly'],
-            ['url' => 'career-mapping', 'priority' => '0.8', 'changefreq' => 'monthly'],
-            ['url' => 'opportunities', 'priority' => '0.8', 'changefreq' => 'weekly'],
-            ['url' => 'programs', 'priority' => '0.7', 'changefreq' => 'weekly'],
+            ...($this->includeCareerMapping() ? [['url' => 'career-mapping', 'priority' => '0.8', 'changefreq' => 'monthly']] : []),
+            ...($this->includeProgrammes() ? [['url' => 'programs', 'priority' => '0.8', 'changefreq' => 'weekly']] : []),
+            ...($this->includeToolkit() ? [['url' => 'toolkit', 'priority' => '0.7', 'changefreq' => 'monthly']] : []),
             ['url' => 'announcements', 'priority' => '0.7', 'changefreq' => 'daily'],
             ['url' => 'case-studies', 'priority' => '0.8', 'changefreq' => 'weekly'],
             ['url' => 'internship', 'priority' => '0.7', 'changefreq' => 'weekly'],
@@ -104,18 +106,20 @@ class SitemapController extends Controller
         }
 
         // Career pages
-        try {
-            $occupations = Occupations::published()->whereNotNull('slug')->get();
-            foreach ($occupations as $occupation) {
-                $urls[] = [
-                    'loc' => $baseUrl . '/careers/' . $occupation->slug,
-                    'lastmod' => optional($occupation->updated_at)->toAtomString(),
-                    'changefreq' => 'monthly',
-                    'priority' => '0.6',
-                ];
+        if ($this->includeCareerMapping()) {
+            try {
+                $occupations = Occupations::published()->whereNotNull('slug')->get();
+                foreach ($occupations as $occupation) {
+                    $urls[] = [
+                        'loc' => $baseUrl . '/careers/' . $occupation->slug,
+                        'lastmod' => optional($occupation->updated_at)->toAtomString(),
+                        'changefreq' => 'monthly',
+                        'priority' => '0.6',
+                    ];
+                }
+            } catch (\Throwable $e) {
+                // Skip if database is unavailable
             }
-        } catch (\Throwable $e) {
-            // Skip if database is unavailable
         }
 
         // Blog posts
@@ -165,5 +169,41 @@ class SitemapController extends Controller
         $xml .= '</urlset>';
 
         return $xml;
+    }
+
+    private function includeProgrammes(): bool
+    {
+        try {
+            return app(LmisProgrammeCatalog::class)->hasPublicProgrammes();
+        } catch (\Throwable) {
+            return false;
+        }
+    }
+
+    private function includeTrainingSkills(): bool
+    {
+        try {
+            return app(NavMenuService::class)->publicTrainingSkillsAvailable();
+        } catch (\Throwable) {
+            return false;
+        }
+    }
+
+    private function includeToolkit(): bool
+    {
+        try {
+            return app(NavMenuService::class)->publicToolkitAvailable();
+        } catch (\Throwable) {
+            return false;
+        }
+    }
+
+    private function includeCareerMapping(): bool
+    {
+        try {
+            return app(NavMenuService::class)->publicCareerMappingAvailable();
+        } catch (\Throwable) {
+            return false;
+        }
     }
 }

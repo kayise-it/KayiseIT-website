@@ -9,13 +9,8 @@
         $whatsappDigits = null;
     }
     $whatsappBase = $whatsappDigits ? 'https://wa.me/'.$whatsappDigits : route('whatsapp');
-    $mapsQuery = urlencode((string) ($company['address'] ?? ''));
-    $mapsLink = $mapsQuery !== ''
-        ? 'https://www.google.com/maps/search/?api=1&query='.$mapsQuery
-        : 'https://maps.app.goo.gl/PANTYMHfVkWBoKSp7';
-    $mapsEmbed = $mapsQuery !== ''
-        ? 'https://maps.google.com/maps?q='.$mapsQuery.'&z=16&output=embed'
-        : 'https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d3601.9765050913793!2d30.97354507517308!3d-25.472459977534736!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x1ee84a10007ca0ff%3A0xf2ea30366dcc9afa!2s39%20Brown%20St%2C%20Mbombela%2C%201201!5e0!3m2!1sen!2sza!4v1683621767634!5m2!1sen!2sza';
+    $mapsLink = \App\Support\CompanyProfile::mapsUrl();
+    $mapsEmbed = \App\Support\CompanyProfile::mapsEmbedUrl();
 @endphp
 <x-app-layout
     title="Contact {{ $company['name'] }} | {{ $company['city'] }}"
@@ -99,14 +94,16 @@
                 </article>
 
                 <aside class="ki-stack ki-contact-aside">
-                    <div class="ki-contact-map">
-                        <iframe
-                            title="{{ $company['name'] }} office on Google Maps"
-                            src="{{ $mapsEmbed }}"
-                            allowfullscreen=""
-                            loading="lazy"
-                            referrerpolicy="no-referrer-when-downgrade"></iframe>
-                    </div>
+                    @if ($mapsEmbed !== '')
+                        <div class="ki-contact-map">
+                            <iframe
+                                title="{{ $company['name'] }} office on Google Maps"
+                                src="{{ $mapsEmbed }}"
+                                allowfullscreen=""
+                                loading="lazy"
+                                referrerpolicy="no-referrer-when-downgrade"></iframe>
+                        </div>
+                    @endif
                     <div>
                         <p class="ki-kicker ki-kicker-left">Social</p>
                         <div class="ki-contact-social">
@@ -128,6 +125,16 @@
             </div>
         </div>
     </section>
+
+    <x-cta.block
+        template="slant-stage"
+        headline="Build what comes next"
+        support="See the services first, or use the form above if you already know what you need."
+        primary-label="See our services"
+        primary-href="{{ route('services') }}"
+        image-alt="KAYISE IT team working together"
+        microcopy="We reply within one business day"
+    />
 
     <script>
         (function () {

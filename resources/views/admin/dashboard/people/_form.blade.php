@@ -33,8 +33,7 @@
 
     <div>
         <label class="block text-sm font-medium text-gray-700 mb-2">Cellphone *</label>
-        <input type="text" name="cellphone" value="{{ old('cellphone', $person?->cellphone) }}" required
-               class="w-full rounded-md border-gray-300 shadow-sm focus:border-kb-500 focus:ring-kb-500">
+        <x-phone-input name="cellphone" id="cellphone" :value="old('cellphone', $person?->cellphone)" required />
         @error('cellphone') <p class="text-red-500 text-xs mt-1">{{ $message }}</p> @enderror
     </div>
 

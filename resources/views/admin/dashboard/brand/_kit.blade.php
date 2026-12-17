@@ -2,6 +2,7 @@
     $fonts = $kit['fonts'];
     $uses = $kit['uses'];
     $logos = $kit['logos'];
+    $colors = $kit['colors'] ?? collect();
     $weights = [100 => 'Thin 100', 200 => 'Extra light 200', 300 => 'Light 300', 400 => 'Regular 400', 500 => 'Medium 500', 600 => 'Semibold 600', 700 => 'Bold 700', 800 => 'Extra bold 800', 900 => 'Black 900'];
 @endphp
 
@@ -160,6 +161,57 @@
     @endif
 </section>
 
+<section class="mb-8 rounded-xl border border-gray-200 bg-white p-5">
+    <div class="mb-4">
+        <h2 class="text-xl font-bold text-gray-900">Colours</h2>
+        <p class="mt-1 text-sm text-gray-600">These are live theme controls. Website colours update the site CSS. Document colours update letterheads and PDFs.</p>
+    </div>
+    @if($errors->has('colors.*') || $errors->has('colors'))
+        <div class="mb-4 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">
+            {{ $errors->first('colors') ?: $errors->first('colors.*') ?: 'Check the colour values and try again.' }}
+        </div>
+    @endif
+
+    @php $colorFormTag = $canManage ? 'form' : 'div'; @endphp
+    <{{ $colorFormTag }} @if($canManage) method="POST" action="{{ route('dashboard.brand.colors.update') }}" @endif class="space-y-6">
+        @if($canManage) @csrf @endif
+        @foreach(\App\Support\BrandKit::COLOR_GROUPS as $groupKey => $group)
+            <div>
+                <h3 class="text-sm font-semibold uppercase tracking-wide text-gray-500">{{ $group['label'] }}</h3>
+                <p class="mt-1 text-sm text-gray-600">{{ $group['hint'] }}</p>
+                <div class="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+                    @foreach($group['slots'] as $slot)
+                        @php
+                            $meta = \App\Support\BrandKit::COLORS[$slot];
+                            $hex = \App\Support\BrandKit::normalizeHex(old('colors.'.$slot, \App\Support\BrandKit::color($slot))) ?? $meta['default'];
+                        @endphp
+                        <label class="flex items-center gap-3 rounded-lg border border-gray-200 p-3">
+                            <input
+                                type="color"
+                                @if($canManage) name="colors[{{ $slot }}]" @endif
+                                value="{{ strtolower($hex) }}"
+                                class="h-10 w-10 shrink-0 rounded border border-gray-300 bg-white p-0 {{ $canManage ? 'cursor-pointer' : 'pointer-events-none' }}"
+                                @required($canManage)
+                                @readonly(! $canManage)
+                            >
+                            <span class="min-w-0">
+                                <span class="block text-sm font-semibold text-gray-900">{{ $meta['label'] }}</span>
+                                <span class="block truncate font-mono text-xs text-gray-500">{{ $hex }}</span>
+                            </span>
+                        </label>
+                    @endforeach
+                </div>
+            </div>
+        @endforeach
+
+        @if($canManage)
+            <div class="flex justify-end border-t border-gray-100 pt-4">
+                <button type="submit" class="rounded-md bg-kb-100 px-4 py-2 text-sm font-semibold text-white hover:bg-kb-200">Save colours</button>
+            </div>
+        @endif
+    </{{ $colorFormTag }}>
+</section>
+
 <section class="mb-8">
     <div class="mb-4">
         <h2 class="text-xl font-bold text-gray-900">Logos</h2>
@@ -168,47 +220,56 @@
     @if($errors->has('logo'))
         <div class="mb-4 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">{{ $errors->first('logo') }}</div>
     @endif
-    <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-        @foreach(\App\Support\BrandKit::LOGOS as $slot => $meta)
-            @php $logo = $logos->get($slot); @endphp
-            <article class="rounded-xl border border-gray-200 bg-white p-4">
-                <h3 class="font-semibold text-gray-900">{{ $meta['label'] }}</h3>
-                <p class="mt-1 text-sm text-gray-600">{{ $meta['hint'] }}</p>
-                <div class="mt-3 overflow-hidden rounded-md border border-gray-200">
-                    <div class="flex h-24 items-center justify-center bg-white px-3">
-                        @if($logo)
-                            <img src="{{ $logo->url() }}" alt="{{ $meta['label'] }}" class="max-h-16 w-auto">
-                        @else
-                            <span class="text-xs text-gray-400">No file yet</span>
-                        @endif
-                    </div>
-                    <div class="flex h-16 items-center justify-center bg-slate-900 px-3">
-                        @if($logo)
-                            <img src="{{ $logo->url() }}" alt="" class="max-h-10 w-auto">
-                        @endif
-                    </div>
+    <div class="space-y-6">
+        @foreach(\App\Support\BrandKit::LOGO_GROUPS as $groupKey => $group)
+            <div>
+                <h3 class="text-sm font-semibold uppercase tracking-wide text-gray-500">{{ $group['label'] }}</h3>
+                <p class="mt-1 text-sm text-gray-600">{{ $group['hint'] }}</p>
+                <div class="mt-3 grid grid-cols-1 items-stretch gap-4 sm:grid-cols-2 lg:grid-cols-4">
+                    @foreach($group['slots'] as $slot)
+                        @php
+                            $meta = \App\Support\BrandKit::LOGOS[$slot];
+                            $logo = $logos->get($slot);
+                            $onDark = ! empty($meta['on_dark']);
+                        @endphp
+                        <article class="flex h-full flex-col rounded-xl border border-gray-200 bg-white p-4">
+                            <h3 class="font-semibold text-gray-900">{{ $meta['label'] }}</h3>
+                            <p class="mt-1 h-10 overflow-hidden text-sm leading-5 text-gray-600">{{ $meta['hint'] }}</p>
+                            <div class="mt-3 h-24 shrink-0 overflow-hidden rounded-md border border-gray-200 {{ $onDark ? 'bg-slate-900' : 'bg-white' }}">
+                                <div class="flex h-full w-full items-center justify-center px-3">
+                                    @if($logo)
+                                        <img src="{{ $logo->url() }}" alt="{{ $meta['label'] }}" class="max-h-16 max-w-full object-contain {{ $slot === 'watermark' ? 'opacity-40' : '' }}">
+                                    @else
+                                        <span class="text-xs {{ $onDark ? 'text-slate-400' : 'text-gray-400' }}">No file yet</span>
+                                    @endif
+                                </div>
+                            </div>
+                            <p class="mt-2 truncate text-xs text-gray-500 {{ $logo ? '' : 'invisible' }}">{{ $logo?->original_name ?: '—' }}</p>
+                            @if($canManage)
+                                <div class="mt-auto pt-3">
+                                    <form method="POST" action="{{ route('dashboard.brand.logos.store') }}" enctype="multipart/form-data">
+                                        @csrf
+                                        <input type="hidden" name="slot" value="{{ $slot }}">
+                                        <div class="flex items-center gap-2">
+                                            <x-file-upload name="file" accept=".svg,.png,.jpg,.jpeg,.webp,image/svg+xml" placeholder="{{ $logo ? 'Choose a new file' : 'Choose a logo' }}" class="mt-0 min-w-0 flex-1" required />
+                                            <button type="submit" class="inline-flex h-10 shrink-0 items-center rounded-md bg-kb-100 px-3 text-sm font-semibold text-white hover:bg-kb-200">{{ $logo ? 'Replace' : 'Upload' }}</button>
+                                        </div>
+                                    </form>
+                                    <div class="mt-2 min-h-[1rem]">
+                                        @if($logo)
+                                            <form method="POST" action="{{ route('dashboard.brand.logos.destroy', $slot) }}" onsubmit="return confirm('Remove this logo version?');">
+                                                @csrf
+                                                @method('DELETE')
+                                                <button type="submit" class="text-xs text-red-700 hover:underline">Remove</button>
+                                            </form>
+                                        @endif
+                                    </div>
+                                </div>
+                            @endif
+                        </article>
+                    @endforeach
                 </div>
-                @if($logo)
-                    <p class="mt-2 truncate text-xs text-gray-500">{{ $logo->original_name }}</p>
-                @endif
-                @if($canManage)
-                    <form method="POST" action="{{ route('dashboard.brand.logos.store') }}" enctype="multipart/form-data" class="mt-3 space-y-2">
-                        @csrf
-                        <input type="hidden" name="slot" value="{{ $slot }}">
-                        <div class="flex items-center gap-2">
-                            <x-file-upload name="file" accept=".svg,.png,.jpg,.jpeg,.webp,image/svg+xml" placeholder="{{ $logo ? 'Choose a new file' : 'Choose a logo' }}" class="mt-0 min-w-0 flex-1" required />
-                            <button type="submit" class="inline-flex h-10 shrink-0 items-center rounded-md bg-kb-100 px-3 text-sm font-semibold text-white hover:bg-kb-200">{{ $logo ? 'Replace' : 'Upload' }}</button>
-                        </div>
-                    </form>
-                    @if($logo)
-                        <form method="POST" action="{{ route('dashboard.brand.logos.destroy', $slot) }}" class="mt-2" onsubmit="return confirm('Remove this logo version?');">
-                            @csrf
-                            @method('DELETE')
-                            <button type="submit" class="text-xs text-red-700 hover:underline">Remove</button>
-                        </form>
-                    @endif
-                @endif
-            </article>
+            </div>
         @endforeach
     </div>
 </section>

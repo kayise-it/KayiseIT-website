@@ -48,7 +48,7 @@ class ApplicationsController extends Controller
                 return response()->json(['success' => false, 'message' => 'Please select a programme to apply for.'], 422);
             }
 
-            return redirect()->route('opportunities')->with('error', 'Please select a programme to apply for.');
+            return redirect()->route('programs')->with('error', 'Please select a programme to apply for.');
         }
 
         $selectedProgram = $catalog->findActive((string) $programId);
@@ -57,7 +57,7 @@ class ApplicationsController extends Controller
                 return response()->json(['success' => false, 'message' => 'This programme is no longer available for applications.'], 422);
             }
 
-            return redirect()->route('opportunities')->with('error', 'This program is no longer available for applications.');
+            return redirect()->route('programs')->with('error', 'This program is no longer available for applications.');
         }
 
         $request->merge(['lmis_programme_id' => $selectedProgram->id]);

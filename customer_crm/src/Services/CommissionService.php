@@ -28,7 +28,7 @@ class CommissionService
             ? (float) $payload['gross_profit']
             : $this->calculator->grossProfit($revenue, $cost);
 
-        $dealType = (string) ($payload['deal_type'] ?? $this->inferDealType($customer, $revenue));
+        $dealType = (string) ($payload['deal_type'] ?? $this->inferDealType($customer));
         $mode = (string) ($payload['attribution_mode'] ?? CommissionDeal::MODE_SOLO);
 
         $closerId = (int) ($payload['closer_user_id']
@@ -46,6 +46,9 @@ class CommissionService
         }
 
         $invoiceTotal = (float) ($payload['amount_invoiced'] ?? $revenue);
+        $recurringMonth = isset($payload['recurring_month']) ? (int) $payload['recurring_month'] : null;
+        $tailRate = $this->tailRateFor($gp, $payload['strategic_rate'] ?? null);
+        $this->assertRecurringBaseline($recurringMonth, $payload['baseline_monthly_gp'] ?? null);
 
         $deal = new CommissionDeal([
             'customer_id' => $customer->id,
@@ -59,8 +62,8 @@ class CommissionService
             'revenue_ex_vat' => $revenue,
             'delivery_cost' => $cost,
             'gross_profit' => $gp,
-            'strategic_rate' => $payload['strategic_rate'] ?? null,
-            'recurring_month' => $payload['recurring_month'] ?? null,
+            'strategic_rate' => $tailRate,
+            'recurring_month' => $recurringMonth,
             'deal_date' => $payload['deal_date'] ?? now()->toDateString(),
             'status' => CommissionDeal::STATUS_OPEN,
             'amount_invoiced' => $invoiceTotal,
@@ -69,7 +72,11 @@ class CommissionService
             'notes' => $payload['notes'] ?? null,
         ]);
 
-        $deal->rate_snapshot = $this->calculator->rateSnapshot($deal);
+        $snapshot = $this->calculator->rateSnapshot($deal);
+        if (array_key_exists('baseline_monthly_gp', $payload) && $payload['baseline_monthly_gp'] !== null) {
+            $snapshot['baseline_monthly_gp'] = round((float) $payload['baseline_monthly_gp'], 2);
+        }
+        $deal->rate_snapshot = $snapshot;
         $deal->save();
 
         return $deal->fresh(['customer', 'events']);
@@ -119,12 +126,17 @@ class CommissionService
                 throw new RuntimeException('payment_amount exceeds remaining invoice balance');
             }
 
-            $priorGp = $this->closerMonthlyCollectedGp(
-                (int) $deal->closer_user_id,
-                $payload['earned_at'] ?? now()
-            );
+            if ((int) $deal->recurring_month > (int) ($this->calculator->plan()['recurring_months'] ?? 12)
+                && $this->calculator->baselineMonthlyGp($deal) === null
+            ) {
+                throw new RuntimeException('From month 13, set baseline_monthly_gp to the average monthly gross profit of the first 12 months.');
+            }
 
-            $lines = $this->calculator->linesForPayment($deal, $paymentAmount, $priorGp);
+            $lines = $this->calculator->linesForPayment(
+                $deal,
+                $paymentAmount,
+                $this->priorCommissionableGp((int) $deal->id)
+            );
             $events = [];
             $earnedAt = isset($payload['earned_at'])
                 ? \Carbon\Carbon::parse($payload['earned_at'])
@@ -268,8 +280,10 @@ class CommissionService
             'paid' => round($paid, 2),
             'earned_this_month' => round($earnedThisMonth, 2),
             'plan' => [
-                'rates' => $this->calculator->plan()['rates'] ?? [],
-                'accelerator_bands' => $this->calculator->plan()['accelerator_bands'] ?? [],
+                'gp_bands' => $this->calculator->plan()['gp_bands'] ?? [],
+                'tail_rates' => $this->calculator->plan()['tail_rates'] ?? [],
+                'large_deal_gp' => $this->calculator->largeDealGp(),
+                'split' => $this->calculator->splitShares(),
             ],
         ];
     }
@@ -284,32 +298,28 @@ class CommissionService
         return [
             'currency' => $plan['currency'] ?? 'ZAR',
             'vat_exclusive' => (bool) ($plan['vat_exclusive'] ?? true),
-            'rates' => $plan['rates'] ?? [],
+            'gp_bands' => $plan['gp_bands'] ?? [],
+            'tail_rates' => $plan['tail_rates'] ?? [],
+            'large_deal_gp' => $plan['large_deal_gp'] ?? 250000,
+            'split' => $plan['split'] ?? [],
             'recurring_months' => $plan['recurring_months'] ?? 12,
-            'strategic_revenue_threshold' => $plan['strategic_revenue_threshold'] ?? 500000,
-            'accelerator_bands' => $plan['accelerator_bands'] ?? [],
             'profit_pool' => $plan['profit_pool'] ?? [],
             'deal_types' => $plan['deal_types'] ?? [],
             'attribution_modes' => $plan['attribution_modes'] ?? [],
             'rules' => [
-                'base' => 'Commission is % of gross profit (revenue_ex_vat − delivery_cost), never of revenue.',
-                'cash' => 'Commission becomes payable only when client payment is applied, pro-rata to cash / invoice total.',
-                'solo' => 'Lead + close by same person → 5% of collected GP (new client).',
-                'split' => 'Originator 2% + closer 3% of collected GP.',
-                'upsell' => 'Existing client → 3% of collected GP.',
-                'recurring' => '5% of monthly GP for first 12 months.',
-                'accelerator' => 'Marginal bands on closer monthly collected GP (5% / 7% / 10%).',
+                'base' => 'Commission is calculated on verified gross profit (client payments minus direct delivery costs, refunds, discounts, chargebacks and project expenses), never on revenue.',
+                'cash' => 'Commission becomes payable only when client payment is applied. Each payment fills the deal bands in order.',
+                'bands' => 'First R20,000 at 15%, then to R45,000 at 10%, then to R250,000 at 12%. Each rate applies only to the amount inside that band.',
+                'tail' => 'Above R250,000 gross profit the quotation states 5% (originated and closed), 4% (led with company support) or 3% (company or director lead) before it is issued.',
+                'split' => '60% to the person who led the deal and 40% to the salesperson who assisted. A person who brings and closes alone keeps the full commission.',
+                'recurring' => 'The first 12 months are commissioned in full. From month 13, only the increase above the first year\'s average month is commissioned, in the same bands.',
+                'one_deal' => 'Related invoices, phases and a renewal of the same contract are one deal. Bands do not restart.',
             ],
         ];
     }
 
-    protected function inferDealType(Customer $customer, float $revenue): string
+    protected function inferDealType(Customer $customer): string
     {
-        $threshold = (float) (config('customer_crm.commission.strategic_revenue_threshold') ?? 500000);
-        if ($revenue >= $threshold) {
-            return CommissionDeal::TYPE_STRATEGIC;
-        }
-
         $priorDeals = CommissionDeal::query()
             ->where('customer_id', $customer->id)
             ->where('status', '!=', CommissionDeal::STATUS_CANCELLED)
@@ -323,23 +333,44 @@ class CommissionService
     }
 
     /**
-     * Collected GP attributed to closer this calendar month (for accelerator).
+     * Gross profit above R250,000 needs the rate written on the quotation.
      */
-    protected function closerMonthlyCollectedGp(int $closerUserId, $asOf): float
+    protected function tailRateFor(float $grossProfit, mixed $rate): ?float
     {
-        if ($closerUserId <= 0) {
-            return 0.0;
+        if ($rate === null || $rate === '') {
+            if ($grossProfit > $this->calculator->largeDealGp()) {
+                throw new RuntimeException('A deal with gross profit above R250,000 needs the written rate of 3%, 4% or 5% from the quotation.');
+            }
+
+            return null;
         }
 
-        $asOf = \Carbon\Carbon::parse($asOf);
-        $start = $asOf->copy()->startOfMonth();
-        $end = $asOf->copy()->endOfMonth();
+        $canonical = $this->calculator->canonicalTailRate((float) $rate);
+        if ($canonical === null) {
+            throw new RuntimeException('The rate above R250,000 must be 5%, 4% or 3%, as written on the quotation.');
+        }
 
+        return $canonical;
+    }
+
+    protected function assertRecurringBaseline(?int $recurringMonth, mixed $baseline): void
+    {
+        $maxMonths = (int) ($this->calculator->plan()['recurring_months'] ?? 12);
+        if ($recurringMonth !== null && $recurringMonth > $maxMonths && ($baseline === null || $baseline === '')) {
+            throw new RuntimeException('From month 13, set baseline_monthly_gp to the average monthly gross profit of the first 12 months.');
+        }
+    }
+
+    /**
+     * Gross profit on this deal that has already filled the bands.
+     * Split deals store the same slice on the lead and the assistant, so only the lead row is counted.
+     */
+    protected function priorCommissionableGp(int $dealId): float
+    {
         $sum = CommissionEvent::query()
-            ->where('beneficiary_user_id', $closerUserId)
-            ->whereIn('role', ['closer', 'solo'])
+            ->where('deal_id', $dealId)
+            ->whereIn('role', ['solo', 'closer'])
             ->where('status', '!=', CommissionEvent::STATUS_CLAWED_BACK)
-            ->whereBetween('earned_at', [$start, $end])
             ->sum('gross_profit_slice');
 
         return (float) $sum;

@@ -19,6 +19,17 @@
         </div>
     </div>
 
+    @if(!empty($visitorToday))
+    <section class="bg-white rounded-xl border border-gray-200 p-4 flex flex-wrap items-end justify-between gap-4">
+        <div>
+            <h2 class="text-lg font-medium text-gray-800">Visitors today</h2>
+            <p class="text-3xl font-semibold text-gray-900 mt-1">{{ number_format($visitorToday['visitors']) }}</p>
+            <p class="text-sm text-gray-500 mt-1">{{ number_format($visitorToday['pageviews']) }} page views · {{ number_format($visitorToday['new']) }} new</p>
+        </div>
+        <a href="{{ route('dashboard.visitors') }}" class="text-sm font-medium text-kb-100 hover:text-kb-200">Open visitor dashboard →</a>
+    </section>
+    @endif
+
     {{-- Sales per month — invoice activity (admins); same FY window as Kit --}}
     <section class="ki-stack">
         <div>

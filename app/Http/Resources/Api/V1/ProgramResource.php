@@ -44,9 +44,7 @@ class ProgramResource extends JsonResource
             'image_url' => null,
             'gallery_urls' => [],
             'partner' => null,
-            'url' => $this->allows_enquiry
-                ? url('/programs')
-                : url('/opportunities'),
+            'url' => url('/programs'),
         ];
     }
 }

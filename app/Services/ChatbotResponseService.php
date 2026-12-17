@@ -34,7 +34,7 @@ class ChatbotResponseService
                 'microsoft office training',
                 'computer productivity'
             ],
-            'response' => 'KAYISE IT offers drone building training, ICT skills training, 4IR technology training, cyber security training, Microsoft Office productivity training, website development, and IT consulting.'
+            'response' => 'KAYISE IT offers Digital Systems & Automation, Managed ICT & Cybersecurity, Digital Skills & Talent Programmes, plus in-house products KAYISE OS and KIT Accounting. We build digital systems, manage business technology, and develop the people needed for the digital economy.'
         ],
         [
             'intent' => 'drone_training',
@@ -46,7 +46,20 @@ class ChatbotResponseService
                 'drone building course',
                 'build a drone'
             ],
-            'response' => 'Yes. KAYISE IT offers practical drone building training. The course includes hands-on assembly, testing, and STEM-based learning for schools and institutions.'
+            'response' => 'Drone and STEM workshops sit under our Digital Skills & Talent Programmes. Ask about institutional talent programmes if you need training for schools or TVET colleges.'
+        ],
+        [
+            'intent' => 'managed_ict',
+            'questions' => [
+                'do you offer managed ict support',
+                'managed ict',
+                'managed it',
+                'helpdesk',
+                'microsoft 365',
+                'google workspace',
+                'cybersecurity support'
+            ],
+            'response' => 'Yes. Managed ICT & Cybersecurity covers Microsoft 365 or Google Workspace, cloud admin, network and devices, backups, MFA, and remote helpdesk on a monthly retainer.'
         ],
         [
             'intent' => 'opportunities',
@@ -82,7 +95,7 @@ class ChatbotResponseService
                 'entrepreneurship training',
                 'build a drone'
             ],
-            'response' => 'KAYISE IT offers Training & Skills programs for schools, TVET colleges, and institutions across South Africa.'
+            'response' => 'Digital Skills & Talent Programmes cover software development training, digital literacy, ICT internships and TVET WIL, learner management, corporate upskilling, 4IR programmes, and entrepreneurship — for corporates, government, SETAs and institutions.'
         ],
         [
             'intent' => 'certification',
@@ -366,14 +379,11 @@ class ChatbotResponseService
 
     protected function getTrainingSkillsResponse(): string
     {
-        return "Our Training & Skills programs include:\n"
-            . "1. ICT Skills Training: computer literacy, internet skills, and digital communication.\n"
-            . "2. Build a Drone Course: hands-on drone assembly, testing, and STEM learning.\n"
-            . "3. Microsoft Office Training: Word, Excel, PowerPoint, and Outlook.\n"
-            . "4. Computer Productivity: file management, collaboration tools, and digital workflow habits.\n"
-            . "5. Cyber Security Training: online safety, password protection, and data security.\n"
-            . "6. Entrepreneurship Training: business thinking, opportunity identification, and startup skills.\n"
-            . "These programs are designed for schools, TVET colleges, and institutions. You can view full details on the Training & Skills page.";
+        return "Our Digital Skills & Talent Programmes include:\n"
+            . "1. Digital Literacy & Productivity: job-ready digital skills for learners and workplace teams.\n"
+            . "2. Software Development Training: practical coding and 4IR skills with mentor support.\n"
+            . "3. Institutional Talent Programmes: ICT internships, TVET WIL, learner management and reporting.\n"
+            . "These are designed for corporates, government, universities, SETAs, NGOs and development organisations. View Digital Skills & Talent Programmes under Services.";
     }
 
     protected function getLiveOpportunitiesResponse(): string
@@ -390,7 +400,7 @@ class ChatbotResponseService
             ->values();
 
         if ($programs->isEmpty()) {
-            return 'There are currently no open opportunities right now. Please check our Opportunities page again soon for new openings.';
+            return 'There are currently no open programmes right now. Please check our Programmes page again soon for new openings.';
         }
 
         $numberedNames = $programs
@@ -398,6 +408,6 @@ class ChatbotResponseService
             ->map(fn ($name, $index) => ($index + 1).'. '.$name)
             ->implode("\n");
 
-        return "Yes, we currently have open opportunities:\n".$numberedNames."\nVisit the Opportunities page to view details and apply.";
+        return "Yes, we currently have open programmes:\n".$numberedNames."\nVisit the Programmes page to view details and apply.";
     }
 }

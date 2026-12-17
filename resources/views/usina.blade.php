@@ -42,7 +42,7 @@
 
                         <div>
                             <label for="contact" class="block text-sm font-medium text-gray-700">Contact<span class="text-red-600">*</span></label>
-                            <input type="tel" id="contact" name="contact" value="{{ old('contact') }}" required class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500" />
+                            <x-phone-input id="contact" name="contact" :value="old('contact')" required class="mt-1" />
                         </div>
 
                         <div>

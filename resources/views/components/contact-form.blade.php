@@ -1,6 +1,22 @@
 @php
-    $selectedServices = array_map('strval', (array) old('services', []));
-    $baseSubject = old('subject', request('ref') ? 'Case study: '.request('ref') : '');
+    $selectedServices = array_map('strval', (array) old('services', request('services', [])));
+    $packageRef = trim((string) request('package', ''));
+    $ref = trim((string) request('ref', ''));
+    $defaultSubject = old('subject');
+    if ($defaultSubject === null) {
+        if (request()->filled('subject')) {
+            $defaultSubject = (string) request('subject');
+        } elseif ($packageRef !== '') {
+            $defaultSubject = 'Package request: '.$packageRef;
+        } elseif ($ref !== '' && str_starts_with($ref, 'case')) {
+            $defaultSubject = 'Case study: '.$ref;
+        } elseif ($ref !== '') {
+            $defaultSubject = 'Service enquiry: '.$ref;
+        } else {
+            $defaultSubject = '';
+        }
+    }
+    $baseSubject = $defaultSubject;
 @endphp
 
 <div id="contact-success" class="ki-contact-success" hidden>

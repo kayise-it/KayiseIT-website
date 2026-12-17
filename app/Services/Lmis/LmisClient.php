@@ -122,6 +122,39 @@ class LmisClient
     }
 
     /**
+     * Create (or idempotently return) a learner in LMIS via partner M2M.
+     *
+     * @param  array<string, mixed>  $payload
+     * @return array{id: string, student_number?: string|null}
+     */
+    public function createLearner(array $payload): array
+    {
+        $json = $this->partnerRequest('post', '/api/v1/integrations/partner/learners', $payload);
+
+        if (! ($json['success'] ?? false)) {
+            $code = is_string($json['code'] ?? null) ? $json['code'] : 'LMIS_CREATE_LEARNER_FAILED';
+            throw new LmisRequestException(
+                is_string($json['message'] ?? null) && $json['message'] !== ''
+                    ? $json['message']
+                    : 'LMIS learner create failed.',
+                0,
+                $code
+            );
+        }
+
+        $learner = is_array($json['learner'] ?? null) ? $json['learner'] : [];
+        $id = isset($learner['id']) ? (string) $learner['id'] : '';
+        if ($id === '') {
+            throw new LmisRequestException('LMIS returned no learner id.', 0, 'EMPTY_LEARNER_ID');
+        }
+
+        return [
+            'id' => $id,
+            'student_number' => isset($learner['student_number']) ? (string) $learner['student_number'] : null,
+        ];
+    }
+
+    /**
      * @param  array<string, mixed>  $payload
      * @return array<string, mixed>
      */

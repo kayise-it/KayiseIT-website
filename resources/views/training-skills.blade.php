@@ -25,16 +25,17 @@
         </div>
     </x-page-header>
 
+    @if(isset($courses) && $courses->isNotEmpty())
     <section id="courses" class="py-20 bg-white">
-        <div class="container mx-auto px-4 max-w-7xl">
+        <div class="ki-shell">
             <div class="text-center mb-14">
                 <span class="inline-block px-4 py-1.5 rounded-full text-sm font-semibold mb-4" style="color:#22C55E;border:1px solid #22C55E;background-color: rgba(34, 197, 94, 0.10);">Training Programs</span>
                 <h1 class="text-4xl md:text-5xl font-bold text-gray-900 mb-4">Skills Training Courses for Schools and TVET Colleges</h1>
                 <p class="text-lg text-gray-600 max-w-3xl mx-auto">Our programs combine classroom learning with practical activities to help learners build confidence, digital competence, and career-ready skills.</p>
             </div>
 
-            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-7">
-                @forelse ($courses as $course)
+            <div class="ki-content-grid">
+                @foreach ($courses as $course)
                     <article class="bg-white rounded-2xl border border-gray-100 shadow-sm p-7 transition-all duration-300 hover:shadow-xl hover:-translate-y-1">
                         <div class="w-12 h-12 rounded-xl flex items-center justify-center mb-4" style="background-color: rgba(34, 197, 94, 0.12);">
                             <x-academy-course-icon :icon-key="$course->icon_key" />
@@ -43,15 +44,11 @@
                         <p class="text-gray-600 leading-relaxed">{{ $course->description }}</p>
                         <p class="mt-4 text-xs font-semibold uppercase tracking-wide" style="color:#16A34A;">{{ $course->category }}</p>
                     </article>
-                @empty
-                    <div class="col-span-full rounded-2xl border border-dashed border-gray-200 bg-gray-50 p-10 text-center text-gray-600">
-                        <p class="text-lg font-medium text-gray-800 mb-2">No courses to display yet</p>
-                        <p class="text-sm">Publish courses in <strong>LMIS → Academy</strong>. The Website Training &amp; Skills page reads LMIS over the partner API.</p>
-                    </div>
-                @endforelse
+                @endforeach
             </div>
         </div>
     </section>
+    @endif
 
     <section class="py-16 text-white" style="background: #183ea4;">
         <div class="container mx-auto px-4 max-w-5xl text-center">

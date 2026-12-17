@@ -52,8 +52,7 @@
 
                     <div>
                         <label class="block text-sm font-medium text-gray-700 mb-2">Phone</label>
-                        <input type="text" name="phone" value="{{ old('phone', $internLearner->phone) }}"
-                               class="w-full rounded-md border-gray-300 shadow-sm focus:border-kb-500 focus:ring-kb-500">
+                        <x-phone-input name="phone" id="intern-phone" :value="old('phone', $internLearner->phone)" />
                     </div>
 
                     <div>
@@ -353,18 +352,15 @@
                                 </div>
                                 <div>
                                     <label class="block text-sm font-medium text-gray-700 mb-2">Cellphone</label>
-                                    <input type="text" name="cellphone" value="{{ old('cellphone', $mictBeneficiary->cellphone) }}"
-                                           class="w-full rounded-md border-gray-300 shadow-sm focus:border-kb-500 focus:ring-kb-500">
+                                    <x-phone-input name="cellphone" id="beneficiary-cellphone" :value="old('cellphone', $mictBeneficiary->cellphone)" />
                                 </div>
                                 <div>
                                     <label class="block text-sm font-medium text-gray-700 mb-2">Telephone</label>
-                                    <input type="text" name="telephone" value="{{ old('telephone', $mictBeneficiary->telephone) }}"
-                                           class="w-full rounded-md border-gray-300 shadow-sm focus:border-kb-500 focus:ring-kb-500">
+                                    <x-phone-input name="telephone" id="beneficiary-telephone" :value="old('telephone', $mictBeneficiary->telephone)" />
                                 </div>
                                 <div>
                                     <label class="block text-sm font-medium text-gray-700 mb-2">Fax</label>
-                                    <input type="text" name="fax" value="{{ old('fax', $mictBeneficiary->fax) }}"
-                                           class="w-full rounded-md border-gray-300 shadow-sm focus:border-kb-500 focus:ring-kb-500">
+                                    <x-phone-input name="fax" id="beneficiary-fax" :value="old('fax', $mictBeneficiary->fax)" />
                                 </div>
                             </div>
                         </div>
@@ -447,13 +443,11 @@
                                 </div>
                                 <div>
                                     <label class="block text-sm font-medium text-gray-700 mb-2">Telephone</label>
-                                    <input type="text" name="guardian_telephone" value="{{ old('guardian_telephone', $mictBeneficiary->guardian_telephone) }}"
-                                           class="w-full rounded-md border-gray-300 shadow-sm focus:border-kb-500 focus:ring-kb-500">
+                                    <x-phone-input name="guardian_telephone" id="guardian-telephone" :value="old('guardian_telephone', $mictBeneficiary->guardian_telephone)" />
                                 </div>
                                 <div>
                                     <label class="block text-sm font-medium text-gray-700 mb-2">Cellphone</label>
-                                    <input type="text" name="guardian_cellphone" value="{{ old('guardian_cellphone', $mictBeneficiary->guardian_cellphone) }}"
-                                           class="w-full rounded-md border-gray-300 shadow-sm focus:border-kb-500 focus:ring-kb-500">
+                                    <x-phone-input name="guardian_cellphone" id="guardian-cellphone" :value="old('guardian_cellphone', $mictBeneficiary->guardian_cellphone)" />
                                 </div>
                                 <div class="md:col-span-2">
                                     <label class="block text-sm font-medium text-gray-700 mb-2">Home Address</label>

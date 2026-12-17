@@ -12,6 +12,7 @@ use Illuminate\Support\Facades\Auth;
 use Anhskohbo\NoCaptcha\Facades\NoCaptcha;
 use Illuminate\Support\Facades\Http;
 use App\Models\Service;
+use App\Models\ServicePackage;
 use App\Services\ClientLeadService;
 use App\Services\ServicesService;
 
@@ -47,6 +48,10 @@ class ContactController extends Controller
 
     public function contact(Request $request)
     {
+        if ($request->input('intent') === 'package') {
+            return $this->storePackageRequest($request);
+        }
+
         $validatedData = $request->validate([
             'name' => 'required|string|max:255',
             'email' => 'required|email|max:255',
@@ -104,7 +109,7 @@ class ContactController extends Controller
             'message' => $storedMessage,
         ]);
 
-        Mail::to('info@kayiseit.com')->send(new ContactFormMail([
+        Mail::to((string) config('company.email'))->send(new ContactFormMail([
             'name' => $validatedData['name'],
             'email' => $validatedData['email'],
             'subject' => $validatedData['subject'],
@@ -118,6 +123,124 @@ class ContactController extends Controller
         }
 
         return redirect()->back()->with('success', $notice);
+    }
+
+    /**
+     * One-step package request from a service page. Same lead capture as the contact form.
+     * Email is optional when a phone number is given. The contact form does not send intent=package.
+     */
+    protected function storePackageRequest(Request $request)
+    {
+        if (filled($request->input('company_website'))) {
+            return response()->json(['message' => "Thanks. We'll get back to you today."]);
+        }
+
+        $validated = $request->validate([
+            'name' => 'required|string|max:255',
+            'email' => 'nullable|email|max:255',
+            'phone' => 'nullable|string|max:40',
+            'services' => 'required|array|size:1',
+            'services.0' => 'required|string|max:32',
+            'package' => 'nullable|string|max:191',
+            'tier' => 'nullable|string|in:small,medium,enterprise',
+        ], [
+            'name.required' => 'Please tell us your name.',
+            'email.email' => 'That email does not look right.',
+            'services.required' => 'We could not tell which offer this is for. Please try again.',
+        ]);
+
+        $email = trim((string) ($validated['email'] ?? ''));
+        $phone = trim((string) ($validated['phone'] ?? ''));
+        if ($email === '' && $phone === '') {
+            return response()->json([
+                'message' => 'Add an email or a phone number so we can reach you.',
+                'errors' => [
+                    'phone' => ['Add an email or a phone number so we can reach you.'],
+                ],
+            ], 422);
+        }
+
+        $serviceId = (string) $validated['services'][0];
+        $service = Service::query()->where('service_id', $serviceId)->first();
+        if (! $service) {
+            return response()->json([
+                'message' => 'That offer is not available.',
+                'errors' => ['services' => ['That offer is not available.']],
+            ], 422);
+        }
+
+        $packageName = trim((string) ($validated['package'] ?? ''));
+        if ($packageName !== '') {
+            $ownsPackage = ServicePackage::query()
+                ->where('name', $packageName)
+                ->whereHas('tier', function ($query) use ($service) {
+                    $query->where('service_id', $service->id);
+                })
+                ->exists();
+            if (! $ownsPackage) {
+                return response()->json([
+                    'message' => 'That package is not available.',
+                    'errors' => ['package' => ['That package is not available.']],
+                ], 422);
+            }
+        }
+
+        $subject = mb_substr(
+            $packageName !== '' ? $service->name.': '.$packageName : $service->name.' — quote request',
+            0,
+            191
+        );
+        $tier = $validated['tier'] ?? '';
+        $lines = [
+            $packageName !== '' ? 'Package request: '.$packageName : 'Quote request',
+            'Service: '.$service->name.' ('.$service->service_id.')',
+        ];
+        if ($tier !== '') {
+            $lines[] = 'Page: '.$tier;
+        }
+        if ($phone !== '') {
+            $lines[] = 'Phone: '.$phone;
+        }
+        $storedMessage = implode("\n", $lines);
+
+        if ($email !== '') {
+            $message = new Message;
+            $message->name = $validated['name'];
+            $message->email = $email;
+            $message->subject = $subject;
+            $message->message = $storedMessage;
+            $message->save();
+        }
+
+        app(ClientLeadService::class)->captureInquiry([
+            'name' => $validated['name'],
+            'email' => $email,
+            'phone' => $phone !== '' ? $phone : null,
+            'subject' => $subject,
+            'message' => $storedMessage,
+            'lead_source' => 'website',
+        ]);
+
+        $mailData = [
+            'name' => $validated['name'],
+            'email' => $email !== '' ? $email : 'Phone only: '.$phone,
+            'subject' => $subject,
+            'message' => $storedMessage,
+        ];
+
+        try {
+            if ($email !== '') {
+                Mail::to((string) config('company.email'))->send(new ContactFormMail($mailData));
+            } else {
+                Mail::send('emails.contact', ['data' => $mailData], function ($mail) use ($subject) {
+                    $mail->to((string) config('company.email'))->subject($subject);
+                });
+            }
+        } catch (\Throwable $e) {
+            report($e);
+        }
+
+        return response()->json(['message' => "Thanks. We'll get back to you today."]);
     }
 
     public function subscribe(Request $request)

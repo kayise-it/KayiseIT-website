@@ -1,6 +1,6 @@
 <x-app-layout>
     <section class="bg-white">
-        <div class="container mx-auto px-4 max-w-7xl py-8">
+        <div class="ki-shell py-8">
             <nav class="ki-case-breadcrumb" aria-label="Breadcrumb">
                 <a href="{{ route('home') }}">Home</a>
                 <span aria-hidden="true">/</span>
@@ -12,7 +12,7 @@
     </section>
 
     <article class="bg-white pb-16">
-        <div class="container mx-auto px-4 max-w-7xl">
+        <div class="ki-shell">
             <header class="max-w-3xl mb-8">
                 <span class="ki-kicker ki-kicker-left">{{ $caseStudy->typeLabel() }}</span>
                 @if(count($caseStudy->snapshotStats()) > 0)

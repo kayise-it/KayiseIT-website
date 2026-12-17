@@ -26,7 +26,7 @@
 
 <div class="py-16 bg-gray-50">
 
-<div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+<div class="ki-shell">
 
 <div class="text-center mb-12">
 
@@ -42,7 +42,7 @@ Discover exciting opportunities to kickstart your career
 
 @if($internshipPrograms->count() > 0)
 
-<div class="available-applications grid md:grid-cols-2 lg:grid-cols-3 gap-8">
+<div class="available-applications ki-content-grid">
 
 @foreach($internshipPrograms as $program)
 

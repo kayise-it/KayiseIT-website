@@ -10,7 +10,7 @@
         @media screen {
             .glossary { border-top: 1px solid #e5e7eb; margin-top: 28px; padding-top: 22px; }
         }
-        @media print { .no-print { display: none !important; } body { background: #fff !important; } .sheet { box-shadow: none !important; } }
+        @media print { .no-print { display: none !important; } body { background: #fff !important; } .sheet { box-shadow: none !important; overflow: visible !important; } }
     </style>
 </head>
 <body class="bg-gray-100">

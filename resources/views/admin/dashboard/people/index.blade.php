@@ -21,10 +21,16 @@
                 <h1 class="text-3xl font-bold text-gray-900">People</h1>
                 <p class="mt-1 text-sm text-gray-600">Program enquiries and internship applications in one place</p>
             </div>
-            <a href="{{ route('dashboard.people.create') }}"
-               class="inline-flex items-center px-4 py-2 bg-kb-100 border border-transparent rounded-md font-semibold text-xs text-white uppercase tracking-widest hover:bg-kb-600">
-                Register Enquiry
-            </a>
+            <div class="flex flex-wrap items-center gap-2">
+                <a href="{{ route('dashboard.people.export', request()->only('type')) }}"
+                   class="inline-flex items-center px-4 py-2 bg-white border border-gray-300 rounded-md font-semibold text-xs text-gray-700 uppercase tracking-widest hover:bg-gray-50">
+                    Download JSON
+                </a>
+                <a href="{{ route('dashboard.people.create') }}"
+                   class="inline-flex items-center px-4 py-2 bg-kb-100 border border-transparent rounded-md font-semibold text-xs text-white uppercase tracking-widest hover:bg-kb-600">
+                    Register Enquiry
+                </a>
+            </div>
         </div>
 
         <div class="mb-4 flex flex-wrap gap-2">
@@ -55,7 +61,8 @@
                             <tr>
                                 <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Name</th>
                                 <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Type</th>
-                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Contact</th>
+                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Created</th>
+                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Submitted by</th>
                                 <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Program</th>
                                 <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Status</th>
                                 <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Actions</th>
@@ -66,16 +73,26 @@
                                 <tr class="hover:bg-gray-50">
                                     <td class="px-6 py-4 whitespace-nowrap">
                                         <div class="text-sm font-medium text-gray-900">{{ $person->full_name }}</div>
-                                        <div class="text-sm text-gray-500">ID: {{ $person->id_number }}</div>
+                                        @if($person->isApplication())
+                                            <div class="text-sm text-gray-500">ID: {{ $person->masked_id_number }}</div>
+                                        @else
+                                            <div class="text-sm text-gray-500">{{ $person->masked_email }}</div>
+                                        @endif
                                     </td>
                                     <td class="px-6 py-4 whitespace-nowrap">
                                         <span class="px-2 inline-flex text-xs leading-5 font-semibold rounded-full {{ $person->isApplication() ? 'bg-purple-100 text-purple-800' : 'bg-blue-100 text-blue-800' }}">
                                             {{ $person->record_type_label }}
                                         </span>
                                     </td>
+                                    <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
+                                        {{ $person->created_at?->format('M d, Y') ?? '—' }}
+                                        <div class="text-xs text-gray-500">{{ $person->created_at?->format('H:i') }}</div>
+                                    </td>
                                     <td class="px-6 py-4 whitespace-nowrap">
-                                        <div class="text-sm text-gray-900">{{ $person->email }}</div>
-                                        <div class="text-sm text-gray-500">{{ $person->cellphone ?? '—' }}</div>
+                                        <div class="text-sm text-gray-900">{{ $person->creator_label }}</div>
+                                        @if($person->user?->email)
+                                            <div class="text-xs text-gray-500">{{ $person->user->email }}</div>
+                                        @endif
                                     </td>
                                     <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
                                         {{ $person->program?->name ?? '—' }}
@@ -88,6 +105,22 @@
                                             <span class="px-2 inline-flex text-xs leading-5 font-semibold rounded-full {{ $person->status === 'accepted' ? 'bg-green-100 text-green-800' : ($person->status === 'rejected' ? 'bg-red-100 text-red-800' : 'bg-yellow-100 text-yellow-800') }}">
                                                 {{ $person->status_label ?? 'Pending' }}
                                             </span>
+                                            @if($person->status === 'accepted')
+                                                @php
+                                                    $transferLabel = $person->lmis_transfer_status_label;
+                                                    $transferClass = match ($transferLabel) {
+                                                        'Transferred' => 'bg-green-100 text-green-800',
+                                                        'Queued' => 'bg-yellow-100 text-yellow-800',
+                                                        'Failed' => 'bg-red-100 text-red-800',
+                                                        default => 'bg-gray-100 text-gray-700',
+                                                    };
+                                                @endphp
+                                                <div class="mt-1">
+                                                    <span class="px-2 inline-flex text-xs leading-5 font-semibold rounded-full {{ $transferClass }}" title="LMIS transfer">
+                                                        LMIS: {{ $transferLabel }}
+                                                    </span>
+                                                </div>
+                                            @endif
                                         @else
                                             <span class="px-2 inline-flex text-xs leading-5 font-semibold rounded-full {{ $person->source === 'public' ? 'bg-blue-100 text-blue-800' : 'bg-gray-100 text-gray-800' }}">
                                                 {{ ucfirst($person->source) }}
@@ -95,15 +128,17 @@
                                         @endif
                                     </td>
                                     <td class="px-6 py-4 whitespace-nowrap text-sm font-medium">
-                                        <a href="{{ route('dashboard.people.view', $person) }}" class="text-kb-600 hover:text-kb-900 mr-3">View</a>
-                                        @if($person->isEnquiry())
-                                            <a href="{{ route('dashboard.people.edit', $person) }}" class="text-indigo-600 hover:text-indigo-900 mr-3">Edit</a>
-                                        @endif
-                                        <form action="{{ route('dashboard.people.delete', $person) }}" method="POST" class="inline" onsubmit="return confirm('Delete this record?');">
-                                            @csrf
-                                            @method('DELETE')
-                                            <button type="submit" class="text-red-600 hover:text-red-900">Delete</button>
-                                        </form>
+                                        <div class="ki-table-actions">
+                                            <a href="{{ route('dashboard.people.view', $person) }}" class="text-kb-600 hover:text-kb-900">View</a>
+                                            @if($person->isEnquiry())
+                                                <a href="{{ route('dashboard.people.edit', $person) }}" class="text-indigo-600 hover:text-indigo-900">Edit</a>
+                                            @endif
+                                            <form action="{{ route('dashboard.people.delete', $person) }}" method="POST" class="inline" onsubmit="return confirm('Delete this record?');">
+                                                @csrf
+                                                @method('DELETE')
+                                                <button type="submit" class="text-red-600 hover:text-red-900">Delete</button>
+                                            </form>
+                                        </div>
                                     </td>
                                 </tr>
                             @endforeach

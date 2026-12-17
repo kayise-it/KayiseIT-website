@@ -3,6 +3,7 @@
 namespace App\Services\Lmis;
 
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Cache;
 
 /**
  * Website programme reads — LMIS partner REST only (never local MySQL / Postgres).
@@ -69,6 +70,17 @@ class LmisProgrammeCatalog
             ->filter(fn (LmisProgramme $p) => ! $p->allows_enquiry)
             ->sortBy('name', SORT_NATURAL | SORT_FLAG_CASE)
             ->values();
+    }
+
+    /**
+     * Public programmes page lists every active programme.
+     * Cached briefly so the navbar does not call LMIS on every page view.
+     */
+    public function hasPublicProgrammes(): bool
+    {
+        return (bool) Cache::remember('lmis.nav.public_programmes', now()->addSeconds(60), function () {
+            return $this->active()->isNotEmpty();
+        });
     }
 
     /**

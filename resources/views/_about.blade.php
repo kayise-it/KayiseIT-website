@@ -1,6 +1,6 @@
 {{-- Shared about intro; used on the About page --}}
 <section class="ki-about-intro" id="about-us">
-    <div class="container mx-auto px-4 max-w-7xl">
+    <div class="ki-shell">
         <div class="ki-about-intro-grid">
             <div class="ki-about-intro-copy ki-reveal">
                 <span class="ki-kicker ki-kicker-left">Who we are</span>
@@ -15,7 +15,9 @@
                 </ul>
                 <div class="ki-about-actions">
                     <a href="{{ route('contact') }}" class="ki-about-btn ki-about-btn--primary">Talk to us</a>
-                    <a href="{{ route('opportunities') }}" class="ki-about-btn ki-about-btn--ghost">View opportunities</a>
+                    @if ($showProgrammes ?? false)
+                        <a href="{{ route('programs') }}" class="ki-about-btn ki-about-btn--ghost">View programmes</a>
+                    @endif
                 </div>
             </div>
             <div class="ki-about-intro-media ki-reveal" style="animation-delay: 0.12s">

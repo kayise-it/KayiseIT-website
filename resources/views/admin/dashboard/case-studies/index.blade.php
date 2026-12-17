@@ -97,13 +97,11 @@
             <span class="text-sm text-gray-500" x-show="!loading">
                 <span x-text="meta.total"></span> result<span x-text="meta.total === 1 ? '' : 's'"></span>
             </span>
-            <span class="text-sm text-gray-400" x-show="loading" x-cloak>Loading…</span>
+            <span x-show="loading" x-cloak class="ki-skeleton inline-block h-4 w-24 rounded" aria-hidden="true"></span>
+            <span class="sr-only" x-show="loading" x-cloak role="status">Loading case studies</span>
         </div>
 
-        <div class="overflow-x-auto relative">
-            <div x-show="loading" x-cloak class="absolute inset-0 bg-white/60 z-10 flex items-center justify-center">
-                <i class="fas fa-spinner fa-spin text-green-600 text-2xl"></i>
-            </div>
+        <div class="overflow-x-auto relative" :aria-busy="loading ? 'true' : 'false'">
             <table class="min-w-full divide-y divide-gray-200">
                 <thead class="bg-gray-50">
                     <tr>
@@ -118,8 +116,44 @@
                     </tr>
                 </thead>
                 <tbody class="bg-white divide-y divide-gray-200">
+                    <template x-for="row in skeletonRows" :key="'skeleton-' + row">
+                        <tr aria-hidden="true">
+                            <td class="px-6 py-4 whitespace-nowrap">
+                                <div class="ki-skeleton w-16 h-16 rounded"></div>
+                            </td>
+                            <td class="px-6 py-4">
+                                <div class="ki-skeleton h-5 rounded" :class="row % 3 === 0 ? 'w-36' : (row % 3 === 1 ? 'w-52' : 'w-44')"></div>
+                            </td>
+                            <td class="px-6 py-4 whitespace-nowrap">
+                                <div class="ki-skeleton h-5 w-16 rounded-full"></div>
+                            </td>
+                            <td class="px-6 py-4 whitespace-nowrap">
+                                <div class="ki-skeleton h-5 rounded" :class="row % 2 === 0 ? 'w-24' : 'w-32'"></div>
+                            </td>
+                            <td class="px-6 py-4 whitespace-nowrap">
+                                <div class="ki-skeleton h-5 w-10 rounded"></div>
+                            </td>
+                            <td class="px-6 py-4 whitespace-nowrap">
+                                <div class="ki-skeleton h-5 w-16 rounded-full"></div>
+                            </td>
+                            <td class="px-6 py-4 whitespace-nowrap">
+                                <div class="ki-skeleton h-5 w-14 rounded-full"></div>
+                            </td>
+                            <td class="px-6 py-4 whitespace-nowrap">
+                                <div class="ki-table-actions">
+                                    <span class="ki-skeleton h-5 w-8 rounded"></span>
+                                    <span class="ki-skeleton h-5 w-8 rounded"></span>
+                                    <span class="ki-skeleton h-5 w-8 rounded"></span>
+                                    @if(auth()->user()?->hasStaffPermission('social.create'))
+                                    <span class="ki-skeleton h-5 w-8 rounded"></span>
+                                    @endif
+                                    <span class="ki-skeleton h-5 w-12 rounded"></span>
+                                </div>
+                            </td>
+                        </tr>
+                    </template>
                     <template x-for="item in items" :key="item.id">
-                        <tr>
+                        <tr x-show="!loading">
                             <td class="px-6 py-4 whitespace-nowrap">
                                 <img :src="item.image" :alt="item.title" class="w-16 h-16 object-cover rounded border border-gray-200">
                             </td>
@@ -202,14 +236,51 @@ window.caseStudiesAdmin = function caseStudiesAdmin(config) {
         csrf: config.csrf,
         items: config.items || [],
         meta: config.meta || { current_page: 1, last_page: 1, total: 0, from: 0, to: 0 },
-        q: '',
-        type: '',
-        status: '',
-        featured: false,
+        q: @js((string) request('q', '')),
+        type: @js((string) request('type', '')),
+        status: @js(in_array(request('status'), ['active', 'inactive'], true) ? (string) request('status') : ''),
+        featured: @js(request('featured') === '1'),
         loading: false,
         flash: '',
         error: '',
         flashTimer: null,
+        cache: {},
+        requestId: 0,
+        skeletonRows: [],
+
+        init() {
+            this.storeCache(this.meta.current_page || 1);
+            this.$watch('loading', () => this.syncSkeleton());
+        },
+
+        syncSkeleton() {
+            if (!this.loading) {
+                this.skeletonRows = [];
+                return;
+            }
+            const count = this.items.length > 0
+                ? this.items.length
+                : Math.min(Number(this.meta.per_page) || 6, 8);
+            this.skeletonRows = Array.from({ length: count }, (_, index) => index + 1);
+        },
+
+        cacheKey(page) {
+            return this.queryParams(page).toString();
+        },
+
+        storeCache(page) {
+            this.cache[this.cacheKey(page)] = {
+                data: this.items,
+                meta: Object.assign({}, this.meta),
+            };
+        },
+
+        applyCache(entry) {
+            this.items = entry.data;
+            this.meta = Object.assign({}, entry.meta);
+            this.error = '';
+            this.loading = false;
+        },
 
         setFlash(message) {
             this.flash = message;
@@ -229,23 +300,38 @@ window.caseStudiesAdmin = function caseStudiesAdmin(config) {
         },
 
         async load(page) {
+            const key = this.cacheKey(page);
+            const cached = this.cache[key];
+            if (cached) {
+                this.requestId += 1;
+                this.applyCache(cached);
+                return;
+            }
+
+            const requestId = ++this.requestId;
             this.loading = true;
             this.error = '';
             try {
-                const res = await fetch(this.endpoint + '?' + this.queryParams(page).toString(), {
+                const res = await fetch(this.endpoint + '?' + key, {
                     headers: {
                         'Accept': 'application/json',
                         'X-Requested-With': 'XMLHttpRequest',
                     },
                 });
                 const json = await res.json();
+                if (this.requestId !== requestId) return;
                 if (!res.ok || !json.success) throw new Error(json.message || 'Failed to load');
                 this.items = json.data || [];
                 this.meta = json.meta || this.meta;
+                this.cache[key] = {
+                    data: this.items,
+                    meta: Object.assign({}, this.meta),
+                };
             } catch (e) {
+                if (this.requestId !== requestId) return;
                 this.error = e.message || 'Could not load case studies.';
             } finally {
-                this.loading = false;
+                if (this.requestId === requestId) this.loading = false;
             }
         },
 
@@ -317,6 +403,7 @@ window.caseStudiesAdmin = function caseStudiesAdmin(config) {
                 const json = await res.json().catch(() => ({}));
                 if (!res.ok || !json.success) throw new Error(json.message || 'Delete failed');
                 this.setFlash(json.message || 'Deleted.');
+                this.cache = {};
                 const page = (this.items.length <= 1 && this.meta.current_page > 1)
                     ? this.meta.current_page - 1
                     : this.meta.current_page;
@@ -328,4 +415,17 @@ window.caseStudiesAdmin = function caseStudiesAdmin(config) {
     };
 };
 </script>
-<style>[x-cloak]{display:none!important}</style>
+<style>
+[x-cloak]{display:none!important}
+.ki-skeleton{
+    background-color:#e5e7eb;
+    animation:ki-skeleton-pulse 1.6s ease-in-out infinite;
+}
+@keyframes ki-skeleton-pulse{
+    0%,100%{opacity:1}
+    50%{opacity:.45}
+}
+@media (prefers-reduced-motion: reduce){
+    .ki-skeleton{animation:none}
+}
+</style>

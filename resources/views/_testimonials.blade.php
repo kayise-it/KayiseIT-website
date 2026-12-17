@@ -1,6 +1,6 @@
 <!-- Section: Professional Client Testimonials -->
 <section class="py-20">
-    <div class="container mx-auto px-4 max-w-7xl">
+    <div class="ki-shell">
         <!-- Header Section -->
         <div class="text-center mb-16">
             <span class="ki-kicker">Client feedback</span>
@@ -8,7 +8,7 @@
             <p class="text-lg text-gray-600 max-w-3xl mx-auto">Organisations we have built for and trained with, in their own words.</p>
         </div>
 
-        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+        <div class="ki-content-grid">
             @foreach($testimonials as $testimonial)
             <blockquote class="ki-card">
                 <p class="ki-card-body">{{ $testimonial['testimony'] }}</p>

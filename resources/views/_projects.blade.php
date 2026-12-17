@@ -5,7 +5,7 @@
       <h2 class="bigtxt font-bold text-5xl mb-5">Tailor-made projects</h2>
     </div>
     <div class="flex justify-center">
-      <div class="grid lg:grid-cols-3 md:grid-cols-2 sm:grid-cols-1 gap-5 flex justify-center ">
+      <div class="ki-content-grid">
         <div class="flex flex-col justify-center items-center max-w-sm mx-auto ">
           <div style="background-image: url('../images/inter.jpg')" class="bg-gray-300 h-72 w-80 rounded-lg shadow-md bg-cover bg-center"></div>
           <div class="w-56 md:w-50 bg-white -mt-10 shadow-lg rounded-lg overflow-hidden">

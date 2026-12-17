@@ -46,7 +46,7 @@
             $settingsDeepTab = in_array($activeTab, ['access', 'clauses'], true);
         @endphp
         <div class="flex flex-wrap gap-1 border-b border-gray-200 mb-6" role="tablist" aria-label="Settings sections">
-            @foreach(['general' => 'General', 'email' => 'Email', 'apis' => 'APIs', 'account' => 'Account'] as $settingsTab => $settingsLabel)
+            @foreach(['general' => 'General', 'website' => 'Website', 'email' => 'Email', 'apis' => 'APIs', 'account' => 'Account'] as $settingsTab => $settingsLabel)
                 @if($settingsDeepTab)
                     <a href="{{ route('dashboard.settings', ['tab' => $settingsTab]) }}"
                         class="{{ $settingsTabClass }} {{ $settingsTabOff }}">
@@ -88,7 +88,7 @@
                     @php $company = \App\Support\CompanyProfile::form(); @endphp
                     <div class="bg-white rounded-xl shadow-sm border border-gray-200 p-6">
                         <h2 class="text-lg font-semibold text-gray-900">Company profile</h2>
-                        <p class="mt-1 text-sm text-gray-600">Legal name, registration, contact details, and the people who sign. Letterheads, invoices, quotations, and contracts use these values.</p>
+                        <p class="mt-1 text-sm text-gray-600">Legal name, registration, contact details, and the people who sign. The public <a href="{{ route('contact') }}" class="text-kb-100 hover:underline" target="_blank" rel="noopener">Contact</a> page, footer, letterheads, invoices, quotations, and contracts all use these values.</p>
 
                         <form method="POST" action="{{ route('dashboard.settings.update') }}" class="mt-6 grid grid-cols-1 md:grid-cols-2 gap-4">
                             @csrf
@@ -112,24 +112,109 @@
                             </div>
                             <div>
                                 <label for="company_phone" class="block text-sm font-medium text-gray-900">Phone</label>
-                                <input id="company_phone" name="phone" value="{{ old('phone', $company['phone']) }}" required maxlength="40" class="ki-input mt-1">
+                                <x-phone-input id="company_phone" name="phone" :value="old('phone', $company['phone'])" required class="mt-1" />
+                            </div>
+                            <div>
+                                <label for="company_whatsapp" class="block text-sm font-medium text-gray-900">WhatsApp</label>
+                                <x-phone-input id="company_whatsapp" name="whatsapp_e164" :value="old('whatsapp_e164', $siteSettings->whatsapp_e164)" class="mt-1" />
+                                <p class="mt-1 text-xs text-gray-500">Country code and number. Leave blank to send visitors to the Contact page.</p>
+                                @error('whatsapp_e164')
+                                    <p class="mt-1 text-sm text-red-600">{{ $message }}</p>
+                                @enderror
                             </div>
                             <div>
                                 <label for="company_email" class="block text-sm font-medium text-gray-900">Email</label>
                                 <input id="company_email" type="email" name="email" value="{{ old('email', $company['email']) }}" required maxlength="180" class="ki-input mt-1">
                             </div>
-                            <div class="md:col-span-2">
+                            <div>
                                 <label for="company_website" class="block text-sm font-medium text-gray-900">Website</label>
                                 <input id="company_website" name="website" value="{{ old('website', $company['website']) }}" required maxlength="180" class="ki-input mt-1">
                             </div>
-                            <div>
-                                <label for="header_address" class="block text-sm font-medium text-gray-900">Letterhead address</label>
-                                <p class="text-xs text-gray-500 mt-0.5">One line per line on the letterhead.</p>
-                                <textarea id="header_address" name="header_address" required maxlength="500" rows="4" class="ki-textarea mt-1">{{ old('header_address', $company['header_address']) }}</textarea>
-                            </div>
-                            <div>
-                                <label for="footer_address" class="block text-sm font-medium text-gray-900">Footer address</label>
-                                <textarea id="footer_address" name="footer_address" required maxlength="300" rows="4" class="ki-textarea mt-1">{{ old('footer_address', $company['footer_address']) }}</textarea>
+                            <div class="md:col-span-2"
+                                 x-data="companyAddressesForm(@js(old('addresses', $company['addresses'])))">
+                                <div class="flex items-center justify-between gap-3">
+                                    <div>
+                                        <label class="block text-sm font-medium text-gray-900">Company addresses</label>
+                                        <p class="text-xs text-gray-500 mt-0.5">
+                                            One list. Search with Google Maps to fill the street address and save latitude/longitude.
+                                            The first address is the letterhead, footer, and public address.
+                                        </p>
+                                    </div>
+                                    <button type="button"
+                                            @click="addOffice()"
+                                            class="shrink-0 inline-flex items-center px-3 py-1.5 text-sm border border-gray-300 rounded-md text-gray-700 bg-white hover:bg-gray-50">
+                                        + Add address
+                                    </button>
+                                </div>
+                                <div class="mt-3 flex flex-col gap-4">
+                                    <template x-for="(office, index) in addresses" :key="office._key">
+                                        <div class="rounded-lg border border-gray-200 p-4 flex flex-col gap-3">
+                                            <div class="flex items-center justify-between gap-3">
+                                                <p class="text-sm font-medium text-gray-900" x-text="index === 0 ? 'Primary address' : ('Address ' + (index + 1))"></p>
+                                                <button type="button"
+                                                        @click="removeOffice(index)"
+                                                        :disabled="addresses.length <= 1"
+                                                        class="shrink-0 px-3 py-1.5 text-sm text-red-700 border border-red-200 rounded-md hover:bg-red-50 disabled:opacity-40 disabled:cursor-not-allowed">
+                                                    Remove
+                                                </button>
+                                            </div>
+                                            <div>
+                                                <label class="block text-sm font-medium text-gray-700" :for="'address_label_' + index">Place label</label>
+                                                <p class="text-xs text-gray-500 mt-0.5">Used on contracts as “the Company's offices in …”</p>
+                                                <input type="text"
+                                                       :id="'address_label_' + index"
+                                                       :name="`addresses[${index}][label]`"
+                                                       x-model="office.label"
+                                                       required
+                                                       maxlength="120"
+                                                       placeholder="Nelspruit"
+                                                       class="ki-input mt-1">
+                                            </div>
+                                            <div>
+                                                <label class="block text-sm font-medium text-gray-700" :for="'address_search_' + index">Find on Google Maps</label>
+                                                <input type="text"
+                                                       :id="'address_search_' + index"
+                                                       autocomplete="off"
+                                                       placeholder="Start typing a street address…"
+                                                       class="ki-input mt-1"
+                                                       x-init="$nextTick(() => bindSearch($el, office))">
+                                                <p class="mt-1 text-xs text-gray-500">Selecting a suggestion fills the street address and stores lat/long.</p>
+                                            </div>
+                                            <div>
+                                                <label class="block text-sm font-medium text-gray-700" :for="'address_lines_' + index">Street address</label>
+                                                <p class="text-xs text-gray-500 mt-0.5" x-show="index === 0" x-cloak>One line per letterhead line. Edit after picking from Maps if needed.</p>
+                                                <textarea :id="'address_lines_' + index"
+                                                          :name="`addresses[${index}][lines]`"
+                                                          x-model="office.lines"
+                                                          required
+                                                          maxlength="500"
+                                                          rows="4"
+                                                          placeholder="Office 2, Second Floor, Nelbro Building,&#10;39B Brown Street, Nelspruit,&#10;1200"
+                                                          class="ki-textarea mt-1"></textarea>
+                                                <input type="hidden" :name="`addresses[${index}][lat]`" :value="office.lat ?? ''">
+                                                <input type="hidden" :name="`addresses[${index}][lng]`" :value="office.lng ?? ''">
+                                                <input type="hidden" :name="`addresses[${index}][place_id]`" :value="office.place_id ?? ''">
+                                                <p class="mt-1 text-xs text-gray-500" x-show="office.lat !== null && office.lng !== null" x-cloak>
+                                                    Coordinates:
+                                                    <span x-text="Number(office.lat).toFixed(6)"></span>,
+                                                    <span x-text="Number(office.lng).toFixed(6)"></span>
+                                                </p>
+                                            </div>
+                                        </div>
+                                    </template>
+                                </div>
+                                @error('addresses')
+                                    <p class="mt-1 text-sm text-red-600">{{ $message }}</p>
+                                @enderror
+                                @error('addresses.*')
+                                    <p class="mt-1 text-sm text-red-600">{{ $message }}</p>
+                                @enderror
+                                @error('addresses.*.label')
+                                    <p class="mt-1 text-sm text-red-600">{{ $message }}</p>
+                                @enderror
+                                @error('addresses.*.lines')
+                                    <p class="mt-1 text-sm text-red-600">{{ $message }}</p>
+                                @enderror
                             </div>
                             <div>
                                 <label for="directors" class="block text-sm font-medium text-gray-900">Directors</label>
@@ -150,28 +235,25 @@
                             </div>
                         </form>
                     </div>
+                </section>
 
+                {{-- Website --}}
+                <section data-tab-panel="website" role="tabpanel" @if($activeTab !== 'website') hidden @endif class="space-y-6">
                     <div class="bg-white rounded-xl shadow-sm border border-gray-200 p-6">
                         <h2 class="text-lg font-semibold text-gray-900">Public website — floating buttons</h2>
-                        <p class="mt-1 text-sm text-gray-600">Control the green WhatsApp pill and the blue “Ask me” assistant on pages that use the main site layout (not the admin dashboard).</p>
+                        <p class="mt-1 text-sm text-gray-600">
+                            Control the green WhatsApp pill and the blue “Ask me” assistant on the public site.
+                            The WhatsApp number is set under <button type="button" class="text-kb-100 hover:underline" data-tab-jump="general">General → Company profile</button>.
+                        </p>
 
                         <form method="POST" action="{{ route('dashboard.settings.update') }}" class="mt-6 space-y-6">
                             @csrf
                             <input type="hidden" name="section" value="floating">
 
-                            <div class="py-3 border-b border-gray-100">
-                                <label for="whatsapp_e164" class="font-medium text-gray-900">WhatsApp number</label>
-                                <p class="text-sm text-gray-500 mt-0.5">Banner QR codes point at this permanent URL. Change the number here; the printed QR stays the same. Leave blank to send visitors to the Contact page.</p>
-                                <input type="text" name="whatsapp_e164" id="whatsapp_e164"
-                                       value="{{ old('whatsapp_e164', $siteSettings->whatsapp_e164) }}"
-                                       placeholder="27693907862"
-                                       inputmode="tel"
-                                       autocomplete="off"
-                                       class="mt-2 block w-full max-w-md rounded-md border-gray-300 shadow-sm focus:border-kb-500 focus:ring-kb-500 text-sm">
-                                <p class="mt-2 text-sm text-gray-600">Public URL: <span class="font-mono text-xs">https://kayiseit.com/whatsapp</span></p>
-                                @error('whatsapp_e164')
-                                    <p class="mt-1 text-sm text-red-600">{{ $message }}</p>
-                                @enderror
+                            <div class="rounded-lg border border-gray-100 bg-gray-50 px-4 py-3 text-sm text-gray-700">
+                                <p class="font-medium text-gray-900">WhatsApp number in use</p>
+                                <p class="mt-1 font-mono text-xs">{{ $siteSettings->whatsappDisplay() ?: 'Not set — visitors go to Contact' }}</p>
+                                <p class="mt-1 text-xs text-gray-500">Public URL: <span class="font-mono">https://kayiseit.com/whatsapp</span></p>
                             </div>
 
                             <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 py-3 border-b border-gray-100">
@@ -705,6 +787,9 @@ IMAP_USERNAME="${MAIL_USERNAME}"</pre>
                     <h2 class="text-sm font-semibold text-gray-900 uppercase tracking-wide">Quick links</h2>
                     <ul class="mt-3 space-y-2 text-sm">
                         <li>
+                            <button type="button" class="text-kb-100 hover:underline" data-tab-jump="website">Website floating buttons</button>
+                        </li>
+                        <li>
                             <button type="button" class="text-kb-100 hover:underline" data-tab-jump="email" data-scroll-to="settings-email">Email setup</button>
                         </li>
                         <li>
@@ -777,3 +862,125 @@ IMAP_USERNAME="${MAIL_USERNAME}"</pre>
         });
     </script>
 @endsection
+
+@push('scripts')
+<script>
+window.companyAddressesForm = function (initial) {
+    var keySeq = 0;
+    function normalize(list) {
+        return (Array.isArray(list) ? list : []).map(function (office) {
+            return {
+                _key: 'office-' + (++keySeq),
+                label: office && office.label != null ? String(office.label) : '',
+                lines: office && office.lines != null ? String(office.lines) : '',
+                lat: office && office.lat != null && office.lat !== '' ? Number(office.lat) : null,
+                lng: office && office.lng != null && office.lng !== '' ? Number(office.lng) : null,
+                place_id: office && office.place_id != null ? String(office.place_id) : '',
+            };
+        });
+    }
+
+    function linesFromPlace(place) {
+        var formatted = place.formatted_address || '';
+        var parts = formatted.split(',').map(function (part) { return part.trim(); }).filter(Boolean);
+        if (parts.length && /^south africa$/i.test(parts[parts.length - 1])) {
+            parts.pop();
+        }
+        return parts.join('\n');
+    }
+
+    function labelFromPlace(place) {
+        var components = place.address_components || [];
+        for (var i = 0; i < components.length; i++) {
+            var types = components[i].types || [];
+            if (types.indexOf('locality') !== -1 || types.indexOf('administrative_area_level_2') !== -1) {
+                return components[i].long_name;
+            }
+        }
+        for (var j = 0; j < components.length; j++) {
+            if ((components[j].types || []).indexOf('administrative_area_level_1') !== -1) {
+                return components[j].long_name;
+            }
+        }
+        return '';
+    }
+
+    return {
+        addresses: (function () {
+            var list = normalize(initial);
+            return list.length ? list : normalize([{ label: '', lines: '', lat: null, lng: null, place_id: '' }]);
+        })(),
+        addOffice: function () {
+            this.addresses.push({
+                _key: 'office-' + (++keySeq),
+                label: '',
+                lines: '',
+                lat: null,
+                lng: null,
+                place_id: '',
+            });
+        },
+        removeOffice: function (index) {
+            if (this.addresses.length <= 1) return;
+            this.addresses.splice(index, 1);
+        },
+        bindSearch: function (el, office) {
+            if (!el || !office || el._companyPlacesBound) return;
+
+            function attach() {
+                if (!window.google || !google.maps || !google.maps.places) return false;
+                if (el._companyPlacesBound) return true;
+                el._companyPlacesBound = true;
+
+                var ac = new google.maps.places.Autocomplete(el, {
+                    componentRestrictions: { country: 'ZA' },
+                    fields: ['address_components', 'formatted_address', 'geometry', 'place_id', 'name'],
+                    types: ['address'],
+                });
+
+                ac.addListener('place_changed', function () {
+                    var place = ac.getPlace();
+                    if (!place || !place.geometry || !place.geometry.location) return;
+
+                    office.lines = linesFromPlace(place);
+                    office.lat = place.geometry.location.lat();
+                    office.lng = place.geometry.location.lng();
+                    office.place_id = place.place_id || '';
+                    if (!office.label) {
+                        office.label = labelFromPlace(place);
+                    }
+                    el.value = place.formatted_address || el.value;
+                });
+
+                el.addEventListener('keydown', function (e) {
+                    if (e.key === 'Enter' && document.querySelector('.pac-container .pac-item')) {
+                        e.preventDefault();
+                    }
+                });
+
+                return true;
+            }
+
+            if (!attach()) {
+                window.addEventListener('google-maps-ready', function onReady() {
+                    window.removeEventListener('google-maps-ready', onReady);
+                    attach();
+                });
+            }
+        },
+    };
+};
+
+window.__initCompanyAddressMaps = function () {
+    window.dispatchEvent(new Event('google-maps-ready'));
+};
+</script>
+@if(config('services.google_maps.api_key'))
+    <script
+        src="https://maps.googleapis.com/maps/api/js?key={{ config('services.google_maps.api_key') }}&libraries=places&callback=__initCompanyAddressMaps"
+        async defer></script>
+@endif
+<style>
+    .pac-container { z-index: 10000 !important; }
+</style>
+@endpush

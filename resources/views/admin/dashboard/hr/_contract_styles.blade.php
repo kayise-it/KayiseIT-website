@@ -52,7 +52,7 @@
     .contract-doc table.ctable th, .contract-doc table.ctable td { border: 0; border-bottom: 1px solid #e6e8e6; padding: 6px 8px; text-align: left; vertical-align: top; }
     .contract-doc table.ctable th { background: #f4f7f5; font-size: 11px; letter-spacing: 0.05em; text-transform: uppercase; border-bottom: 2px solid {{ config('company.header_green') }}; }
     .contract-doc .clause-custom h3 { color: #1a1a1a; }
-    .contract-doc .signatures { margin: 28px 0; padding-top: 8px; }
+    .contract-doc .signatures { margin: 28px 0; padding-top: 8px; break-before: page; page-break-before: always; break-inside: avoid; page-break-inside: avoid; }
     .contract-doc .sig { margin: 12px 0; padding: 12px 14px; border: 1px solid #e6e8e6; border-left: 3px solid {{ config('company.header_green') }}; background: #fafcfb; }
     .contract-doc .sig p { margin: 3px 0; }
     .contract-doc .digital { color: #065f46; }

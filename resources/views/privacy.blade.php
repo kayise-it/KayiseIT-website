@@ -29,8 +29,8 @@
                 <section>
                     <h2 class="text-xl font-bold text-slate-900 mb-3">1. Who we are</h2>
                     <p class="text-slate-700 leading-relaxed">
-                        KAYISE IT is a South African IT company providing software and web development, IT consulting,
-                        training (including drone and 4IR skills), internships, and hosted products including
+                        KAYISE IT is a South African IT company providing digital systems and automation, managed ICT and cybersecurity,
+                        digital skills and talent programmes (including training and internships), and hosted products including
                         <span class="font-semibold">KAYISE OS</span>, related Ledger/Kit surfaces, CRM, and learning systems.
                     </p>
                     <p class="text-slate-700 leading-relaxed mt-3">
@@ -54,7 +54,7 @@
                         <li><span class="font-semibold">Communications</span> — contact forms, email, WhatsApp, chatbot, support tickets.</li>
                         <li><span class="font-semibold">OS / product use</span> — tenant configuration, files you store, tender/bidder profile fields, project notes, tool and audit logs.</li>
                         <li><span class="font-semibold">Voice and AI</span> — microphone audio for voice sessions; prompts and drafts for agents; optional voice features as configured.</li>
-                        <li><span class="font-semibold">Integrations you connect</span> — Google Calendar/Drive/Meet, LinkedIn, Trello, Microsoft/mail, Twilio WhatsApp content needed for the linked feature.</li>
+                        <li><span class="font-semibold">Integrations you connect</span> — Google Calendar/Drive/Meet, LinkedIn, Microsoft/mail, Twilio WhatsApp content needed for the linked feature.</li>
                         <li><span class="font-semibold">Technical</span> — IP address, device/browser data, cookies, usage analytics, optional error telemetry (e.g. Sentry).</li>
                     </ul>
                     <p class="text-slate-700 leading-relaxed mt-3">We do not sell personal information.</p>
@@ -124,8 +124,11 @@
                     <h2 class="text-xl font-bold text-slate-900 mb-3">6. Cookies and analytics</h2>
                     <p class="text-slate-700 leading-relaxed">
                         Our website may use cookies and similar technologies, including Google Analytics and Google
-                        reCAPTCHA, for security, measurement and improvement. You can control cookies through your
-                        browser settings; some features may not function if cookies are disabled.
+                        reCAPTCHA, for security, measurement and improvement. We also set a first-party cookie
+                        (ki_vid) so we can count visitors per day. That cookie stores a random id only — not your
+                        name or email. We also keep the IP address of the visit for the site owner’s visitor report.
+                        You can control cookies through your browser settings; some
+                        features may not function if cookies are disabled.
                     </p>
                 </section>
 

@@ -46,7 +46,7 @@
             <td>
                 <p class="cover-kicker">The Employee</p>
                 <p class="cover-name">{{ $employee?->full_name }}</p>
-                <p>Identity number {{ $employee?->ID_number ?: '____________' }}</p>
+                <p>Identity number {{ $employee?->identityNumber() ?: '____________' }}</p>
                 <p>{{ $employee?->address ?: '____________' }}</p>
             </td>
         </tr>

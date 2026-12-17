@@ -2,6 +2,7 @@
 
 namespace App\Support;
 
+use App\Models\BrandColor;
 use App\Models\BrandFont;
 use App\Models\BrandFontFile;
 use App\Models\BrandFontUse;
@@ -23,35 +24,143 @@ class BrandKit
         'email' => 'Emails',
     ];
 
-    public const LOGOS = [
-        'main' => [
-            'label' => 'Main logo',
-            'hint' => 'Full logo for light backgrounds, documents, and emails.',
+    /**
+     * Live theme colours, grouped for the brand bible UI.
+     *
+     * @var array<string, array{label: string, hint: string, slots: list<string>}>
+     */
+    public const COLOR_GROUPS = [
+        'website' => [
+            'label' => 'Website',
+            'hint' => 'Live site colours. Saving updates the public site and dashboard immediately.',
+            'slots' => ['navy', 'blue', 'green', 'bright_green'],
         ],
-        'horizontal' => [
-            'label' => 'Side by side',
-            'hint' => 'Symbol and name in one row. Used in the email header when the file is PNG or JPG.',
-        ],
-        'icon' => [
-            'label' => 'Icon only',
-            'hint' => 'The mark on its own. Used as the browser icon and in small spaces.',
-        ],
-        'stacked' => [
-            'label' => 'Stacked',
-            'hint' => 'Symbol above the name. Used on the large page hero.',
-        ],
-        'reversed' => [
-            'label' => 'Reversed',
-            'hint' => 'Light version for the dark header, footer, and heroes.',
-        ],
-        'watermark' => [
-            'label' => 'Watermark',
-            'hint' => 'Faint mark behind official documents. A PNG works best.',
+        'documents' => [
+            'label' => 'Documents',
+            'hint' => 'Official page rule: about 60% page, 30% text, 10% accent. Used on letterheads and PDFs.',
+            'slots' => ['page', 'text', 'footer_green', 'header_green'],
         ],
     ];
 
     /**
-     * @return array{fonts: Collection, uses: Collection, logos: Collection, ready: bool}
+     * @var array<string, array{label: string, default: string, css: list<string>, company?: string}>
+     */
+    public const COLORS = [
+        'navy' => [
+            'label' => 'Navy',
+            'default' => '#0F172A',
+            'css' => ['--ki-navy'],
+        ],
+        'blue' => [
+            'label' => 'Blue',
+            'default' => '#183EA4',
+            'css' => ['--ki-blue'],
+        ],
+        'green' => [
+            'label' => 'Green',
+            'default' => '#28663D',
+            'css' => ['--ki-green'],
+        ],
+        'bright_green' => [
+            'label' => 'Bright green',
+            'default' => '#22C55E',
+            'css' => ['--ki-green-bright'],
+        ],
+        'page' => [
+            'label' => 'Page (60%)',
+            'default' => '#FFFFFF',
+            'css' => ['--ki-surface'],
+        ],
+        'text' => [
+            'label' => 'Text (30%)',
+            'default' => '#1A1A1A',
+            'css' => ['--ki-ink', '--ki-text-strong'],
+        ],
+        'footer_green' => [
+            'label' => 'Footer green (10%)',
+            'default' => '#00B050',
+            'css' => ['--ki-doc-footer-green'],
+            'company' => 'brand_green',
+        ],
+        'header_green' => [
+            'label' => 'Header bar (10%)',
+            'default' => '#59BB55',
+            'css' => ['--ki-doc-header-green'],
+            'company' => 'header_green',
+        ],
+    ];
+
+    /**
+     * @var array<string, array{label: string, hint: string, slots: list<string>}>
+     */
+    public const LOGO_GROUPS = [
+        'light' => [
+            'label' => 'On light',
+            'hint' => 'Black marks for light backgrounds.',
+            'slots' => ['main', 'horizontal', 'icon', 'text'],
+        ],
+        'dark' => [
+            'label' => 'On dark',
+            'hint' => 'White marks for dark headers, footers, and heroes.',
+            'slots' => ['main_white', 'horizontal_white', 'icon_white', 'text_white'],
+        ],
+        'documents' => [
+            'label' => 'Documents',
+            'hint' => 'Assets used on letterheads and official PDFs. A PNG watermark works best.',
+            'slots' => ['watermark'],
+        ],
+    ];
+
+    public const LOGOS = [
+        'main' => [
+            'label' => 'Main logo',
+            'hint' => 'Full logo for light backgrounds, documents, and emails.',
+            'on_dark' => false,
+        ],
+        'horizontal' => [
+            'label' => 'Side by side',
+            'hint' => 'Symbol and name in one row for emails and headers.',
+            'on_dark' => false,
+        ],
+        'icon' => [
+            'label' => 'Icon only',
+            'hint' => 'The mark alone for the browser icon and small spaces.',
+            'on_dark' => false,
+        ],
+        'text' => [
+            'label' => 'Text only',
+            'hint' => 'Wordmark only, for light backgrounds without the icon.',
+            'on_dark' => false,
+        ],
+        'main_white' => [
+            'label' => 'White main logo',
+            'hint' => 'Full white logo for dark heroes and panels.',
+            'on_dark' => true,
+        ],
+        'horizontal_white' => [
+            'label' => 'White side by side',
+            'hint' => 'White symbol and name for the dark header and footer.',
+            'on_dark' => true,
+        ],
+        'icon_white' => [
+            'label' => 'White icon only',
+            'hint' => 'White mark alone for dark UI and small spaces.',
+            'on_dark' => true,
+        ],
+        'text_white' => [
+            'label' => 'White text only',
+            'hint' => 'White wordmark only, for dark backgrounds without the icon.',
+            'on_dark' => true,
+        ],
+        'watermark' => [
+            'label' => 'Watermark',
+            'hint' => 'Faint mark behind official documents. A PNG works best.',
+            'on_dark' => false,
+        ],
+    ];
+
+    /**
+     * @return array{fonts: Collection, uses: Collection, logos: Collection, colors: Collection, ready: bool}
      */
     public static function snapshot(): array
     {
@@ -60,6 +169,7 @@ class BrandKit
                 'fonts' => collect(),
                 'uses' => collect(),
                 'logos' => collect(),
+                'colors' => collect(),
                 'ready' => false,
             ];
         }
@@ -68,6 +178,7 @@ class BrandKit
             'fonts' => self::fonts(),
             'uses' => self::uses(),
             'logos' => self::logos(),
+            'colors' => self::colors(),
             'ready' => true,
         ];
     }
@@ -88,6 +199,42 @@ class BrandKit
                 return false;
             }
         });
+    }
+
+    public static function color(string $slot): string
+    {
+        $meta = self::COLORS[$slot] ?? null;
+        if (! $meta) {
+            return '#000000';
+        }
+
+        if (! self::ready()) {
+            return $meta['default'];
+        }
+
+        $row = self::colors()->get($slot);
+
+        return self::normalizeHex($row?->hex) ?? $meta['default'];
+    }
+
+    /**
+     * CSS custom-property overrides for the live site theme.
+     */
+    public static function themeCss(): string
+    {
+        $vars = [];
+        foreach (self::COLORS as $slot => $meta) {
+            $hex = self::color($slot);
+            foreach ($meta['css'] as $property) {
+                $vars[] = $property.':'.$hex;
+            }
+        }
+
+        if ($vars === []) {
+            return '';
+        }
+
+        return ':root{'.implode(';', $vars).';}'."\n";
     }
 
     public static function companyFont(): ?BrandFont
@@ -149,8 +296,10 @@ class BrandKit
 
     public static function websiteCss(): string
     {
+        $css = self::themeCss();
+
         if (! self::ready()) {
-            return '';
+            return $css;
         }
 
         $company = self::companyFont();
@@ -186,15 +335,29 @@ class BrandKit
         }
 
         if ($rules === []) {
-            return '';
+            return $css;
         }
 
-        $css = self::fontFaceCss($families, false);
+        $css .= self::fontFaceCss($families, false);
         $css .= implode("\n", $rules)."\n";
         $css .= 'html body .fa, html body .fas, html body .fa-solid, html body .far, html body .fa-regular{font-family:"Font Awesome 6 Free" !important;}';
         $css .= 'html body .fab, html body .fa-brands{font-family:"Font Awesome 6 Brands" !important;}';
 
         return $css;
+    }
+
+    public static function normalizeHex(?string $value): ?string
+    {
+        $value = trim((string) $value);
+        if ($value === '') {
+            return null;
+        }
+
+        if (! preg_match('/^#?[0-9A-Fa-f]{6}$/', $value)) {
+            return null;
+        }
+
+        return '#'.strtoupper(ltrim($value, '#'));
     }
 
     /**
@@ -271,7 +434,10 @@ class BrandKit
      */
     public static function onDarkLogo(): array
     {
-        if ($url = self::logoUrl('reversed')) {
+        if ($url = self::logoUrl('horizontal_white')) {
+            return ['url' => $url, 'invert' => false];
+        }
+        if ($url = self::logoUrl('main_white')) {
             return ['url' => $url, 'invert' => false];
         }
         if ($url = self::logoUrl('main')) {
@@ -286,11 +452,11 @@ class BrandKit
      */
     public static function heroLogo(): array
     {
-        if ($url = self::logoUrl('reversed')) {
+        if ($url = self::logoUrl('main_white')) {
             return ['url' => $url, 'invert' => false];
         }
-        if ($url = self::logoUrl('stacked')) {
-            return ['url' => $url, 'invert' => true];
+        if ($url = self::logoUrl('horizontal_white')) {
+            return ['url' => $url, 'invert' => false];
         }
 
         return self::onDarkLogo();
@@ -428,6 +594,17 @@ class BrandKit
     protected static function logos(): Collection
     {
         return self::memo('logos', fn () => BrandLogo::query()->get()->keyBy('slot'));
+    }
+
+    protected static function colors(): Collection
+    {
+        return self::memo('colors', function () {
+            if (! Schema::hasTable('brand_colors')) {
+                return collect();
+            }
+
+            return BrandColor::query()->get()->keyBy('slot');
+        });
     }
 
     protected static function memo(string $key, callable $load): mixed

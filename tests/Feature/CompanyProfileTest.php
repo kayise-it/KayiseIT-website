@@ -23,13 +23,17 @@ class CompanyProfileTest extends TestCase
 
     public function test_general_settings_shows_the_company_profile(): void
     {
+        $email = (string) config('company.email');
+
         $this->actingAs($this->admin())
             ->get(route('dashboard.settings', ['tab' => 'general']))
             ->assertOk()
             ->assertSee('Company profile')
+            ->assertSee('Company addresses')
             ->assertSee('2015/184122/07')
-            ->assertSee('info@kayiseit.co.za')
-            ->assertSee('Thando Vuyani Hlophe');
+            ->assertSee($email)
+            ->assertSee('Thando Vuyani Hlophe')
+            ->assertSee('Contact', false);
     }
 
     public function test_saving_the_profile_updates_letterhead_details(): void
@@ -42,10 +46,25 @@ class CompanyProfileTest extends TestCase
                 'registration' => '2015/184122/07',
                 'vat' => '9321663180',
                 'phone' => '+27 11 000 0000',
+                'whatsapp_e164' => '27110000000',
                 'email' => 'info@kayiseit.co.za',
                 'website' => 'www.kayiseit.com',
-                'header_address' => "Office 2, Second Floor, Nelbro Building,\n39B Brown Street, Nelspruit,\n1200",
-                'footer_address' => '39B Brown Street, Nelspruit , South Africa, 1200',
+                'addresses' => [
+                    [
+                        'label' => 'Nelspruit',
+                        'lines' => "Office 2, Second Floor, Nelbro Building,\n39B Brown Street, Nelspruit,\n1200",
+                        'lat' => '-25.472460',
+                        'lng' => '30.973545',
+                        'place_id' => 'ChIJTestNelspruit',
+                    ],
+                    [
+                        'label' => 'Johannesburg',
+                        'lines' => "1 Main Street,\nJohannesburg,\n2000",
+                        'lat' => '-26.204103',
+                        'lng' => '28.047305',
+                        'place_id' => 'ChIJTestJohannesburg',
+                    ],
+                ],
                 'directors' => 'Thando Hlophe',
                 'signatory_name' => 'Thando Vuyani Hlophe',
                 'signatory_capacity' => 'Chief Executive Officer and Director',
@@ -58,11 +77,30 @@ class CompanyProfileTest extends TestCase
         );
         $this->assertSame('+27 11 000 0000', config('company.phone'));
         $this->assertSame('+27 11 000 0000', Letterhead::company()['phone']);
+        $this->assertSame('27110000000', \App\Models\SiteSetting::current()->whatsapp_e164);
+        $this->assertSame('Nelspruit', config('company.city'));
         $this->assertSame('https://www.kayiseit.com', config('company.website_url'));
+        $this->assertStringContainsString('-25.47246', \App\Support\CompanyProfile::mapsUrl());
         $this->assertSame(
             ['Office 2, Second Floor, Nelbro Building,', '39B Brown Street, Nelspruit,', '1200'],
             config('company.header_address')
         );
+        $this->assertSame(
+            'Office 2, Second Floor, Nelbro Building, 39B Brown Street, Nelspruit, 1200, South Africa',
+            config('company.footer_address')
+        );
+        $this->assertSame(
+            [
+                "the Company's offices in Nelspruit",
+                "the Company's offices in Johannesburg",
+            ],
+            \App\Support\CompanyProfile::addresses()
+        );
+        $this->assertSame(
+            ['lat' => -25.47246, 'lng' => 30.973545],
+            \App\Support\CompanyProfile::primaryCoordinates()
+        );
+        $this->assertSame('ChIJTestNelspruit', config('company.addresses')[0]['place_id'] ?? null);
     }
 
     public function test_public_contact_page_uses_the_company_profile(): void

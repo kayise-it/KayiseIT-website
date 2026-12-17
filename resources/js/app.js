@@ -13,10 +13,15 @@ import Alpine from 'alpinejs';
 import { getKayiseChatbotResponse } from './chatbotResponses';
 import AOS from 'aos';
 import 'aos/dist/aos.css';
+import './soft-nav';
+import './ki-perspective-grid';
+import './ki-space-graphs';
+import './ki-space-graph-mover';
 
 window.Alpine = Alpine;
 
 Alpine.start();
+window.AOS = AOS;
 
 const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 AOS.init({
@@ -213,7 +218,7 @@ document.addEventListener('DOMContentLoaded', function () {
                 typingMsg.textContent = reply;
                 messages.scrollTop = messages.scrollHeight;
             } catch (error) {
-                typingMsg.textContent = 'Please check the Opportunities page for current programs and openings. You can also use the Contact page to ask about available opportunities and eligibility.';
+                typingMsg.textContent = 'Please check the Programmes page for current programmes and openings. You can also use the Contact page to ask about available programmes and eligibility.';
                 messages.scrollTop = messages.scrollHeight;
             }
 

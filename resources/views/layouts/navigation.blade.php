@@ -12,17 +12,17 @@
     id="main-navbar"
     class="kayise-site-nav fixed top-0 left-0 right-0 z-50 border-b border-white/10 transition-[transform,opacity] duration-300 ease-in-out"
 >
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+    <div class="ki-shell">
         <div class="flex h-16 items-stretch justify-between gap-4">
             <!-- Logo -->
             @php $navLogo = \App\Support\BrandKit::onDarkLogo(); @endphp
-            <a href="{{ $homeUrl }}" class="shrink-0 flex items-center self-center">
+            <a href="{{ $homeUrl }}" class="shrink-0 flex items-center self-center max-h-16 overflow-hidden">
                 <img
                     src="{{ $navLogo['url'] }}"
                     alt="{{ config('app.name', 'KAYISE IT') }}"
-                    class="h-8 w-auto {{ $navLogo['invert'] ? 'brightness-0 invert' : '' }}"
-                    width="120"
-                    height="32"
+                    class="h-12 w-auto max-h-12 {{ $navLogo['invert'] ? 'brightness-0 invert' : '' }}"
+                    width="190"
+                    height="58"
                 />
             </a>
 
@@ -33,6 +33,23 @@
                     'activeRoutes' => $activeRoutes,
                     'responsive' => false,
                 ])
+                @if (request()->routeIs('home') && auth()->user()?->isSuperAdmin())
+                    <x-dropdown align="left" width="48" :hover="true" contentClasses="bg-white kayise-nav-cascade-panel">
+                        <x-slot name="trigger">
+                            <button type="button" class="kayise-nav-trigger">
+                                <span>Canvas options</span>
+                                <svg class="ms-1 h-4 w-4 shrink-0 opacity-80" fill="currentColor" viewBox="0 0 20 20" aria-hidden="true">
+                                    <path fill-rule="evenodd" d="M5.293 7.293a1 1 0 011.414 0L10 10.586l3.293-3.293a1 1 0 111.414 1.414l-4 4a1 1 0 01-1.414 0l-4-4a1 1 0 010-1.414z" clip-rule="evenodd" />
+                                </svg>
+                            </button>
+                        </x-slot>
+                        <x-slot name="content">
+                            <div @click.stop>
+                                @include('layouts.partials.canvas-options')
+                            </div>
+                        </x-slot>
+                    </x-dropdown>
+                @endif
             </div>
 
             <!-- Auth (desktop) -->
@@ -117,6 +134,12 @@
                 'activeRoutes' => $activeRoutes,
                 'responsive' => true,
             ])
+            @if (request()->routeIs('home') && auth()->user()?->isSuperAdmin())
+                <div class="px-4 pt-3 pb-1 text-xs font-semibold uppercase tracking-wider text-white/50">
+                    Canvas options
+                </div>
+                @include('layouts.partials.canvas-options', ['responsive' => true])
+            @endif
         </div>
 
         <div class="border-t border-white/10 py-3">

@@ -13,7 +13,7 @@
     </div>
     <p x-show="open" x-cloak class="text-[11px] text-gray-600 mt-2 leading-snug">
         <strong class="text-sky-800">On:</strong> shown on
-        <a href="{{ route('programs') }}" target="_blank" class="text-kb-600 underline">/programs</a> for interest registration.
-        <strong class="text-emerald-800 ml-1">Off:</strong> live programme; learners apply via Opportunities.
+        <a href="{{ route('programs') }}" target="_blank" class="text-kb-600 underline">Programmes</a> for interest registration.
+        <strong class="text-emerald-800 ml-1">Off:</strong> live programme; learners apply on the same Programmes page.
     </p>
 </div>

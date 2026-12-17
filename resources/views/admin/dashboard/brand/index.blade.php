@@ -35,11 +35,7 @@
                 @if($tile->swatch)
                     <div class="h-16 shrink-0 border-b border-black/5" style="background: {{ $tile->swatch }}"></div>
                 @endif
-                @if($tile->imageUrl())
-                    <div class="flex min-h-[7rem] items-center justify-center bg-gray-50 px-4 py-3">
-                        <img src="{{ $tile->imageUrl() }}" alt="" class="max-h-28 w-auto">
-                    </div>
-                @endif
+                @include('admin.dashboard.brand._document_preview', ['tile' => $tile])
                 <div class="flex flex-1 flex-col p-4 {{ $tile->size === 'large' ? 'sm:p-6' : '' }}">
                     @if($tile->kicker)
                         <p class="text-[11px] font-semibold uppercase tracking-wide text-gray-400">{{ $tile->kicker }}</p>

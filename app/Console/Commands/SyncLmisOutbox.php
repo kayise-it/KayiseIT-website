@@ -2,6 +2,7 @@
 
 namespace App\Console\Commands;
 
+use App\Services\Lmis\LmisLearnerSyncService;
 use App\Services\Lmis\LmisProgramSyncService;
 use Illuminate\Console\Command;
 
@@ -9,13 +10,15 @@ class SyncLmisOutbox extends Command
 {
     protected $signature = 'lmis:sync-outbox';
 
-    protected $description = 'Flush pending LMIS outbox rows (legacy programme pushes; Website is no longer write SoT)';
+    protected $description = 'Flush pending LMIS outbox rows (learner transfers + legacy programme pushes)';
 
-    public function handle(LmisProgramSyncService $sync): int
+    public function handle(LmisProgramSyncService $programs, LmisLearnerSyncService $learners): int
     {
-        $processed = $sync->flushPending();
+        $programCount = $programs->flushPending();
+        $learnerCount = $learners->flushPending();
+        $processed = $programCount + $learnerCount;
 
-        $this->info("Processed {$processed} LMIS outbox row(s).");
+        $this->info("Processed {$processed} LMIS outbox row(s) ({$learnerCount} learner, {$programCount} program).");
 
         return Command::SUCCESS;
     }

@@ -34,9 +34,7 @@
 
         <div>
             <label for="phone" class="block text-sm font-medium text-gray-700">Phone</label>
-            <input type="text" name="phone" id="phone"
-                   class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-kb-100 focus:ring-kb-100 sm:text-sm"
-                   value="{{ old('phone', $client->phone ?? '') }}">
+            <x-phone-input name="phone" id="phone" :value="old('phone', $client->phone ?? '')" class="mt-1" />
         </div>
 
         <div>

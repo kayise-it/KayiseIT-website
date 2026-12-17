@@ -31,6 +31,8 @@ class Person extends Model
         'location_type',
         'location_name',
         'lmis_programme_id',
+        'lmis_learner_id',
+        'lmis_transferred_at',
         'source',
         'age',
         'address',
@@ -55,6 +57,7 @@ class Person extends Model
 
     protected $casts = [
         'responded_at' => 'datetime',
+        'lmis_transferred_at' => 'datetime',
         'custom_fields' => 'array',
     ];
 
@@ -74,6 +77,11 @@ class Person extends Model
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);
+    }
+
+    public function responder(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'responded_by');
     }
 
     public function scopeEnquiries($query)
@@ -101,6 +109,66 @@ class Person extends Model
         return trim($this->name.' '.$this->surname);
     }
 
+    /**
+     * Who submitted/created this record (account user, or source fallback).
+     */
+    public function getCreatorLabelAttribute(): string
+    {
+        if ($this->user) {
+            $name = trim(($this->user->name ?? '').' '.($this->user->surname ?? ''));
+
+            return $name !== '' ? $name : ($this->user->email ?? 'Account #'.$this->user_id);
+        }
+
+        return match ($this->source) {
+            'public' => 'Public registration',
+            'admin' => 'Admin entry',
+            'application' => 'Applicant (no account linked)',
+            default => $this->source ? ucfirst((string) $this->source) : 'Unknown',
+        };
+    }
+
+    public function getMaskedIdNumberAttribute(): string
+    {
+        $id = (string) ($this->id_number ?? '');
+        if ($id === '') {
+            return '—';
+        }
+
+        if (strlen($id) <= 4) {
+            return str_repeat('•', strlen($id));
+        }
+
+        return str_repeat('•', max(0, strlen($id) - 4)).substr($id, -4);
+    }
+
+    public function getMaskedEmailAttribute(): string
+    {
+        $email = (string) ($this->email ?? '');
+        if ($email === '' || ! str_contains($email, '@')) {
+            return $email !== '' ? '•••' : '—';
+        }
+
+        [$local, $domain] = explode('@', $email, 2);
+        $keep = min(2, strlen($local));
+
+        return substr($local, 0, $keep).str_repeat('•', max(1, strlen($local) - $keep)).'@'.$domain;
+    }
+
+    public function getMaskedCellphoneAttribute(): string
+    {
+        $phone = preg_replace('/\s+/', '', (string) ($this->cellphone ?? '')) ?? '';
+        if ($phone === '') {
+            return '—';
+        }
+
+        if (strlen($phone) <= 4) {
+            return str_repeat('•', strlen($phone));
+        }
+
+        return str_repeat('•', max(0, strlen($phone) - 4)).substr($phone, -4);
+    }
+
     public function getLocationTypeLabelAttribute(): string
     {
         if ($this->location_type === 'township') {
@@ -122,5 +190,40 @@ class Person extends Model
     public function getStatusLabelAttribute(): ?string
     {
         return $this->status ? ucfirst($this->status) : null;
+    }
+
+    public function hasLmisTransfer(): bool
+    {
+        return filled($this->lmis_learner_id);
+    }
+
+    /**
+     * Human label for Accept→LMIS transfer: Not transferred / Queued / Transferred / Failed.
+     */
+    public function getLmisTransferStatusLabelAttribute(): string
+    {
+        if ($this->hasLmisTransfer()) {
+            return 'Transferred';
+        }
+
+        if (! $this->isApplication() || $this->status !== 'accepted') {
+            return 'Not transferred';
+        }
+
+        $row = LmisSyncOutbox::query()
+            ->where('entity_type', LmisSyncOutbox::ENTITY_LEARNER)
+            ->where('entity_id', $this->id)
+            ->orderByDesc('id')
+            ->first();
+
+        if (! $row) {
+            return 'Not transferred';
+        }
+
+        return match ($row->status) {
+            LmisSyncOutbox::STATUS_SYNCED => 'Transferred',
+            LmisSyncOutbox::STATUS_FAILED => 'Failed',
+            default => 'Queued',
+        };
     }
 }

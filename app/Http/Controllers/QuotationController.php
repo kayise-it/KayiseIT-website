@@ -14,27 +14,12 @@ use App\Models\User;
 use App\Models\Service;
 use App\Models\Options;
 use App\Models\Items;
-use App\Models\Invoice;
 use App\Services\Documents\OfficialPdf;
 use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\Response;
 
 class QuotationController extends Controller
 {
 
-    public function showAllQuotations()
-    {
-        $quotations = Quotation::all();
-    }
-
-    public function showAllUserQuotations()
-    {
-        $userid = Auth::user()->id;
-        $quotations = Quotation::all();
-    }
-    public function showQuotation($id)
-    {
-    }
     public function quote(Request $request)
     {
         // Create an empty array to store the selected options
@@ -241,71 +226,4 @@ class QuotationController extends Controller
         // return $pdf->download('quotation_' . $quotation->quotation_no . '.pdf');
     }
 
-    public function quotationPDF($qid)
-    {
-        $client = User::find(Auth::user()->id);
-        $quotation = Quotation::where('quotation_no', $qid)->first();
-
-
-        $items = Items::where('QI_id', $quotation->quotation_no)->get();
-
-        $extraoptions = Items::where('QI_id', $quotation->quotation_no)
-            ->join('options', 'items.unq_id', '=', 'options.unq_id')
-            ->select('items.*', 'options.price')
-            ->get();
-
-        $pdf = OfficialPdf::make('pdf.quotation', compact('client', 'quotation', 'items', 'extraoptions'));
-
-        return $pdf->download('quotation_' . $quotation->quotation_no . '.pdf');
-    }
-
-
-    /**
-     * Generate an invoice from a quotation (team action: "Send Invoice" on a quotation).
-     * Accounting logic lives in Kit Accounting; this only builds a lightweight payload.
-     */
-    public function sendInvoice($id, \App\Services\KitAccounting\InvoiceGateway $invoiceGateway)
-    {
-        $quotation = Quotation::findOrFail($id);
-        $quotationItems = Items::where('QI_id', $quotation->quotation_no)->get();
-        $user = User::findOrFail($quotation->user_id);
-
-        $lineItems = $quotationItems->map(fn ($row) => [
-            'item' => $row->item ?? $row->name ?? 'Item',
-            'qty' => $row->qty ?? 1,
-            'price' => $row->price ?? 0,
-            'tax_rate' => 15,
-        ])->all();
-
-        if ($lineItems === []) {
-            return redirect()->back()->with('error', 'Quotation has no line items.');
-        }
-
-        try {
-            $invoice = $invoiceGateway->createForUser($user, $lineItems, [
-                'invoice_status' => 'sent',
-            ]);
-        } catch (\App\Services\KitAccounting\KitAccountingException $e) {
-            return redirect()->back()->with('error', 'Could not create invoice in Kit Accounting: '.$e->getMessage());
-        }
-
-        return redirect()
-            ->route('dashboard.viewinvoice', $invoice->id)
-            ->with('success', 'Invoice ' . $invoice->invoice_no . ' created from quotation (Kit Accounting).');
-    }
-
-    public function invoicePDF($id)
-    {
-        $invoice = Invoice::find($id);
-        $items = Items::where('QI_id', $invoice->invoice_no)->get();
-
-        $pdfContent = OfficialPdf::make('pdf.invoice', compact('invoice', 'items'))->output();
-
-        $headers = [
-            'Content-Type' => 'application/pdf',
-            'Content-Disposition' => 'attachment; filename="invoice_' . $invoice->invoice_no . '.pdf"',
-        ];
-
-        return Response::make($pdfContent, 200, $headers);
-    }
 }

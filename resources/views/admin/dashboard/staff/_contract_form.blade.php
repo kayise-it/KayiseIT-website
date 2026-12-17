@@ -5,6 +5,11 @@
     $clauses = array_values(array_map(fn ($c) => ['title' => $c['title'] ?? '', 'body' => $c['body'] ?? ''], $clauses));
     $input = 'mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-kb-100 focus:ring-kb-100 sm:text-sm';
     $label = 'block text-sm font-medium text-gray-700';
+    $workLocations = \App\Support\CompanyProfile::addresses();
+    $selectedWorkLocation = (string) $v('work_location');
+    if ($selectedWorkLocation !== '' && ! in_array($selectedWorkLocation, $workLocations, true)) {
+        $workLocations = array_values(array_merge([$selectedWorkLocation], $workLocations));
+    }
 @endphp
 <form method="POST" action="{{ $action }}" class="pt-4 space-y-5"
       x-data="{ type: @js($v('contract_type') ?: 'fixed_term'), pay: @js($v('pay_basis') ?: 'monthly'), clauses: @js($clauses) }">
@@ -85,7 +90,11 @@
         </div>
         <div>
             <label class="{{ $label }}">Place of work</label>
-            <input type="text" name="work_location" value="{{ $v('work_location') }}" class="{{ $input }}">
+            <select name="work_location" class="ki-select mt-1">
+                @foreach($workLocations as $place)
+                    <option value="{{ $place }}" @selected($selectedWorkLocation === $place)>{{ $place }}</option>
+                @endforeach
+            </select>
         </div>
     </div>
 

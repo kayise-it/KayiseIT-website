@@ -4,6 +4,7 @@ namespace App\Mcp;
 
 use App\Services\Mcp\CatalogReader;
 use App\Services\Mcp\ClientWriter;
+use App\Services\Mcp\CommissionExport;
 use App\Services\Mcp\StaffMessenger;
 use App\Services\Mcp\StaffWriter;
 use App\Services\Reports\ClientReport;
@@ -23,6 +24,7 @@ class Server
         private ClientWriter $clients,
         private StaffWriter $staff,
         private StaffMessenger $mail,
+        private CommissionExport $commission,
     ) {
     }
 
@@ -207,6 +209,10 @@ class Server
             'staff_create' => $this->staff->create($actor, $args),
             'staff_update' => $this->staff->update($actor, $args),
             'staff_email' => $this->mail->send($actor, $args),
+            'commission_export' => $this->commission->export($actor, $args),
+            'commission_create_deal' => $this->commission->createDeal($actor, $args),
+            'commission_apply_payment' => $this->commission->applyPayment($actor, $args),
+            'commission_cancel_deal' => $this->commission->cancelDeal($actor, $args),
             default => throw new ToolException('Unknown tool.'),
         };
     }
@@ -219,7 +225,11 @@ class Server
     private function cached(Actor $actor, string $name, array $args, callable $write): array
     {
         $key = trim((string) ($args['idempotency_key'] ?? ''));
-        $writing = in_array($name, ['client_create', 'client_update', 'client_archive', 'staff_create', 'staff_update', 'staff_email'], true);
+        $writing = in_array($name, [
+            'client_create', 'client_update', 'client_archive',
+            'staff_create', 'staff_update', 'staff_email',
+            'commission_create_deal', 'commission_apply_payment', 'commission_cancel_deal',
+        ], true);
         if ($key === '' || ! $writing || empty($args['confirmed'])) {
             return $write();
         }
@@ -290,7 +300,7 @@ class Server
                     'per_page' => ['type' => 'integer'],
                 ],
             ]),
-            $this->tool('staff_performance', 'staff:read', 'Pipeline, tasks, and payable commission for one user_id or all staff. Amounts are ZAR ex VAT. Do not add expected_value to commission_payable.', [
+            $this->tool('staff_performance', 'staff:read', 'Pipeline and task counts, plus a payable total. For the commission feature KAYISE OS must display, call commission_export instead of calculating commission here.', [
                 'type' => 'object',
                 'properties' => [
                     'scope' => ['type' => 'string', 'enum' => ['one', 'all']],
@@ -318,6 +328,59 @@ class Server
             ]),
             $this->tool('staff_create', 'staff:write', 'Add a staff member. Preview unless confirmed=true. Work email is generated from the first name. Superadmin additions are approved immediately.', $this->staffFields(false)),
             $this->tool('staff_update', 'staff:write', 'Change staff profile fields by id. Preview unless confirmed=true. Does not return ID number, date of birth, address, or personal email.', $this->staffFields(true)),
+            $this->tool('commission_export', 'crm:read', 'Authoritative KAYISE IT commission export. KAYISE OS must replace its commission feature with this payload (plan, summaries, deals, events). Do not recalculate rates in OS. Optional user_id limits the export to one person. Page with page and per_page until meta.total is covered.', $this->with($page, [
+                'user_id' => ['type' => 'integer'],
+                'customer_id' => ['type' => 'integer'],
+                'deal_id' => ['type' => 'integer'],
+                'deal_type' => ['type' => 'string', 'enum' => ['new_client', 'upsell', 'recurring', 'strategic']],
+                'status' => ['type' => 'string'],
+            ])),
+            $this->tool('commission_create_deal', 'crm:write', 'Create a commission deal on KAYISE IT. Preview unless confirmed=true. OS replaces its local deal with the saved payload.', [
+                'type' => 'object',
+                'required' => ['customer_id', 'revenue_ex_vat', 'delivery_cost'],
+                'properties' => [
+                    'customer_id' => ['type' => 'integer'],
+                    'revenue_ex_vat' => ['type' => 'number'],
+                    'delivery_cost' => ['type' => 'number'],
+                    'gross_profit' => ['type' => 'number'],
+                    'amount_invoiced' => ['type' => 'number'],
+                    'deal_type' => ['type' => 'string', 'enum' => ['new_client', 'upsell', 'recurring', 'strategic']],
+                    'attribution_mode' => ['type' => 'string', 'enum' => ['solo', 'split']],
+                    'originator_user_id' => ['type' => 'integer'],
+                    'closer_user_id' => ['type' => 'integer'],
+                    'strategic_rate' => ['type' => 'number'],
+                    'recurring_month' => ['type' => 'integer'],
+                    'baseline_monthly_gp' => ['type' => 'number'],
+                    'title' => ['type' => 'string'],
+                    'kit_invoice_id' => ['type' => 'string'],
+                    'external_reference' => ['type' => 'string'],
+                    'deal_date' => ['type' => 'string'],
+                    'notes' => ['type' => 'string'],
+                    'confirmed' => ['type' => 'boolean'],
+                    'idempotency_key' => ['type' => 'string'],
+                ],
+            ]),
+            $this->tool('commission_apply_payment', 'crm:write', 'Apply collected cash to a deal. Preview unless confirmed=true. The result replaces that deal in KAYISE OS, including payable events.', [
+                'type' => 'object',
+                'required' => ['id', 'payment_amount'],
+                'properties' => [
+                    'id' => ['type' => 'integer'],
+                    'payment_amount' => ['type' => 'number'],
+                    'payment_reference' => ['type' => 'string'],
+                    'earned_at' => ['type' => 'string'],
+                    'confirmed' => ['type' => 'boolean'],
+                    'idempotency_key' => ['type' => 'string'],
+                ],
+            ]),
+            $this->tool('commission_cancel_deal', 'crm:write', 'Cancel a deal and claw back payable commission. Preview unless confirmed=true. KAYISE OS must drop the old payable amounts.', [
+                'type' => 'object',
+                'required' => ['id'],
+                'properties' => [
+                    'id' => ['type' => 'integer'],
+                    'confirmed' => ['type' => 'boolean'],
+                    'idempotency_key' => ['type' => 'string'],
+                ],
+            ]),
             $this->tool('staff_email', 'staff:write', 'Email one staff member at their work address. template is activation or onboarding. Preview unless confirmed=true.', [
                 'type' => 'object',
                 'properties' => [

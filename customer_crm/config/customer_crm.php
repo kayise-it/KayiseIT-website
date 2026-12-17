@@ -75,32 +75,38 @@ return [
     | report invoice totals, delivery cost (GP), and payments via staff or M2M.
     | Rates are of gross profit (revenue − delivery cost), never of revenue.
     |
+    | Bands are marginal and fill once per deal, in order, as cash clears.
+    | Above large_deal_gp the quotation carries a written tail rate.
+    |
     */
 
     'commission' => [
         'currency' => 'ZAR',
         'vat_exclusive' => true,
 
-        'rates' => [
-            'solo_new_client' => 0.05,
-            'originator_split' => 0.02,
-            'closer_split' => 0.03,
-            'upsell' => 0.03,
-            'recurring_monthly' => 0.05,
-            'strategic_min' => 0.02,
-            'strategic_max' => 0.04,
+        /** Marginal rates on collected gross profit of one deal. */
+        'gp_bands' => [
+            ['up_to' => 20000, 'rate' => 0.15],
+            ['up_to' => 45000, 'rate' => 0.10],
+            ['up_to' => 250000, 'rate' => 0.12],
+        ],
+
+        /** Written on the quotation before it is issued, for GP above large_deal_gp. */
+        'tail_rates' => [
+            'originated' => 0.05,
+            'led' => 0.04,
+            'company' => 0.03,
+        ],
+
+        'large_deal_gp' => 250000,
+
+        /** Lead who closed with an assistant, then the assistant. */
+        'split' => [
+            'lead' => 0.60,
+            'support' => 0.40,
         ],
 
         'recurring_months' => 12,
-
-        'strategic_revenue_threshold' => (float) env('CUSTOMER_CRM_STRATEGIC_THRESHOLD', 500000),
-
-        /** Marginal monthly collected-GP bands for the closer (incremental). */
-        'accelerator_bands' => [
-            ['up_to' => 100000, 'rate' => 0.05],
-            ['up_to' => 250000, 'rate' => 0.07],
-            ['up_to' => null, 'rate' => 0.10],
-        ],
 
         'profit_pool' => [
             'enabled' => true,

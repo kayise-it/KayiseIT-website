@@ -12,6 +12,8 @@ class LmisSyncOutbox extends Model
 
     public const ENTITY_PROGRAM = 'program';
 
+    public const ENTITY_LEARNER = 'learner';
+
     protected $table = 'lmis_sync_outbox';
 
     protected $fillable = [

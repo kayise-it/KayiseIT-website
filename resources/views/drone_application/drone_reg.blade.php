@@ -44,7 +44,7 @@
                     </div>
                     <div class="mb-4" style="display: inline;">
                         <label for="number" class="block text-sm font-medium text-gray-600">Phone Number</label>
-                        <input id="number" name="number" class="mt-1 p-2 w-full border rounded-md" required>
+                        <x-phone-input id="number" name="number" required class="mt-1" />
                     </div>
                     <div class="mb-4" style="display: inline;">
                         <label for="address" class="block text-sm font-medium text-gray-600">Home Adress</label>
@@ -67,7 +67,7 @@
                     </div>
                     <div class="mb-4" style="display: inline;">
                         <label for="guardian_number" class="block text-sm font-medium text-gray-600">Phone Number</label>
-                        <input id="guardian_number" type="number" name="guardian_number" class="mt-1 p-2 w-full border rounded-md" required>
+                        <x-phone-input id="guardian_number" name="guardian_number" required class="mt-1" />
                     </div>
                     <div class="mb-4" style="display: inline;">
                         <label for="guardian_email" class="block text-sm font-medium text-gray-600">Email</label>
@@ -95,7 +95,7 @@
                     </div>
                     <div class="mb-4" style="display: inline;">
                         <label for="kin_number_2" class="block text-sm font-medium text-gray-600">Phone Number</label>
-                        <input id="kin_number_2" type="number" name="kin_number" class="mt-1 p-2 w-full border rounded-md" required>
+                        <x-phone-input id="kin_number_2" name="kin_number" required class="mt-1" />
                     </div>
                     <div class="mt-6">
                         <button type="button" class="bg-green-500 text-white p-2 rounded-md hover:bg-green-600" onclick="prevSection('section2')">Previous</button>

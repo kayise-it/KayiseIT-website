@@ -219,6 +219,19 @@ class Employee extends Model
     }
 
     /**
+     * South African ID on the staff file, or the one saved on the linked login.
+     */
+    public function identityNumber(): string
+    {
+        $own = trim((string) $this->ID_number);
+        if ($own !== '') {
+            return $own;
+        }
+
+        return trim((string) ($this->user?->id_number ?? ''));
+    }
+
+    /**
      * Employees grouped by reporting depth, CEO / roots first.
      *
      * @return \Illuminate\Support\Collection<int, \Illuminate\Support\Collection<int, self>>

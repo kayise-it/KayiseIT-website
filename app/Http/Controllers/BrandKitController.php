@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Http\Controllers\Concerns\RequiresStaffPermission;
+use App\Models\BrandColor;
 use App\Models\BrandFont;
 use App\Models\BrandFontFile;
 use App\Models\BrandFontUse;
@@ -191,6 +192,39 @@ class BrandKitController extends Controller
         BrandKit::flush();
 
         return redirect()->route('dashboard.brand')->with('success', BrandKit::LOGOS[$slot]['label'].' removed.');
+    }
+
+    public function updateColors(Request $request)
+    {
+        $this->authorizeManage();
+
+        $rules = [];
+        foreach (array_keys(BrandKit::COLORS) as $slot) {
+            $rules['colors.'.$slot] = ['required', 'regex:/^#?[0-9A-Fa-f]{6}$/'];
+        }
+
+        $data = $request->validate($rules);
+        $now = now();
+
+        foreach ($data['colors'] as $slot => $raw) {
+            if (! array_key_exists($slot, BrandKit::COLORS)) {
+                continue;
+            }
+
+            $hex = BrandKit::normalizeHex($raw);
+            if ($hex === null) {
+                continue;
+            }
+
+            BrandColor::query()->updateOrCreate(
+                ['slot' => $slot],
+                ['hex' => $hex, 'updated_at' => $now]
+            );
+        }
+
+        BrandKit::flush();
+
+        return redirect()->route('dashboard.brand')->with('success', 'Colours updated. The live site theme has changed.');
     }
 
     public function fontFile(string $file)

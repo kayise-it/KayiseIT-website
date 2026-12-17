@@ -11,7 +11,9 @@ use App\Models\Subservice;
 use App\Models\Options;
 use App\Models\Items;
 use App\Models\Invoice;
+use App\Models\ContractDefault;
 use App\Models\Employee;
+use App\Models\EmployeeContract;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -31,6 +33,7 @@ use App\Models\InternshipApplication;
 use App\Models\Partner;
 use App\Models\SiteSetting;
 use App\Support\CompanyProfile;
+use App\Support\SiteVisitorTracker;
 use App\Models\Message;
 use App\Mail\StaffAccountActivation;
 use Illuminate\Support\Facades\Hash;
@@ -127,6 +130,9 @@ class AdminController extends Controller
             : collect();
 
         $pageTitle = 'Dashboard';
+        $visitorToday = $user && $user->isSuperAdmin()
+            ? SiteVisitorTracker::today()
+            : null;
 
         return view('admin.dashboard.overview', compact(
             'salesByMonth',
@@ -138,34 +144,9 @@ class AdminController extends Controller
             'pageTitle',
             'isAdmin',
             'isStaffView',
-            'employee'
+            'employee',
+            'visitorToday'
         ));
-    }
-
-    public function remove($id)
-    {
-        $quotation = Quotation::find($id);
-        $quotation->delete();
-        return redirect()->back()->with('success', 'User has been deleted!');
-    }
-
-    public function removeinvoice($id)
-    {
-        $invoice = Invoice::find($id);
-        $invoice->delete();
-        return redirect()->back()->with('success', 'invoice has been deleted!');
-    }
-
-    public function quotations()
-    {
-        $quotations = Quotation::paginate(10);
-        return view('admin.dashboard.quotations.index', compact('quotations'));
-    }
-
-    public function invoices()
-    {
-        $invoices = Invoice::paginate(10);
-        return view('admin.dashboard.invoices.index', compact('invoices'));
     }
 
     public function view_all_blogs()
@@ -239,33 +220,6 @@ class AdminController extends Controller
         return response()->download(public_path($filePath));
     }
 
-    public function viewquotations($id)
-    {
-        $quotation = DB::table('quotations')->find($id);
-        $items = Items::where('QI_id', $quotation->quotation_no)->get();
-        return view('admin/viewquotations', compact('quotation', 'items'),);
-    }
-
-    public function viewinvoice($id, \App\Services\KitAccounting\InvoiceGateway $invoiceGateway)
-    {
-        $invoice = Invoice::find($id);
-        if (! $invoice) {
-            abort(404);
-        }
-
-        if ($invoice->isKitBacked()) {
-            try {
-                $invoice = $invoiceGateway->refreshFromKit($invoice);
-            } catch (\App\Services\KitAccounting\KitAccountingException $e) {
-                // Fall back to last synced local shadow if Kit is temporarily unreachable.
-            }
-        }
-
-        $items = Items::where('QI_id', $invoice->invoice_no)->get();
-
-        return view('admin/viewinvoice', compact('invoice', 'items'));
-    }
-
     public function viewuser($id)
     {
         $user = User::find($id);
@@ -297,12 +251,19 @@ class AdminController extends Controller
         if (!$service) {
             return redirect()->back()->withErrors(['error' => 'Service not found.']);
         }
-        $service->load(['tiers.page', 'tiers.tierPrice', 'tiers.packages.features', 'tiers.addons']);
+        $service->load([
+            'tiers.page',
+            'tiers.tierPrice',
+            'tiers.packages.features',
+            'tiers.addons',
+            'proposals' => fn ($q) => $q->latest()->limit(10),
+        ]);
         $tiersByKey = $service->tiers->keyBy('tier_key');
         $subservices = Subservice::where('service_id', $service->service_id)->get();
         $extras = $subservices->isNotEmpty();
+        $proposals = $service->proposals;
 
-        return view('admin.services.viewservice', compact('service', 'subservices', 'extras', 'tiersByKey'));
+        return view('admin.services.viewservice', compact('service', 'subservices', 'extras', 'tiersByKey', 'proposals'));
     }
 
     public function viewsubservice($id)
@@ -362,47 +323,22 @@ class AdminController extends Controller
             ? Employee::with(['user', 'assignedTitle'])->whereNull('approved_at')->orderByDesc('id')->get()
             : collect();
         $jobTitles = JobTitle::with('permissionGroups')->active()->orderBy('name')->get();
+        $canEditContracts = (bool) $user?->isSuperAdmin();
+        $contractDefaults = $canEditContracts ? ContractDefault::current() : null;
+        $contractDraftCount = $canEditContracts
+            ? EmployeeContract::query()->where('status', EmployeeContract::STATUS_DRAFT)->whereNull('archived_at')->count()
+            : 0;
 
-        $organogramEmployees = Employee::query()
-            ->whereNotNull('approved_at')
-            ->select([
-                'id',
-                'first_name',
-                'last_name',
-                'email',
-                'job_title',
-                'profile_picture',
-                'manager_id',
-                'sort_order',
-            ])
-            ->orderBy('sort_order')
-            ->orderBy('first_name')
-            ->orderBy('last_name')
-            ->get()
-            ->map(function (Employee $employee) {
-                return [
-                    'id' => $employee->id,
-                    'first_name' => $employee->first_name,
-                    'last_name' => $employee->last_name,
-                    'email' => $employee->email,
-                    'job_title' => $employee->job_title,
-                    'manager_id' => $employee->manager_id,
-                    'sort_order' => (int) $employee->sort_order,
-                    'profile_picture_url' => $employee->photo_url,
-                    'initials' => strtoupper(
-                        substr((string) $employee->first_name, 0, 1)
-                        . substr((string) $employee->last_name, 0, 1)
-                    ),
-                    'view_url' => route('dashboard.staff.view', $employee->id),
-                ];
-            })
-            ->values();
+        $organogramEmployees = \App\Support\OrganogramPayload::employees(includeAdminLinks: true);
 
         return view('admin.dashboard.staff.index', compact(
             'employees',
             'pendingEmployees',
             'organogramEmployees',
             'isAdmin',
+            'canEditContracts',
+            'contractDefaults',
+            'contractDraftCount',
             'currentEmployee',
             'jobTitles'
         ));
@@ -1473,7 +1409,7 @@ class AdminController extends Controller
         $showAccessTab = $user->isSuperAdmin();
         $showClausesTab = $user->hasStaffPermission('contracts.manage');
 
-        $activeTab = in_array(request('tab'), ['general', 'email', 'apis', 'account', 'access', 'clauses'], true)
+        $activeTab = in_array(request('tab'), ['general', 'website', 'email', 'apis', 'account', 'access', 'clauses'], true)
             ? request('tab')
             : 'general';
 
@@ -1594,7 +1530,7 @@ class AdminController extends Controller
                 'key' => 'api_v1_private',
                 'name' => 'Authenticated API v1',
                 'direction' => 'Incoming',
-                'description' => 'Sanctum bearer routes for clients, invoices, quotations, staff, and announcements.',
+                'description' => 'Sanctum bearer routes for clients, staff, and announcements. Invoices and quotations will come from Kit Accounting MCP.',
                 'auth' => 'Sanctum bearer token',
                 'status' => ['state' => 'live', 'label' => 'Live', 'detail' => 'Requires a personal access token'],
                 'base_path' => url('/api/v1'),
@@ -1602,8 +1538,6 @@ class AdminController extends Controller
                     ['method' => 'GET', 'path' => '/api/v1/user'],
                     ['method' => 'GET|POST', 'path' => '/api/v1/clients'],
                     ['method' => 'POST', 'path' => '/api/v1/clients/{id}/share-to-kit'],
-                    ['method' => 'GET', 'path' => '/api/v1/invoices'],
-                    ['method' => 'GET', 'path' => '/api/v1/quotations'],
                     ['method' => 'GET', 'path' => '/api/v1/staff'],
                 ],
             ],
@@ -1789,16 +1723,31 @@ class AdminController extends Controller
                 'registration' => 'required|string|max:40',
                 'vat' => 'required|string|max:40',
                 'phone' => 'required|string|max:40',
+                'whatsapp_e164' => 'nullable|string|max:40',
                 'email' => 'required|email|max:180',
                 'website' => 'required|string|max:180',
-                'header_address' => 'required|string|max:500',
-                'footer_address' => 'required|string|max:300',
+                'addresses' => 'required|array|min:1',
+                'addresses.*.label' => 'required|string|max:120',
+                'addresses.*.lines' => 'required|string|max:500',
+                'addresses.*.lat' => 'nullable|numeric|between:-90,90',
+                'addresses.*.lng' => 'nullable|numeric|between:-180,180',
+                'addresses.*.place_id' => 'nullable|string|max:255',
                 'directors' => 'required|string|max:500',
                 'signatory_name' => 'required|string|max:180',
                 'signatory_capacity' => 'required|string|max:180',
             ]);
 
+            $digits = preg_replace('/\D+/', '', (string) ($validated['whatsapp_e164'] ?? '')) ?? '';
+            if ($digits !== '' && (strlen($digits) < 10 || strlen($digits) > 15)) {
+                throw ValidationException::withMessages([
+                    'whatsapp_e164' => 'Enter a WhatsApp number with 10 to 15 digits, or leave it blank.',
+                ]);
+            }
+
             CompanyProfile::save($validated);
+
+            $settings->whatsapp_e164 = $digits !== '' ? $digits : null;
+            $settings->save();
 
             return redirect()->route('dashboard.settings', ['tab' => 'general'])
                 ->with('success', 'Company profile saved.');
@@ -1834,20 +1783,12 @@ class AdminController extends Controller
                 ->with('success', 'LMIS connection saved.');
         }
 
-        $digits = preg_replace('/\D+/', '', (string) $request->input('whatsapp_e164', '')) ?? '';
-        if ($digits !== '' && (strlen($digits) < 10 || strlen($digits) > 15)) {
-            throw ValidationException::withMessages([
-                'whatsapp_e164' => 'Enter a WhatsApp number with 10 to 15 digits, or leave it blank.',
-            ]);
-        }
-
         $settings->show_whatsapp_floating = $request->boolean('show_whatsapp_floating');
         $settings->show_chatbot_floating = $request->boolean('show_chatbot_floating');
-        $settings->whatsapp_e164 = $digits !== '' ? $digits : null;
         $settings->save();
 
-        return redirect()->route('dashboard.settings', ['tab' => 'general'])
-            ->with('success', 'Website contact settings updated.');
+        return redirect()->route('dashboard.settings', ['tab' => 'website'])
+            ->with('success', 'Website floating buttons updated.');
     }
 
     public function testLmisConnection(LmisClient $client)
